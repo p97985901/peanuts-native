@@ -34,7 +34,8 @@ public final class SelftestActivity extends Activity implements SurfaceHolder.Ca
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        Native.load(Profile.first().titleId);   // any game's host has the selftest: the APK's first game's
+        if (Auth.requireGate(this, getIntent())) { finish(); return; }
+        Native.load(this, Profile.first().titleId);   // any game's host has the selftest: the APK's first game's
         FrameLayout root = new FrameLayout(this);
         SurfaceView surface = new SurfaceView(this);
         surface.getHolder().addCallback(this);

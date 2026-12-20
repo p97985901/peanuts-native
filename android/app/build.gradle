@@ -41,6 +41,16 @@ if (nxVersionCode == null) {
 def signStore = System.getenv('NX_SIGN_STORE'), signAlias = System.getenv('NX_SIGN_ALIAS'), signPass = System.getenv('NX_SIGN_PASS')
 if (nxRelease && !(signStore && signAlias && signPass && new File(signStore).isFile()))
     throw new GradleException('nxRelease needs the release key: NX_SIGN_STORE (an existing keystore), NX_SIGN_ALIAS and NX_SIGN_PASS')
+def expectedReleaseCert = (System.getenv('NX_EXPECTED_CERT_SHA256') ?: '').trim().toLowerCase(java.util.Locale.ROOT)
+if (nxRelease && !expectedReleaseCert) {
+    try {
+        def store = java.security.KeyStore.getInstance(new File(signStore), signPass.toCharArray())
+        def cert = store.getCertificate(signAlias)
+        if (cert != null) expectedReleaseCert = java.security.MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString()
+    } catch (Exception ignored) { /* Do not include signing details in diagnostics. */ }
+}
+if (nxRelease && !(expectedReleaseCert ==~ /[0-9a-f]{64}/))
+    throw new GradleException('nxRelease needs a readable signing certificate for the integrity check')
 // PEANUTS begin: Android 12 support (upstream v0.3.41's -PnxMinSdk switch, groundwork there): the APK's minSdk is 31 (Android 12/12L) by default here, where
 // upstream keeps 33. -PnxMinSdk=32 or 33 raises it again; only 31..33 are accepted. The launcher runs on 31/32 (every API 33 call has a SDK_INT guard, lint's
 // NewApi check finds none unguarded: dm/tools/tests/test_android_api31.py); games still need Android 13 or a Vulkan 1.3 driver (Readiness's android.sdk row)
@@ -485,6 +495,9 @@ android {
         buildConfigField 'boolean', 'NEXTENDO', "$nxNextendo"   // see nxNextendo above
         buildConfigField 'boolean', 'NX_LSFG', "$nxLsfg"
         buildConfigField 'boolean', 'NX_RELEASE', "$nxRelease"   // PEANUTS: the Peanuts Native release (adb control is off by default in it, as in a play build: Prefs.adbControl)
+        buildConfigField 'boolean', 'NX_INTEGRITY_ENFORCE', "${nxRelease}"
+        if (expectedReleaseCert && !(expectedReleaseCert ==~ /[0-9a-f]{64}/)) throw new GradleException('NX_EXPECTED_CERT_SHA256 must be a SHA-256 hex digest')
+        buildConfigField 'String', 'EXPECTED_CERT_SHA256', "\"${expectedReleaseCert}\""
         // The shader library the host loads: <pack>/shaders/v-<DMSH_VK_CHAIN>/dmsh_vk.lib (vka_shader.c); the launcher checks a pack has it before starting the game
         buildConfigField 'String', 'NX_DMSH_CHAIN', "\"${defineOf('dm/gfx/nvn/dmsh_chain.h', 'DMSH_CHAIN')}\""
         buildConfigField 'String', 'NX_DMSH_VK_CHAIN', "\"${defineOf('dm/gfx/nvn/dmsh_chain_vk.h', 'DMSH_VK_CHAIN')}\""

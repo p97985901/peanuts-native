@@ -99,6 +99,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Auth.requireGate(this, getIntent())) { finish(); return; }
         activeInstance = this;
         dev.peanuts.ui.GameControls.host(controlsHost = peanutsControls());   // PEANUTS: the stats page's console mode and frame rate cap pop-ups
         peanutsCtl = dev.peanuts.ctl.GameLink.register(this);   // PEANUTS: the same controls for the adb control's game command, from the launcher's process
@@ -114,7 +115,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // The run's exit record and the uncaught-exception handler (ExitWatch): first, so even a failure below reaches the launcher's notice. A new record only for a new run
         ExitWatch.game(this, id, getIntent().getStringExtra("name"), saved == null && !hostRunning);
         try {
-            Native.load(id);
+            Native.load(this, id);
         } catch (IllegalStateException e) {
             setContentView(new FrameLayout(this));
             fail(e.getMessage());
@@ -1937,6 +1938,11 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     @Override public void onTopResumedActivityChanged(boolean top) { super.onTopResumedActivityChanged(top); topResumed = top; if (top) dev.peanuts.Companion.gameOnTop(this); else if (started) pinStart(); }   // PEANUTS: back in front (Recents may have moved it to another display): the game goes back to its display, the companion where it belongs (#183)
     @Override protected void onStart() {
         super.onStart();
+        if (started && (!Auth.hasSession(this) || Integrity.problem(this) != null)) {
+            finishAffinity();
+            android.os.Process.killProcess(android.os.Process.myPid());
+            return;
+        }
         if (!started) return;
         // back from the background: stays suspended (4 before 2, so the host never lets it run in between) until the tap
         long ctlAt = controllersOpenAt; controllersOpenAt = 0;   // PEANUTS: back from the Controllers page the game menu opened: no pause, unless the page went to the background or it is long ago

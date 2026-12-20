@@ -65,6 +65,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Auth.requireGate(this, getIntent())) { finish(); return; }
         Prefs.dropXboxSwap(this);   // PEANUTS: Xbox button label swap removed
         if (saved != null) settingsPage = saved.getBoolean("settings");
         if (saved != null && saved.getString("game_settings") != null)   // a fold or unfold makes the activity again: the game's settings page stays open
@@ -518,6 +519,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (Auth.requireGate(this, i)) { finish(); return; }
         if (dev.peanuts.GameReturn.back(this, i)) return;   // PEANUTS: the app's icon while a game runs: back to the game, not Home (the launcher's start closed the game's screen above this singleTask root)
         fromIntent(i);
         dev.peanuts.ctl.Ctl.attach(this);   // PEANUTS: as in onCreate
@@ -577,6 +579,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (Auth.requireGate(this, null)) { finish(); return; }
         resumed = true;
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();   // a card FrontendLaunch added while Home was in the background
         onResumeViews();
@@ -1464,6 +1467,7 @@ public final class MainActivity extends Activity {
     }
 
     void launch(Game card) {
+        if (Auth.requireGate(this, null)) { finish(); return; }
         final Game asked = card;   // PEANUTS: the card as asked for, before its edition switch: what Play without mods starts again (modsNotReady)
         dev.peanuts.play.PlayMode.launching(this, card.titleId);   // PEANUTS: the device's player ID for Peanuts Local, made in the launcher before any start, and a fresh Nextendo game token (PlayMode)
         if (needAccess(new File(card.gameDir))) return;

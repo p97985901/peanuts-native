@@ -25,7 +25,8 @@ import java.util.List;
 public final class FrontendLaunch extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        if (saved != null) { finish(); return; }   // recreated after it handed the game on
+        if (saved != null) { finish(); return; }
+        if (Auth.requireGate(this, getIntent())) { finish(); return; }   // recreated after it handed the game on
         Intent i = getIntent();
         String tid = Frontend.titleId(i.getStringExtra("title_id"));
         if (tid == null) tid = dev.peanuts.launch.FrontendFolder.titleIdOf(this, i);   // PEANUTS: an entry of the Frontend folder (<name> [<title ID>].nutshell) starts as its title ID, as a shortcut (#475)

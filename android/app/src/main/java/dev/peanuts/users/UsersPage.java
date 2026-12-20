@@ -98,6 +98,17 @@ public final class UsersPage {
         if (find(focused) == null) focused = users.get(0).uid;
         while (col.getChildCount() > start) col.removeViewAt(start);
         cards.clear();
+        LinearLayout account = PUi.add(col, PUi.card(a), 12);
+        LinearLayout accountRow = PUi.row(a);
+        LinearLayout accountText = new LinearLayout(a);
+        accountText.setOrientation(LinearLayout.VERTICAL);
+        accountText.addView(PUi.small(a, "当前登录账号"));
+        String accountName = dev.nxnative.android.Auth.username(a);
+        PUi.add(accountText, PUi.text(a, accountName.isEmpty() ? "未登录" : accountName, 16, R.color.bn_text, 700), 2);
+        PUi.add(accountText, PUi.small(a, "QQ 群：" + dev.nxnative.android.Auth.GROUP), 2);
+        accountRow.addView(accountText, PUi.weight());
+        accountRow.addView(PUi.button(a, "退出登录", PUi.Kind.DANGER, v -> confirmLogout()), PUi.wrap());
+        account.addView(accountRow);
         View focus = wide ? cardsAndBox() : list();
         LinearLayout card = PUi.add(col, PUi.listCard(a), 12);
         card.addView(new PUi.Setting(a, "", "Who's playing?", Feel.row(v -> whoPlays())).value(whoLabel()).chevron(a).view);
@@ -486,6 +497,10 @@ public final class UsersPage {
         });
         Feel.dialog(d);
         return d;
+    }
+
+    private void confirmLogout() {
+        PUi.confirmDanger(a, "退出登录？", "退出后需要重新联网登录才能使用应用。", "退出登录", () -> dev.nxnative.android.Auth.performLogout(a));
     }
 
     private String whoLabel() {

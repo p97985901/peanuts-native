@@ -100,6 +100,7 @@ public final class WhoPlaysActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (dev.nxnative.android.Auth.requireGate(this, getIntent())) { finish(); return; }
         if (android.os.Build.VERSION.SDK_INT >= 33) game = getIntent().getParcelableExtra(EXTRA_GAME, Intent.class);
         else game = untypedGame();   // Android 12: the typed overload is API 33
         if (game != null) { tid = game.getStringExtra("title_id"); name = game.getStringExtra("name"); }

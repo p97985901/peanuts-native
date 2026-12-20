@@ -63,6 +63,7 @@ public final class ReadinessActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        if (Auth.requireGate(this, getIntent())) { finish(); return; }
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(Ui.col(this, R.color.bn_bg));
         setContentView(frame);
@@ -92,7 +93,7 @@ public final class ReadinessActivity extends Activity {
         list = Ui.add(content, new LinearLayout(this), 0);
         list.setOrientation(LinearLayout.VERTICAL);
         try {
-            Native.load(Profile.first().titleId);   // any game's host reports the GPU: the APK's first game's
+            Native.load(this, Profile.first().titleId);   // any game's host reports the GPU: the APK's first game's
         } catch (RuntimeException e) {   // (IllegalStateException: no host; an APK always has a game)
             vulkan = "unchecked=" + e.getMessage();
         }

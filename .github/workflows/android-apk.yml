@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build installable Peanuts Native APK
+    name: Build signed Peanuts Native APK
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
@@ -33,6 +33,43 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
+
+      - name: Load signing configuration securely
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          note = Path('证书文件/安卓证书.txt').read_text(encoding='utf-8')
+          fields = {}
+          for line in note.splitlines():
+              if '│' not in line:
+                  continue
+              cells = [cell.strip() for cell in line.split('│') if cell.strip()]
+              if len(cells) < 2:
+                  continue
+              label = cells[0].lower()
+              if label.startswith('别名'):
+                  fields['NX_SIGN_ALIAS'] = cells[1]
+              elif label.startswith('密码'):
+                  fields['NX_SIGN_PASS'] = cells[1]
+          if not fields.get('NX_SIGN_ALIAS') or not fields.get('NX_SIGN_PASS'):
+              raise SystemExit('Signing alias/password are missing from the certificate instructions.')
+          for value in fields.values():
+              print(f'::add-mask::{value}')
+          keystore = Path('证书文件/qinmi.keystore')
+          if not keystore.is_file():
+              raise SystemExit('Signing keystore is missing.')
+          target = Path(os.environ['RUNNER_TEMP']) / 'qinmi.keystore'
+          target.write_bytes(keystore.read_bytes())
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
+              env.write(f'NX_SIGN_STORE={target}\n')
+              for key, value in fields.items():
+                  env.write(f'{key}={value}\n')
+          PY
 
       - name: Set up .NET for the Android packer
         uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
@@ -90,19 +127,21 @@ jobs:
           set -euxo pipefail
           zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/peanuts-pack-stage"
 
-      - name: Assemble installable debug APK
+      - name: Assemble signed release APK
         run: |
           set -uo pipefail
+          set +x
           cd android/app
           set +e
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
+            -PnxRelease=true \
             -PnxVersion=0.2.2.1-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
-            assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
+            assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
             details="$(grep -E -A 8 -B 3 'What went wrong|Could not |error:|FAILURE:|Execution failed|Exception|failed' "$RUNNER_TEMP/gradle-build.log" | tail -n 60 | tr '\n' ' ' | cut -c1-60000)"
@@ -112,24 +151,25 @@ jobs:
 
       - name: Verify APK and report size
         run: |
-          set -euxo pipefail
-          apk_dir=android/app/build/outputs/apk/debug
+          set -euo pipefail
+          apk_dir=android/app/build/outputs/apk/release
           apk="$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk' -print -quit)"
           if [ -z "$apk" ]; then
-            echo "No debug APK found under $apk_dir" >&2
+            echo "No signed release APK found under $apk_dir" >&2
             find android/app/build/outputs -type f -print >&2 || true
             exit 1
           fi
-          normalized="$apk_dir/app-debug.apk"
+          normalized="$apk_dir/app-release.apk"
           if [ "$apk" != "$normalized" ]; then cp "$apk" "$normalized"; fi
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
           file "$normalized"
           sha256sum "$normalized"
           du -h "$normalized"
 
-      - name: Upload installable APK
+      - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Peanuts-Native-zh-CN-debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Peanuts-Native-zh-CN-signed-APK
+          path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

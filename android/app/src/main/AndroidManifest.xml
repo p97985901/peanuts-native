@@ -74,6 +74,13 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.NoDisplay" />
         <activity
+            android:name=".LoginActivity"
+            android:theme="@style/Theme.Banana"
+            android:launchMode="singleTop"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+        <activity
             android:name=".MainActivity"
             android:theme="@style/Theme.Banana"
             android:launchMode="singleTask"
@@ -191,6 +198,10 @@
             android:process=":readiness"
             android:theme="@style/Theme.Banana"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <provider
+            android:name=".AuthBridgeProvider"
+            android:authorities="${applicationId}.authbridge"
+            android:exported="false" />
         <provider
             android:name=".LogProvider"
             android:authorities="${applicationId}.logs"
