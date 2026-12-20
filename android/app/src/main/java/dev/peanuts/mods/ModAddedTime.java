@@ -19,6 +19,8 @@ public final class ModAddedTime {
     public static String label(long addedAtMillis, long nowMillis, ZoneId zone) {
         if (addedAtMillis <= 0) return "历史时间未记录";
         try {
+            long ahead = Math.subtractExact(addedAtMillis, nowMillis);
+            if (ahead > 366L * 24 * 60 * 60 * 1000) return "历史时间未记录";
             ZoneId localZone = zone == null ? ZoneId.systemDefault() : zone;
             LocalDate added = Instant.ofEpochMilli(addedAtMillis).atZone(localZone).toLocalDate();
             LocalDate today = Instant.ofEpochMilli(nowMillis).atZone(localZone).toLocalDate();
