@@ -181,7 +181,7 @@ public final class KitsJvmTest {
         check(Kits.tag("0.99999999999.0").equals("kits"), "an overlong number is no line, and no class load fails on it");
         check(Kits.versionCore("0.2.3.0-zh-CN").equals("0.2.3.0") && Kits.compatibleApp("0.2.2.1", "0.2.3.0-zh-CN"), "localized app versions resolve numeric kit assets and accept an earlier same-line publish");
         check(!Kits.compatibleApp("0.2.3.1", "0.2.3.0-zh-CN") && !Kits.compatibleApp("0.3.0", "0.2.3.0-zh-CN"), "never use a newer or different-line manifest");
-        check("0.2.2.1".equals(Kits.newestPublishedVersionInMetadata("{\"assets\":[{\"name\":\"kits-0.2.1.tsv\"},{\"name\":\"kits-index-0.2.3.0.tsv\"},{\"name\":\"kits-0.2.2.1.tsv\"}]}", "0.2.3.0-zh-CN"), "fallback selects newest published same-line manifest only");
+        check(Kits.newestPublishedVersionInMetadata("{\"assets\":[{\"name\":\"kits-0.2.1.tsv\"},{\"name\":\"kits-index-0.2.3.0.tsv\"},{\"name\":\"kits-0.2.2.1.tsv\"}]}", "0.2.3.0-zh-CN").equals("0.2.2.1"), "fallback selects newest published same-line manifest only");
         check(Kits.BASE.equals("https://github.com/igawa6/peanuts-native/releases/download/kits/"), "this app (0.1.10) reads the kits release");
         String good = manifest("0.1.10", row(ID, 1, kit), row(OTHER, 2, other));
         Map<String, Kits.Kit> m = Kits.parse(good, "0.1.10");
