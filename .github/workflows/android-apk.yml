@@ -46,31 +46,39 @@ jobs:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
 
-      - name: Install Android SDK components and native build tools
+      - name: Install native build tools
         run: |
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y zsh ninja-build cmake pkg-config libssl-dev
+
+      - name: Locate Android SDK
+        run: |
+          set -euxo pipefail
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(command -v sdkmanager || true)"
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -print -quit 2>/dev/null || true)"
-          fi
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools" >&2
-            find "$SDK_ROOT" -maxdepth 5 -iname '*sdkmanager*' -print >&2 || true
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" \
-            'platform-tools' \
-            'platforms;android-36' \
-            'build-tools;36.0.0' \
-            'cmake;3.22.1' \
-            'ndk;28.2.13676358'
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          command -v sdkmanager
+          sdkmanager --version
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
+      - name: Install Android platform tools
+        run: sdkmanager 'platform-tools'
+
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-36'
+
+      - name: Install Android build tools
+        run: sdkmanager 'build-tools;36.0.0'
+
+      - name: Install CMake for Android
+        run: sdkmanager 'cmake;3.22.1'
+
+      - name: Install Android NDK
+        run: sdkmanager 'ndk;28.2.13676358'
 
       - name: Install Python build dependencies
         run: python -m pip install --upgrade pip fonttools
