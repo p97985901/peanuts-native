@@ -78,8 +78,12 @@ public final class ModBuild {
         Map<String, ModStore.Mod> source = new LinkedHashMap<>();
         List<java.io.File> patchSets = new ArrayList<>();
         for (ModStore.Mod mod : codeMods) {
-            java.io.File[] sets = mod.exefsPatches().listFiles(java.io.File::isDirectory);
+            java.io.File patchRoot = mod.exefsPatches();
+            java.io.File[] sets = patchRoot.listFiles(java.io.File::isDirectory);
             if (sets != null) { java.util.Arrays.sort(sets); java.util.Collections.addAll(patchSets, sets); }
+            String[] rootPatchFiles = patchRoot.list();
+            if (rootPatchFiles != null) for (String name : rootPatchFiles)
+                if (isIpsName(name) && new java.io.File(patchRoot, name).isFile()) { patchSets.add(patchRoot); break; }
             String[] names = mod.exefs().list();
             if (names == null) continue;   // no exefs/ (an exefs_patches-only mod never changes the module list, only a module's own bytes)
             for (String name : names) if (isIpsName(name)) { patchSets.add(mod.exefs()); break; }   // exefs/<build id>.ips: the folder is a patch set too
