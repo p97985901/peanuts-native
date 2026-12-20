@@ -381,7 +381,7 @@ public final class UiZh {
         add("Android ended the process (resources, or a signal).", "Android 终止了进程（资源限制或信号导致）。");
         add("Start the game again.", "请重新启动游戏。"); add("The process ended without a crash line or an exit line.", "进程结束时没有崩溃日志或退出日志。");
         add("Start the game again. If it stops at the same spot, share the log.", "请重新启动游戏。如果在同一位置再次停止，请分享日志。");
-        add("Installed ", "已安装 "); add("In ", "在 "); add("0 to ", "0 到 ");
+        add("Installed ", "已安装 "); add("In ", "在 "); add("0 to ", "0 到 "); add("Peanuts note", "花生提示");
         add("game code update waits", "等待游戏代码更新"); add("shaders need one update", "着色器需要更新一次");
         add("updating game code", "正在更新游戏代码"); add("updating shaders", "正在更新着色器"); add(" update", " 更新");
         KEYS = new ArrayList<>(COPY.keySet());
