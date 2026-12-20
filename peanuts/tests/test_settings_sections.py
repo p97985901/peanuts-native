@@ -83,6 +83,22 @@ class Mapping(unittest.TestCase):
         self.assertEqual(sorted(set(placed) - set(built)), [], 'rows in the table that Settings no longer builds')
         self.assertEqual(len(placed), len(set(placed)), 'a row in two places')
 
+    def test_every_section_keeps_its_original_row_count(self):
+        """Compare each page's declared rows with rows built by Settings, so the sections cannot silently lose a page during routing."""
+        source = TABLE.read_text(encoding='utf-8')
+        built = built_rows()
+        expected = {'library': 16, 'console': 4, 'graphics': 13, 'controls': 4, 'screens': 10,
+                    'users': 4, 'app': 23, 'help': 4, 'developer': 4, 'about': 0}
+        seen = {}
+        for match in re.finditer(r'new Section\("(\w+)", "([^"]+)",', source):
+            end = source.find('new Section(', match.end())
+            block = source[match.start():end if end >= 0 else len(source)]
+            titles = re.findall(r'\br\("([^"]+)", "[\w-]+"\)', block)
+            built_here = [title for title in built if title in titles]
+            seen[match.group(1)] = len(built_here)
+            self.assertEqual(len(built_here), expected[match.group(1)], f"{match.group(1)} page row count")
+        self.assertEqual(seen, expected)
+
     def test_icons_are_in_the_resources(self):
         sections, rows = table()
         self.assertEqual([s[1] for s in sections], ['Library', 'Console', 'Graphics', 'Controls', 'Screens', 'Users', 'App', 'Help', 'Developer', 'About'])
@@ -121,6 +137,19 @@ class Values(unittest.TestCase):
 
 
 class Wiring(unittest.TestCase):
+    def test_localized_labels_keep_source_metadata_for_routing(self):
+        """Display text can be Chinese, but SettingsPage must route using the preserved source title and heading."""
+        for path in (MAIN.parent / 'Ui.java', UI / 'PUi.java'):
+            source = path.read_text(encoding='utf-8')
+            self.assertIn('setTag(R.id.settings_source_text, s == null ? null : s.toString());', source, path.name)
+            self.assertLess(source.index('setTag(R.id.settings_source_text'), source.index('setText(UiZh.text(s))'), path.name)
+        page = (UI / 'SettingsPage.java').read_text(encoding='utf-8')
+        self.assertIn('heading = sourceText((TextView) v).trim();', page)
+        self.assertIn('return sourceText((TextView) col.getChildAt(0)).trim();', page)
+        self.assertIn('view.getTag(R.id.settings_source_text)', page)
+        ids = APP / 'main/res/values/ids.xml'
+        self.assertIn('name="settings_source_text"', ids.read_text(encoding='utf-8'))
+
     def test_the_two_hooks(self):
         """One at the end of buildSettings (the rows into the sections), one in onBackPressed (a tablet or an upright phone: Back from a section to the
         sections), one in onResumeViews (a phone's cards count again: a controller paired in Android's settings meanwhile)"""

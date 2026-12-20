@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Original, untranslated text used as stable metadata when localized labels are used for display. -->
+    <item name="settings_source_text" type="id" />
+</resources>

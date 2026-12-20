@@ -80,6 +80,8 @@ public final class PUi {
 
     public static TextView text(Context c, CharSequence s, float sp, int colorRes, int weight) {
         TextView t = new TextView(c);
+        // Keep source text for SettingsPage's routing and accessibility metadata; display remains localized.
+        t.setTag(R.id.settings_source_text, s == null ? null : s.toString());
         t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(col(c, colorRes));

@@ -558,6 +558,31 @@ public final class UiZh {
         add("Skips this question for this game", "对此游戏跳过此问题"); add("A new save for ", "为以下用户创建新存档："); add(" has a save", "已有存档");
         add("A user needs a name", "用户需要填写名称"); add("Games no longer offer this user.", "游戏将不再提供此用户。");
         add("The app could not save this build's progress: ", "应用无法保存此次构建进度：");
+        // App settings: feedback, motion and pop-ups. These labels and live values are also used by SettingsHelp.
+        add("Haptics", "触觉反馈"); add("Motion", "动画"); add("Sounds", "音效"); add("Overlay", "游戏叠加层");
+        add("Place in games", "游戏内位置"); add("Pop-up time", "弹出提示时长"); add("Pop-up size", "弹出提示大小");
+        add("Pop-ups at once", "同时显示数量"); add("Pop-up sound", "弹出提示音效"); add("Top center", "顶部居中");
+        add("Top left", "左上角"); add("Top right", "右上角"); add("Bottom left", "左下角"); add("Bottom center", "底部居中"); add("Bottom right", "右下角");
+        add("2 seconds", "2 秒"); add("3 seconds", "3 秒"); add("5 seconds", "5 秒"); add("8 seconds", "8 秒");
+        add("Small", "小"); add("Normal", "标准"); add("Large", "大"); add("Up to four", "最多 4 条"); add("Up to two", "最多 2 条"); add("One at a time", "每次 1 条");
+        add("The menus' soft open sound when a pop-up comes, while Sounds is on.", "启用音效时，弹出提示出现会播放菜单的轻柔展开音。");
+        add("Short messages over the game and in the app, like when the second screen hides or comes back.", "在游戏和应用中显示简短提示，例如第二屏幕隐藏或重新显示时。");
+        add("Where pop-ups show in a game. At the top they come down from the top edge, at the bottom left and right they slide in from that side. Short ones stack away from the edge, the newest nearest it; a longer one shows alone. In the app they always show at the top center, joined into one.", "弹出提示在游戏中的显示位置：顶部提示从屏幕上沿滑入，底部左右两侧的提示从对应边缘滑入。较短的提示会向内堆叠，最新提示靠近边缘；较长提示会单独显示。在应用中，提示始终合并并显示在顶部居中位置。");
+        add("How long a pop-up stays before it goes. A warning stays half as long again. With TalkBack on, as long as Android's accessibility timeout asks.", "弹出提示显示的时长。警告提示会额外延长一半；启用 TalkBack 时，则遵循 Android 的无障碍显示时限。");
+        add("The size of a pop-up's text, and with it the pop-up.", "弹出提示文字及提示框的大小。");
+        add("How many pop-ups show at the same time. The others wait their turn.", "同时显示的弹出提示数量，其余提示会依次等待。");
+        add("The menus' soft open sound when a pop-up comes. Only while Sounds is on.", "弹出提示出现时播放的菜单轻柔展开音。仅在音效开启时播放。");
+        add("The app's touch feedback. System follows Android's setting, Off turns the app's own feedback off.", "应用的触觉反馈。“跟随系统”使用 Android 设置；“关闭”则停用应用自身的反馈。");
+        add("The app's animations and the moving backgrounds. System follows Android's setting, Reduced keeps fades and progress only.", "应用动画和动态背景。“跟随系统”使用 Android 设置；“减少动画”仅保留淡入淡出和进度动画。");
+        add("Soft sounds for each step, choice and Play, in the app and in the in-game menus. Silent when Android's touch sounds are off or the phone is on silent.", "应用和游戏内菜单中的步骤、选择及开始操作会播放轻柔音效。若 Android 触摸音效关闭或手机处于静音状态，则不会播放。");
+        add("Off. Tap to follow the system's touch feedback setting again.", "已关闭。轻触可重新跟随系统的触觉反馈设置。");
+        add("System: follows Android's touch feedback setting. Tap to turn the app's own haptics off.", "跟随系统：使用 Android 的触觉反馈设置。轻触可关闭应用自身的触觉反馈。");
+        add("Reduced: fades and progress only. Tap to follow the system's animation setting again.", "减少动画：仅保留淡入淡出和进度动画。轻触可重新跟随系统的动画设置。");
+        add("System: follows Android's animation setting. Tap for reduced motion (fades and progress only).", "跟随系统：使用 Android 的动画设置。轻触可减少动画（仅保留淡入淡出和进度动画）。");
+        add("On: soft sounds for each step, choice and Play. Silent when Android's touch sounds are off or the phone is on silent.", "已开启：步骤、选择及开始操作会播放轻柔音效。若 Android 触摸音效关闭或手机处于静音状态，则不会播放。");
+        add("Off. Tap for soft sounds on each step, choice and Play, here and in the in-game menus.", "已关闭。轻触可开启应用和游戏内菜单中的步骤、选择及开始操作音效。");
+        add("Reduced", "减少动画");
+        add("For every game. A game's own settings come first.", "适用于所有游戏；游戏自身的设置优先。");
 
         KEYS = new ArrayList<>(COPY.keySet());
         KEYS.sort(Comparator.comparingInt(String::length).reversed());
@@ -586,6 +611,7 @@ public final class UiZh {
         out = out.replaceAll("(?i)^All\\s+(\\d+)$", "全部 $1");
         out = out.replaceAll("(?i)^With a dual-screen companion\\s+(\\d+)$", "带双屏伴侣界面的游戏 $1");
         out = out.replaceAll("(?i)^(\\d+)\\s+peanuts?\\s+cracked$", "已敲开 $1 颗花生");
+        out = out.replaceAll("(?i)^On\\s*(?:\\x{00B7}|•)\\s*(\\d+)\\s*(?:of\\s+|/)\\s*(\\d+)\\s+items$", "已开启：$1/$2 项");
         out = out.replaceAll("(?i)(\\d+)\\s+cheats?\\s+for\\s+([^|]+)", "$1 个金手指，适用于 $2");
         return out.equals(source) ? value : out;
     }

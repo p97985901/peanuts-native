@@ -78,6 +78,8 @@ final class Ui {
 
     static TextView text(Context c, CharSequence s, float sp, int colorRes, int weight) {
         TextView t = new TextView(c);
+        // SettingsPage routes rows by their source-language titles/headings; keep that stable metadata separate from localized display text.
+        t.setTag(R.id.settings_source_text, s == null ? null : s.toString());
         t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(col(c, colorRes));
