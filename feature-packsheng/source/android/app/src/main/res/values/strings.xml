@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="not_supported_yet">暂不支持</string> <!-- PEANUTS: 共享库与准备标签 -->
+    <!-- 分辨率、缩放画质与画面质量（profile 含 render_cfg 行的游戏：游戏设置与游戏内菜单；Profile.renderOutLabel、
+         Profile.renderPctLabel、Profile.renderRestartNote） -->
+    <string name="render_res_title">分辨率</string>
+    <string name="render_upscale_title">缩放画质</string>
+    <string name="render_gfx_title">画面质量</string>
+    <!-- 根据高度显示的分辨率标签；游戏原生分辨率；高于原生分辨率与原生的后缀 -->
+    <string name="render_res_height">%1$dp</string>
+    <string name="render_res_original">%1$dp（底座原生）</string>
+    <string name="render_heavy">%1$s（高负载）</string>
+    <!-- 按 Profile.RENDER_PCTS 顺序：100、67、59、50、33 % -->
+    <string-array name="render_upscale">
+        <item>原生</item>
+        <item>画质</item>
+        <item>平衡</item>
+        <item>性能</item>
+        <item>超高性能</item>
+    </string-array>
+    <!-- 画质优先，然后性能优先 -->
+    <string-array name="render_gfx">
+        <item>画质</item>
+        <item>性能</item>
+    </string-array>
+    <!-- 仅当所选选项需要的渲染目标池大小与当前运行游戏（或游戏设置中先前保存的设置）不同时显示 -->
+    <string name="render_restart_note">此更改将在重启游戏后生效。</string>
+    <!-- 金手指（profile 含金手指文件的游戏：游戏设置 › 游戏选项、金手指文件面板及游戏内菜单通用标签页；Cheats.java、CheatsUi.java） -->
+    <string name="cheats_title">金手指</string>
+    <string name="cheats_caution">开启的金手指数值会在游戏存档时保存。</string>
+    <string name="cheats_on">在游戏内菜单（通用）中显示金手指列表。开启的金手指数值会在游戏存档时保存</string>
+    <string name="cheats_off">未开启金手指</string>
+    <string name="cheats_files_title">金手指文件</string>
+    <string name="cheats_files_note">游戏自带的金手指文件，以及你为此游戏版本导入的 Atmosphère 格式金手指文件</string>
+    <string name="cheats_shipped">%1$s（应用自带）</string>
+    <string name="cheats_shipped_missing">游戏自带文件：请重新准备以将其添加到此游戏包中</string>
+    <string name="cheats_import_file">导入金手指文件…</string>
+    <string name="cheats_export">导出金手指…</string>
+    <string name="cheats_import_zip">导入金手指包…</string>
+    <string name="cheats_remove">移除</string>
+    <string name="cheats_imported">已导入 %1$s。其金手指将在下次启动游戏时列于游戏内菜单中。</string>
+    <string name="cheats_refused">未导入：%1$s</string>
+    <string name="cheats_zip_done">已导入 %1$d 个金手指文件及金手指开关状态。</string>
+    <string name="cheats_exported">金手指已导出。</string>
+</resources>

@@ -1,0 +1,372 @@
+package dev.peanuts.ui;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Outline;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.view.Choreographer;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.view.ViewTreeObserver;
+import android.view.animation.PathInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.io.File;
+
+import dev.nxnative.android.BananaBackgroundView;
+import dev.nxnative.android.R;
+import dev.peanuts.smooth.Smooth;
+import dev.peanuts.smooth.SmoothItems;
+
+/**
+ * 纯净体验启动画面（SmoothItems.START_LOG）：在游戏首帧绘出前遮罩启动日志。
+ * 请勿在本文件字符串中添加 ·、•、 - 、–、—、! 或 emoji（test_smooth_experience.py 校验规则）。
+ */
+public final class StartCover extends FrameLayout implements Choreographer.FrameCallback {
+    private static final PathInterpolator EASE = new PathInterpolator(0.45f, 0f, 0.55f, 1f);
+    private static final long BREATH_MS = 1300;
+    private static final float BREATH = 0.03f;
+    private static final int FADE_MS = 400, FAST_POLL_MS = 250;
+    private static final int COVER_DP = 176, RADIUS_DP = 18, ELEVATION_DP = 6;
+
+    private static StartCover shown;
+    private static FrameLayout root;
+    private static int rootAt;
+    private static Runnable close;
+    private static boolean leaving;
+
+    private final Activity a;
+    private final View ground;
+    private final BananaBackgroundView back;
+    private final View peanut;
+    private final LinearLayout col;
+    private final ImageView img;
+    private final TextView title, letter;
+    private final Round round;
+    private final boolean home, marks;
+    private Lift lift;
+    private LinearLayout card;
+    private View first;
+    private boolean posted;
+
+    static final class Lift {
+        final long at;
+        final LaunchPose.From from;
+        final int screenW, screenH;
+        float restX, restY, restSize, restRadius;
+        boolean measured;
+
+        Lift(long at, LaunchPose.From from, int screenW, int screenH) { this.at = at; this.from = from; this.screenW = screenW; this.screenH = screenH; }
+    }
+
+    public static void add(Activity act, FrameLayout into, int at, View log, Runnable end) {
+        if (shown != null && shown.a == act) return;
+        if (!Smooth.hides(act, SmoothItems.START_LOG) || dev.peanuts.build.ShaderCapture.active(act)) return;
+        root = into; rootAt = at; close = end; leaving = false;
+        Motion.refresh(act);
+        shown = new StartCover(act, act.getIntent().getStringExtra("title_id"), act.getIntent().getStringExtra("name"), Motion.on() ? LaunchLift.from(act.getIntent()) : null, false, true);
+        into.addView(shown, Math.min(at, into.getChildCount()), new FrameLayout.LayoutParams(-1, -1));
+        log.setVisibility(View.GONE);
+        GameScreen.refresh();
+    }
+
+    static StartCover layer(Activity home, String titleId, String name, Lift lift, boolean marks) {
+        return new StartCover(home, titleId, name, lift, true, marks);
+    }
+
+    public static void tail(Activity act, View log, boolean drawing, boolean failed, boolean showLog) {
+        if (root == null || !Smooth.hides(act, SmoothItems.START_LOG)) return;
+        if (!showLog) log.setVisibility(View.GONE);
+        if (failed) {
+            if (shown == null || shown.a != act) {
+                shown = new StartCover(act, act.getIntent().getStringExtra("title_id"), act.getIntent().getStringExtra("name"), null, false, true);
+                root.addView(shown, Math.min(rootAt, root.getChildCount()), new FrameLayout.LayoutParams(-1, -1));
+            }
+            shown.animate().cancel();
+            shown.setAlpha(1f);
+            leaving = false;
+            shown.failed(drawing);
+        } else if (drawing && shown != null && !leaving) {
+            leaving = true;
+            StartCover s = shown;
+            s.setAnimating(false);
+            s.animate().alpha(0f).setDuration(Motion.on() ? FADE_MS : 0).setInterpolator(Motion.IN).withEndAction(() -> {
+                s.setVisibility(View.GONE);
+                if (s.getParent() == root) root.removeView(s);
+                if (shown == s) shown = null;
+                GameScreen.refresh();
+            }).start();
+        }
+    }
+
+    public static int next(int ms) { return shown != null && !leaving && shown.card == null ? FAST_POLL_MS : ms; }
+
+    static boolean waiting() { return shown != null && !leaving && shown.card == null; }
+
+    public static boolean takesPad() {
+        if (shown == null || shown.card == null) return false;
+        if (shown.first != null && !shown.card.hasFocus()) shown.first.requestFocus();
+        return true;
+    }
+
+    private StartCover(Activity act, String titleId, String name, Lift lift, boolean home, boolean marks) {
+        super(act);
+        a = act;
+        this.lift = lift;
+        this.home = home;
+        this.marks = marks;
+        Motion.refresh(act);
+        setClickable(true);
+        setFocusable(NOT_FOCUSABLE);
+        setDefaultFocusHighlightEnabled(false);
+        FrameLayout g = new FrameLayout(act);
+        g.setBackgroundColor(PUi.col(act, R.color.bn_bg));
+        back = new BananaBackgroundView(act);
+        BackgroundFlow.clock(back);
+        g.addView(back, new LayoutParams(-1, -1));
+        back.setRunning(Motion.on());
+        ground = g;
+        addView(ground, new LayoutParams(-1, -1));
+
+        col = new LinearLayout(act);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = PUi.dp(act, 24);
+        col.setPadding(pad, pad, pad, pad);
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
+
+        Bitmap icon = cover(act, titleId);
+        int side = PUi.dp(act, COVER_DP), nut = PUi.dp(act, icon != null ? 104 : 140), out = PUi.dp(act, 44);
+        round = new Round(PUi.dp(act, RADIUS_DP));
+        FrameLayout art = new FrameLayout(act);
+        art.setClipChildren(false);
+        if (icon != null) {
+            img = new ImageView(act);
+            img.setImageBitmap(icon);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            img.setOutlineProvider(round);
+            img.setClipToOutline(true);
+            img.setElevation(PUi.dp(act, ELEVATION_DP));
+            LayoutParams ip = new LayoutParams(side, side);
+            ip.rightMargin = out; ip.bottomMargin = out * 2 / 3;
+            art.addView(img, ip);
+        } else img = null;
+        peanut = new Shell(act);
+        peanut.setBackground(PUi.round(PUi.col(act, R.color.bn_card), nut / 2f, PUi.col(act, R.color.bn_banana_deep), PUi.dp(act, 3)));
+        peanut.setElevation(PUi.dp(act, 10));
+        peanut.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        art.addView(peanut, new LayoutParams(nut, nut, icon != null ? Gravity.BOTTOM | Gravity.END : Gravity.CENTER));
+        if (icon == null && lift != null) {
+            letter = PUi.tile(act, name, 140);
+            letter.setElevation(PUi.dp(act, ELEVATION_DP));
+            art.addView(letter, new LayoutParams(nut, nut, Gravity.CENTER));
+        } else letter = null;
+        col.addView(art, new LinearLayout.LayoutParams(-2, -2));
+        if (name != null && !name.isEmpty() && !"null".equals(name)) {
+            title = PUi.text(act, name, 22, R.color.bn_text, 700);
+            title.setGravity(Gravity.CENTER);
+            title.setMaxLines(2);
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(PUi.dp(act, 420), -2);
+            tp.topMargin = PUi.dp(act, 18);
+            col.addView(title, tp);
+        } else title = null;
+        setContentDescription((name != null ? name + "：" : "") + "正在启动");
+        if (home) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        addView(col, new LayoutParams(-2, -2, Gravity.CENTER));
+        if (!marks) { peanut.setAlpha(0f); if (title != null) title.setAlpha(0f); }
+        if (lift != null) {
+            if (home) ground.setAlpha(0f);
+            peanut.setAlpha(0f);
+            if (title != null) title.setAlpha(0f);
+        }
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (lift != null) getViewTreeObserver().addOnPreDrawListener(posing);
+        if (card == null && !leaving) setAnimating(true);
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        getViewTreeObserver().removeOnPreDrawListener(posing);
+        setAnimating(false);
+        back.setRunning(false);
+        super.onDetachedFromWindow();
+    }
+
+    private final ViewTreeObserver.OnPreDrawListener posing = () -> { pose(); return true; };
+
+    private View mover() { return img != null ? img : letter; }
+
+    private void pose() {
+        Lift l = lift;
+        View m = mover();
+        if (l == null || m == null) { endLift(); return; }
+        if (!l.measured && !measure(l, m)) { endLift(); return; }
+        float d = getResources().getDisplayMetrics().density;
+        LaunchPose p = LaunchPose.at(SystemClock.uptimeMillis() - l.at, l.from, l.restX, l.restY, l.restSize, l.restRadius, d, !Motion.on());
+        float s = p.size / l.restSize;
+        m.setPivotX(0f);
+        m.setPivotY(0f);
+        m.setScaleX(s);
+        m.setScaleY(s);
+        m.setTranslationX(p.x - l.restX);
+        m.setTranslationY(p.y - l.restY);
+        m.setTranslationZ(p.z - PUi.dp(a, ELEVATION_DP));
+        if (m == img) { round.r = p.radius / s; img.invalidateOutline(); }
+        m.setAlpha(m == letter ? p.letter * p.cover : p.cover);
+        if (home) ground.setAlpha(p.ground);
+        float mark = letter != null ? 1f - p.letter : p.mark;
+        if (marks) {
+            peanut.setAlpha(mark);
+            peanut.setTranslationY(letter != null ? 0f : p.rise);
+            if (title != null) { title.setAlpha(p.mark); title.setTranslationY(p.rise); }
+        }
+        if (p.done) endLift();
+        else postInvalidateOnAnimation();
+    }
+
+    private boolean measure(Lift l, View m) {
+        if (getWidth() <= 0 || m.getWidth() <= 0) return false;
+        if (Math.abs(getWidth() - l.screenW) > 2 || Math.abs(getHeight() - l.screenH) > 2) return false;
+        int[] at = new int[2];
+        ((View) m.getParent()).getLocationOnScreen(at);
+        l.restX = at[0] + m.getLeft();
+        l.restY = at[1] + m.getTop();
+        l.restSize = m.getWidth();
+        l.restRadius = m == img ? PUi.dp(a, RADIUS_DP) : PUi.dp(a, 16);
+        l.measured = true;
+        return true;
+    }
+
+    private void endLift() {
+        if (rested) return;
+        lift = null;
+        rested = true;
+        getViewTreeObserver().removeOnPreDrawListener(posing);
+        View m = mover();
+        if (m != null) {
+            m.setScaleX(1f); m.setScaleY(1f); m.setTranslationX(0f); m.setTranslationY(0f); m.setTranslationZ(0f);
+            m.setAlpha(m == letter ? 0f : 1f);
+        }
+        if (img != null) { round.r = PUi.dp(a, RADIUS_DP); img.invalidateOutline(); }
+        ground.setAlpha(1f);
+        peanut.setTranslationY(0f);
+        peanut.setAlpha(marks ? 1f : 0f);
+        if (title != null) { title.setTranslationY(0f); title.setAlpha(marks ? 1f : 0f); }
+    }
+
+    private boolean rested;
+
+    private static final class Round extends ViewOutlineProvider {
+        float r;
+        Round(float r) { this.r = r; }
+        @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
+    }
+
+    private void setAnimating(boolean on) {
+        boolean run = on && Motion.on() && isAttachedToWindow();
+        if (run && !posted) { posted = true; Choreographer.getInstance().postFrameCallback(this); }
+        else if (!run && posted) { posted = false; Choreographer.getInstance().removeFrameCallback(this); }
+        if (!run) { peanut.setScaleX(1f); peanut.setScaleY(1f); }
+    }
+
+    @Override public void doFrame(long nowNs) {
+        posted = false;
+        if (card != null || leaving) return;
+        long now = SystemClock.uptimeMillis();
+        float p = now % (2 * BREATH_MS) / (float) BREATH_MS, s = 1f + BREATH * EASE.getInterpolation(p <= 1f ? p : 2f - p);
+        peanut.setScaleX(s);
+        peanut.setScaleY(s);
+        posted = true;
+        Choreographer.getInstance().postFrameCallback(this);
+    }
+
+    private void failed(boolean afterFirstFrame) {
+        setAnimating(false);
+        back.setRunning(false);
+        if (card != null) return;
+        card = PUi.card(a);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        TextView t = PUi.text(a, afterFirstFrame ? "游戏已停止运行" : "游戏在启动时停止运行", 18, R.color.bn_text, 700);
+        t.setGravity(Gravity.CENTER);
+        card.addView(t, PUi.wrap());
+        TextView l = PUi.small(a, "“分享日志”可发送异常发生时的记录，方便排查问题。");
+        l.setGravity(Gravity.CENTER);
+        PUi.add(card, l, 6, PUi.wrap());
+        View share = PUi.button(a, "分享日志", PUi.Kind.PRIMARY, Feel.button(v -> share(a)));
+        View shut = PUi.button(a, "关闭", PUi.Kind.TONAL, Feel.button(v -> { if (close != null) close.run(); }));
+        focusLook(share);
+        focusLook(shut);
+        LinearLayout row = PUi.pair(a, share, shut);
+        PUi.add(card, row, 14);
+        card.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(PUi.dp(a, 420), -2);
+        cp.topMargin = PUi.dp(a, 18);
+        col.addView(card, cp);
+        first = share;
+        share.requestFocus();
+    }
+
+    private static void focusLook(View b) {
+        Context c = b.getContext();
+        android.graphics.drawable.GradientDrawable outer = new android.graphics.drawable.GradientDrawable();
+        outer.setColor((c.getColor(R.color.bn_accent) & 0x00FFFFFF) | 0x26000000);
+        outer.setStroke(PUi.dp(c, 3), 0xFFFFFFFF);
+        outer.setCornerRadius(PUi.dp(c, 14));
+        android.graphics.drawable.GradientDrawable inner = new android.graphics.drawable.GradientDrawable();
+        inner.setStroke(PUi.dp(c, 2), 0xFF1B1208);
+        inner.setCornerRadius(PUi.dp(c, 12));
+        android.graphics.drawable.LayerDrawable frame = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {outer, inner});
+        frame.setLayerInset(1, PUi.dp(c, 3), PUi.dp(c, 3), PUi.dp(c, 3), PUi.dp(c, 3));
+        b.setDefaultFocusHighlightEnabled(false);
+        b.setOnFocusChangeListener((v, has) -> v.setForeground(has ? FocusFrame.at(v, frame) : null));
+    }
+
+    private static void share(Activity a) {
+        File log = BuildLogUi.newestRunLog(a, a.getIntent().getStringExtra("title_id"));
+        if (log == null) { android.widget.Toast.makeText(a, "暂无该游戏的运行日志。", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        Uri uri = Uri.parse("content://" + a.getPackageName() + ".logs/" + Uri.encode(log.getName()));
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "nxnative log " + log.getName());
+        send.setClipData(ClipData.newRawUri(log.getName(), uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try { a.startActivity(Intent.createChooser(send, "分享 " + log.getName())); }
+        catch (RuntimeException e) { android.widget.Toast.makeText(a, "无法从此处分享日志，请前往“设置 › 帮助 › 分享日志”。", android.widget.Toast.LENGTH_LONG).show(); }
+    }
+
+    private static Bitmap cover(Context c, String titleId) {
+        if (titleId == null || titleId.isEmpty() || "null".equals(titleId)) return null;
+        File f = new File(c.getFilesDir(), "icons/" + titleId + ".png");
+        if (!f.isFile()) return null;
+        int target = Math.round(352 * c.getResources().getDisplayMetrics().density);
+        BitmapFactory.Options b = new BitmapFactory.Options(); b.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(f.getPath(), b);
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inSampleSize = 1;
+        while (o.inSampleSize < 16 && b.outWidth / (o.inSampleSize * 2) >= target && b.outHeight / (o.inSampleSize * 2) >= target) o.inSampleSize *= 2;
+        return BitmapFactory.decodeFile(f.getPath(), o);
+    }
+
+    private static final class Shell extends View {
+        private final PeanutArt art = new PeanutArt();
+        Shell(Context c) { super(c); setLayerType(LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onDraw(Canvas c) {
+            float s = Math.min(getWidth(), getHeight()) / 108f * 1.16f;
+            c.save();
+            c.translate(getWidth() / 2f - 54 * s, getHeight() / 2f - 55 * s);
+            c.scale(s, s);
+            art.draw(c, 0f, 0f, 0f, 255);
+            c.restore();
+        }
+    }
+}

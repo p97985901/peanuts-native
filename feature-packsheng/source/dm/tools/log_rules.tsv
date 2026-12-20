@@ -1,0 +1,50 @@
+# Rules of dm/tools/log_digest.py: what a line of an Android run log (or of its logcat) means, in one sentence a player understands. One rule a row, tab-separated:
+#   id     a short name (unique)
+#   kind   crash | fatal | red | driver | oom | hang | perf | info (the verdict uses the first matching rule of its own kind, in this file's order: specific rules first)
+#   regex  searched in each line; must be valid in both Python re and Java java.util.regex (the launcher reads this table too): no named groups, no \Z, no (?P...),
+#          no inline flags except a leading (?i) or a scoped (?i:...)
+#   cause  one plain English sentence
+#   meaning  one to three plain English sentences: what happened and what to try
+#   doc    a repository-relative link to the entry that explains it (file#anchor), or empty
+id	kind	regex	cause	meaning	doc
+gpu-hang	driver	GPU hang: 	GPU 停止响应（一帧未能及时完成），游戏被迫关闭。	图形处理器在绘制帧时无响应。请在“设置 › GPU 驱动”或“⋯ › 游戏设置 › GPU 驱动”中切换其他 GPU 驱动，或重启手机后再试。	docs/reference/rendering.md#turnip-hangs-in-the-first-3d-frame-of-a-cold-run
+device-lost	driver	VK_ERROR_DEVICE_LOST|the device is lost|[Dd]evice lost	GPU 驱动丢失了图形设备，画面无法继续绘制。	图形驱动崩溃并与图形处理器断开连接。请尝试在“设置 › GPU 驱动”或“⋯ › 游戏设置 › GPU 驱动”中切换其他驱动，或重启手机。	docs/reference/rendering.md#turnip-hangs-in-the-first-3d-frame-of-a-cold-run
+fence-stuck	driver	\[RED\] vk: GPU: fence \d+ not reached	GPU 持续数秒未能完成渲染任务，驱动可能已卡死。	图形处理器未能按时完成渲染，通常是驱动阻塞所致。请在“设置 › GPU 驱动”中尝试其他驱动，或重启手机后再试。	docs/reference/rendering.md#present-waiting-for-a-fence-still-being-recorded-on-the-vulkan-replay
+upload-stuck	driver	upload batch \d+ not done in	纹理上传未能在超时前完成，GPU 或驱动可能已卡死。	向图形处理器传输纹理数据时超时，通常是驱动停滞导致的。请尝试在“设置 › GPU 驱动”或“⋯ › 游戏设置 › GPU 驱动”中切换驱动，或重启手机。	docs/reference/rendering.md#turnip-hangs-in-the-first-3d-frame-of-a-cold-run
+scudo-oom	oom	Scudo ERROR: .*(?i:out of memory)|scudo::reportMapError	游戏进程内存耗尽（内存分配失败）。	游戏进程已用完可用内存。请在游玩前关闭其他后台应用，或开启“⋯ › 游戏设置 › 内存节省模式（使用存储空间）”，也可降低“⋯ › 游戏设置 › 游戏分辨率”。	docs/reference/memory.md#write-tracking-of-small-textures-fills-the-processs-memory-maps-android
+bad-alloc	oom	terminating due to uncaught exception .*bad_alloc	宿主内存分配失败（std::bad_alloc）：进程内存已耗尽。	应用无法申请足够内存继续运行。请关闭后台应用以释放内存，或开启“⋯ › 游戏设置 › 内存节省模式（使用存储空间）”并调低“游戏分辨率”。	docs/reference/memory.md#write-tracking-of-small-textures-fills-the-processs-memory-maps-android
+lmk-kill	oom	lowmemorykiller: Kill '[^']*:game'|am_kill .*:game.*LowMem	Android 的低内存杀手（LMK）终止了游戏：手机内存不足。	Android 因设备可用内存严重不足关闭了游戏。请在游玩前关闭其他应用，或开启“⋯ › 游戏设置 › 内存节省模式（使用存储空间）”并调低“游戏分辨率”。	docs/reference/memory.md#upload-staging-grows-within-one-vulkan-submission-android
+oom-line	oom	(?i)out of memory	日志记录到游戏或宿主发生内存不足。	游戏或应用出现内存不足。请在游玩前关闭后台应用，或开启“⋯ › 游戏设置 › 内存节省模式（使用存储空间）”以减轻内存压力。	docs/reference/memory.md#upload-staging-grows-within-one-vulkan-submission-android
+watchdog	hang	\[RED\] watchdog: no progress	游戏长期无进展，监控看门狗（DM_WATCH_STALL）已将其终止。	游戏已卡死且停止推进，系统将其关闭。请重新启动游戏；若总在同一位置卡死，可在“设置 › GPU 驱动”中尝试其他驱动。	android/TESTING.md#diagnostic-switches
+sigalrm	hang	CRASH sig=14\b	运行超时或看门狗定时器（SIGALRM）结束了游戏。	游戏因无响应被看门狗定时器终止。请尝试重新启动游戏；如果问题反复出现，请点击“分享日志”。	android/TESTING.md#diagnostic-switches
+graceful-late	hang	\[RED\] graceful exit not done in	游戏未能及时完成正常退出，已被直接结束。	游戏退出过程耗时过长而被强制结束。通常无需处理；若频繁出现，可点击“分享日志”反馈。	
+game-abort	fatal	game called nn::diag abort|FATAL game aborted	游戏自身代码触发了中止（nn::diag abort）：某项依赖未按主机预期工作。	游戏遇到内部错误并自行中止。请尝试重新启动游戏，或在游戏卡片上使用“⋯ › 重新准备”重建资源包。	docs/agents/05-debugging.md#reading-a-crash-report
+romfs-missing	fatal	FATAL the game files .* (are missing|are not a complete RomFS image|cannot be used as a NUP package)	游戏文件缺失或无法读取：请在启动器中检查游戏文件夹或 .nup 文件。	未能找到或读取游戏文件。请检查转储文件夹或 .nup 文件是否仍在原处未被移动，或在游戏卡片“⋯ › 文件夹”中重新核对。	docs/reference/packing.md#a-stale-dm_romfs-path-crashes-the-game-soon-after-nnmain
+fatal-open	fatal	FATAL open 	资源包中缺少必需文件：请重新准备该游戏。	游戏资源包中的某个必需文件缺失。请点击游戏卡片上的“⋯ › 重新准备”以重新生成缺失文件。	android/TESTING.md#what-the-log-says-at-each-stage
+tls-slot	fatal	TLS_SLOT_APP .*another library uses the slot|thread slot layout mismatch	手机上的其他系统库占用了宿主所需的线程槽位，无法在此环境运行。	设备上的其他系统库或后台环境与游戏所需资源冲突。请重启手机后重新启动游戏。	android/TESTING.md#what-the-log-says-at-each-stage
+missing-symbol	fatal	FATAL missing symbol 	游戏代码缺少宿主所需的导出符号：当前资源包与本应用版本不匹配。	已准备的游戏资源包与当前应用版本不一致。请点击游戏卡片上的“⋯ › 重新准备”以更新资源包。	android/TESTING.md#what-the-log-says-at-each-stage
+guest-block	fatal	\[RED\] guest block	无法在指定地址保留游戏所需的虚拟内存块。	应用未能成功保留游戏运行所需的内存地址空间。请关闭其他应用、重启手机后再试。	android/TESTING.md#what-the-log-says-at-each-stage
+save-journal	fatal	\[RED\] save swap journal 	存档目录残留了未完成的存档切换标记，宿主拒绝读写；移开标记文件即可恢复。	存档目录中包含中断的存档更新残留文件。请在游戏卡片“⋯ › 恢复存档”中恢复备份，或在“⋯ › 文件夹”中查看存档目录。	android/TESTING.md#save-backups
+host-fatal	fatal	\[dm\] FATAL 	游戏触发了当前应用尚不支持的功能，已停止运行。	游戏调用了本应用暂未实现或支持的功能。请在“设置 › 检查更新”查看是否有新版，或点击“分享日志”提交问题。	android/TESTING.md#what-the-log-says-at-each-stage
+crash-held	crash	CRASH sig=\d+ \(stderr held	游戏崩溃时其他线程正占用日志锁，日志中仅记录了崩溃地址。	游戏在后台线程忙碌时发生崩溃。请重新启动游戏；若总在同一位置崩溃，请点击“分享日志”。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-segv	crash	CRASH sig=11\b	游戏因读写无权限或无效的内存地址而崩溃（SIGSEGV）。	游戏试图访问无效内存并崩溃。请尝试重新启动游戏、在“设置 › GPU 驱动”切换驱动，或点击“⋯ › 重新准备”。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-bus	crash	CRASH sig=7\b	游戏因异常的内存或存储访问而崩溃（SIGBUS）。	存储或映射内存读取异常导致游戏崩溃。请在“设置 › 存储”检查剩余空间，若使用 SD 卡请检查卡体健康状态。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-ill-zero	crash	instruction at pc is 0x00000000	游戏跳转到未填充的零值代码区域（0x00000000，UDF #0）并触发非法指令崩溃。	模组或金手指写入了指向空代码洞穴的分支，或代码洞穴未能完整写入。请先关闭近期启用的金手指或可疑 ExeFS 模组再试。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-ill	crash	CRASH sig=4\b	游戏执行了当前手机处理器不支持的指令并崩溃（SIGILL）。	游戏触发了当前 CPU 无法执行的非法指令。请点击游戏卡片“⋯ › 重新准备”，确保代码已针对当前设备正确重编译。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-trap	crash	CRASH sig=5\b	游戏触发了陷阱指令（SIGTRAP）并停止运行。	游戏命中断言或内部异常检查后退出。请尝试重启游戏；若每次在同一处触发，请点击“分享日志”。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-abort	crash	CRASH sig=6\b	进程触发了异常中止（SIGABRT）：崩溃前的日志记录了调用中止的原因。	游戏或应用遇到不可恢复的错误并中止。请重新启动游戏，或点击“分享日志”以便排查具体原因。	docs/agents/05-debugging.md#reading-a-crash-report
+java-crash	crash	\[RED\] crash: uncaught exception on thread	应用自身发生了未捕获异常并关闭了游戏。	启动器自身出现了意外错误。请重启应用、在“设置 › 检查更新”检查是否有修复版本，或点击“分享日志”。	android/README.md#the-launcher
+tombstone	crash	Fatal signal \d+ \(SIG\w+\).*:game\)	Android 系统报告游戏进程触发了致命信号并终止。	Android 因严重崩溃关闭了游戏进程。请重启手机后再试；若问题持续，请点击“分享日志”。	docs/agents/05-debugging.md#reading-a-crash-report
+no-shader-library	red	no shader library at .*nothing is drawn|shader library .* refused	资源包缺少适用本版本应用的着色器库，无法绘制画面：请在应用中更新着色器。	游戏资源包内没有与当前应用版本匹配的图形着色器。请点击游戏卡片上的“更新着色器”，或选择“⋯ › 重新准备”。	android/SHADERS.md#versions
+old-shader-library	red	made before versioned shader updates	资源包的着色器来自旧版格式，可能出现画面异常：请在应用中更新一次着色器。	游戏资源包使用的是旧版着色器格式，可能引起显示错误。请点击游戏卡片上的“着色器需更新一次”徽标，或执行“⋯ › 重新准备”。	android/SHADERS.md#versions
+pack-rewrite	red	its rewrite did not finish|Prepare again remakes it	资源包代码处理未完成：请在游戏卡片中执行“重新准备”。	上次准备游戏时在代码重编译阶段中断。请点击游戏卡片上的“⋯ › 重新准备”完成准备。	android/README.md#pack-a-game
+dlc-problem	red	\[RED\] \[nxlaunch\] DLC: 	无法为该游戏关联转储目录中的 DLC（追加内容）文件夹。	游戏转储中的追加内容目录未能成功链接。请在“⋯ › 文件夹”中核对 dlc 目录设置，或点击“⋯ › 重新准备”。	docs/reference/packing.md#dlc-links-in-shared-storage-android
+env-unreadable	red	\[RED\] env\.txt: .*cannot be read	诊断文件 env.txt 存在但应用无权读取，本次未使用其中开关（可调整文件权限）。	诊断文件 env.txt 权限不足导致应用无法读取。请修改文件权限为可读（如 666），或删除 env.txt 后按默认配置运行。	android/TESTING.md#diagnostic-switches
+env-refused	red	\[RED\] env: not taken: 	部分环境变量试图覆盖受保护路径，已被安全策略忽略。	自定义环境行中包含了受保护的应用路径并已被忽略。请从 env.txt 或“⋯ › 游戏设置 › 额外环境变量”中移除相关路径设置。	android/TESTING.md#diagnostic-switches
+heat-throttle	perf	\[overlay\] throttle red	手机过热导致 CPU 或 GPU 降频，帧率随之下降。	设备温度过高触发了系统降频保护。请等待手机降温后再玩，或在“⋯ › 游戏设置 › 帧率上限”与“游戏分辨率”中调低负载。	
+prepare-hot	perf	Paused: the phone is too hot	准备过程因设备温度过高而自动暂停。	手机报告当前温度过高，系统已暂停准备任务。请将手机置于阴凉通风处降温，冷却后准备将自动继续。	docs/reference/packing.md#prepare-stays-paused-as-too-hot-on-a-phone-that-is-cool
+# PEANUTS: a frame the game's own threads held while the GPU idled and nothing loaded (Kirby and the Forgotten Land's mode-0 catch-up, GitHub issue #153)
+game-catchup-stall	perf	\[longframe\] frame \d+ \([0-9.]+ s\) whole frame (?:[2-9]\d\d|\d{4,})\.\d ms.* GPU \d{1,2}\.\d ms \(busy.*new pipelines 0 .*texture uploads 0 first .*guest waits (?:[2-9]\d\d|\d{4,})\.\d \(longest [0-9.]+: condvar	在 GPU 空闲且无资源加载时，游戏自身线程阻塞一帧达 200 ms 以上。	瓶颈来自游戏自身逻辑而非渲染。锁帧下游戏可能反复追帧导致帧率雪崩；请在“⋯ › 游戏设置 › 帧率上限”改选“由游戏控制”或更低上限，并提交日志。	docs/reference/frame-rate.md#a-fixed-step-mode-chosen-by-a-frame-limit-catches-up-until-the-frame-rate-collapses-android
+shader-update	info	this host's version \w+ is missing \(the app's shader update makes it\)	资源包着色器版本偏旧，可通过应用内的着色器更新生成新版。	当前游戏正在使用旧版图形着色器，已有可更新版本。点击游戏卡片上的“更新着色器”即可在后台完成更新。	android/SHADERS.md#versions
+dlc-none	info	aoc: reporting 0 add-on contents	游戏未检测到任何 DLC；如果您拥有 DLC，请检查转储中的 dlc 目录。	游戏未识别到任何追加内容。如果您拥有该游戏的 DLC，请确认文件位于转储的 dlc 文件夹并点击“⋯ › 重新准备”。	docs/reference/packing.md#dlc-links-in-shared-storage-android
+graceful-exit	info	graceful exit done	游戏已自行正常退出。	游戏已按请求正常关闭，无需额外操作。	

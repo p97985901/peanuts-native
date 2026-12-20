@@ -1,0 +1,16 @@
+    def test_signing_and_encryption_use_operator_configuration(self):
+        g = read(APP / 'build.gradle')
+        for name in ('NX_SIGN_STORE', 'ANDROID_RELEASE_STORE_FILE', 'NX_SIGN_ALIAS', 'ANDROID_RELEASE_KEY_ALIAS',
+                     'NX_SIGN_PASS', 'ANDROID_RELEASE_STORE_PASSWORD', 'ANDROID_RELEASE_KEY_PASSWORD', 'ANDROID_LIB_KEY'):
+            self.assertIn(name, g)
+        self.assertNotIn('defaultPeanutsStore', g)
+        self.assertIn('if ((nxLive || nxRelease) && !hasCustomSign)', g)
+        self.assertIn('EXPECTED_CERT_SHA256', g)
+        self.assertIn('assets', g)
+        self.assertIn("name + '.bin'", g)
+        self.assertIn('libnxhost.so', g)
+        self.assertIn('encryptReleaseLibs', g)
+        # CI is optional and not required for runtime feature integration.
+        workflow = REPO / '.github/workflows/build-apk.yml'
+        if workflow.is_file():
+            self.assertIn('ANDROID_LIB_KEY', read(workflow))

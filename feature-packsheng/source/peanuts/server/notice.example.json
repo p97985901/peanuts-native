@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "notice": {
+    "enabled": false,
+    "id": "example-1",
+    "title": "示例公告",
+    "html": "<html><body><h1>示例公告</h1><p>请由管理员替换此内容并在需要时开启。</p></body></html>",
+    "frequency": "open",
+    "daily_times": 3,
+    "min_version": "",
+    "update": {
+      "enabled": false,
+      "force": false,
+      "version": "0.1.26",
+      "url": "https://example.invalid/StarWarPeanuts-0.1.26.apk",
+      "note": ""
+    },
+    "maintenance": {
+      "enabled": false,
+      "block": true,
+      "html": "<html><body><h1>维护示例</h1><p>此内容默认关闭。</p></body></html>"
+    }
+  }
+}

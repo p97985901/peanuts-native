@@ -1,0 +1,138 @@
+package dev.nxnative.android;
+
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.util.TypedValue;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import dev.peanuts.mods.ModsTab;
+
+/**
+ * 快捷菜单中的模组、金手指、amiibo 与玩家标签页调度器（ModsPanel）。
+ */
+final class ModsPanel {
+    private ModsPanel() {}
+
+    static final String MODS = "模组", CHEATS = "金手指", PLAYERS = "玩家";
+    private static final String[] BASE = {"性能", "显示", "控制", "通用"};
+    private static boolean shows, opened;
+
+    static int opening(SidePanel p, Activity a, String titleId, int tab) {
+        String was = SidePanel.TAB_NAMES[Math.min(tab, SidePanel.TAB_NAMES.length - 1)];
+        String g = a.getIntent().getStringExtra("game"), pk = a.getIntent().getStringExtra("pack");
+        shows = ModsTab.wanted(a, titleId, g, pk, ModsTab.CHEATS);
+        boolean mods = ModsTab.wanted(a, titleId, g, pk, ModsTab.MODS);
+        java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList("性能", "显示"));
+        if (shows) names.add(CHEATS);
+        if (mods) names.add(MODS);
+        if (dev.peanuts.amiibo.AmiiboTab.wanted(a, titleId)) names.add(dev.peanuts.amiibo.AmiiboTab.NAME);   // PEANUTS: amiibo (#582)
+        if (dev.peanuts.Bridge.localRoomSafe().present) names.add(PLAYERS);
+        names.add("控制");
+        names.add("通用");
+        SidePanel.TAB_NAMES = names.toArray(new String[0]);
+        SidePanel.TAB_CONTROLS = names.indexOf("控制");
+        SidePanel.TAB_GENERAL = SidePanel.TAB_NAMES.length - 1;
+        String want = dev.peanuts.amiibo.AmiiboTab.openOn(opened ? was : ModsTab.lastTab(a));   // PEANUTS: amiibo
+        opened = true;
+        for (int i = 0; i < SidePanel.TAB_NAMES.length; i++) if (SidePanel.TAB_NAMES[i].equals(want)) return i;
+        return Math.min(tab, SidePanel.TAB_NAMES.length - 1);
+    }
+
+    static boolean build(SidePanel p, Activity a, LinearLayout box, int tab) {
+        String name = SidePanel.TAB_NAMES[Math.min(tab, SidePanel.TAB_NAMES.length - 1)];
+        ModsTab.lastTab(a, name);
+        if (dev.peanuts.amiibo.AmiiboTab.NAME.equals(name)) { ModsTab.left(); dev.peanuts.amiibo.AmiiboTab.fill(a, box, host(p, a)); return true; }   // PEANUTS: amiibo (#582)
+        if (PLAYERS.equals(name)) { ModsTab.left(); dev.peanuts.ingame.PlayersTab.fill(a, box, v -> style(a, v)); return true; }
+        if (!MODS.equals(name) && !CHEATS.equals(name)) { ModsTab.left(); return false; }
+        ModsTab.fill(a, box, new ModsTab.Host() {
+            @Override public void close() { p.close(); }
+            @Override public void style(View v) { ModsPanel.style(a, v); }
+            @Override public void action(String key, String label, Runnable run) { InGamePanel.action(p, key, label, run); }
+        }, CHEATS.equals(name) ? ModsTab.CHEATS : ModsTab.MODS);
+        return true;
+    }
+
+    private static ModsTab.Host host(SidePanel p, Activity a) {
+        return new ModsTab.Host() {
+            @Override public void close() { p.close(); }
+            @Override public void style(View v) { ModsPanel.style(a, v); }
+            @Override public void action(String key, String label, Runnable run) { InGamePanel.action(p, key, label, run); }
+        };
+    }
+
+    static boolean shows() { return shows; }
+
+    static boolean padKey(int k, View focus, int confirm) {
+        if (dev.peanuts.amiibo.AmiiboTab.padKey(k, confirm)) return true;   // PEANUTS: X 移开 amiibo (#582)
+        if (!shows) return false;
+        boolean nintendo = confirm == KeyEvent.KEYCODE_BUTTON_B;
+        int y = nintendo ? KeyEvent.KEYCODE_BUTTON_X : KeyEvent.KEYCODE_BUTTON_Y, x = nintendo ? KeyEvent.KEYCODE_BUTTON_Y : KeyEvent.KEYCODE_BUTTON_X;
+        return ModsTab.padKey(k == y ? 'Y' : k == x ? 'X' : 0, focus, confirm, nintendo ? KeyEvent.KEYCODE_BUTTON_A : KeyEvent.KEYCODE_BUTTON_B);
+    }
+
+    static void afterLayout(View v, Runnable r) {
+        if (v instanceof LinearLayout && SidePanel.TAB_NAMES.length > BASE.length) widths((LinearLayout) v);
+        Object old = v.getTag();
+        if (old instanceof View.OnLayoutChangeListener) v.removeOnLayoutChangeListener((View.OnLayoutChangeListener) old);
+        View.OnLayoutChangeListener fit = new View.OnLayoutChangeListener() {
+            boolean first = true;
+            @Override public void onLayoutChange(View x, int l, int t, int rt, int b, int ol, int ot, int or, int ob) {
+                if (!first && rt - l == or - ol) return;
+                first = false;
+                x.post(r);
+            }
+        };
+        v.setTag(fit);
+        v.addOnLayoutChangeListener(fit);
+        v.requestLayout();
+    }
+
+    private static void widths(LinearLayout bar) {
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        p.setTextSize(16 * bar.getResources().getDisplayMetrics().scaledDensity);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View c = bar.getChildAt(i);
+            if (!(c instanceof TextView) || !(c.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
+            if (lp.weight <= 0) continue;
+            TextView t = (TextView) c;
+            lp.weight = p.measureText(t.getText().toString()) + t.getPaddingLeft() + t.getPaddingRight();
+        }
+    }
+
+    static void style(Context c, View v) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        look(v, PanelLook.textScale(Prefs.panelText(c)), PanelLook.rowPx(Prefs.panelSize(c), dp));
+        dev.peanuts.ui.PanelPolish.apply(v);
+    }
+    private static void look(View v, float text, int row) {
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            if (text != 1f) t.setTextSize(TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * text);
+            if (v instanceof Button || v instanceof CompoundButton) t.setMinHeight(row);
+        } else if (v instanceof SeekBar) v.setMinimumHeight(row);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) look(((ViewGroup) v).getChildAt(i), text, row);
+    }
+
+    static void restart(Activity a) {
+        Intent again = new Intent(a.getIntent()).setClass(a, a.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        PendingIntent pi = PendingIntent.getActivity(a, 4711, again, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);
+        AlarmManager am = (AlarmManager) a.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) am.set(AlarmManager.ELAPSED_REALTIME, android.os.SystemClock.elapsedRealtime() + 800, pi);
+        Native.note("restarted by the user (the in-game panel's Mods tab)");
+        ExitWatch.stopped();
+        dev.peanuts.launch.PlayTime.stopped(a);   // PEANUTS: the kill skips onDestroy, so the play time and Last run are written here
+        android.os.Process.killProcess(android.os.Process.myPid());
+    }
+}

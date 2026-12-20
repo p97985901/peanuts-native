@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 在每个 APK 中覆盖合并到 src/main/AndroidManifest.xml 上（build.gradle）。在手机端准备游戏（android/ONDEVICE.md，“服务与界面”） -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+：对应前台服务类型的专属权限 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Android 13+：进度通知权限；用户启动任务时请求（无权限时任务仍可运行，通知仅在任务管理器中可见） -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application>
+        <!-- 任务在独立进程中运行：工具崩溃不会连带终止启动器或正在运行的游戏，划掉应用后任务也能继续。
+             dataSync：Android 14+ 每天允许运行 6 小时（onTimeout 会安全暂停任务）；shortService 时长太短 -->
+        <service
+            android:name=".PackService"
+            android:exported="false"
+            android:process=":pack"
+            android:foregroundServiceType="dataSync" />
+        <service android:name="dev.peanuts.build.BuildService" android:exported="false" android:foregroundServiceType="dataSync" />   <!-- PEANUTS: 游戏库的构建服务（导入 → 准备 → 伴侣） -->
+        <service android:name="dev.peanuts.build.ModBuildService" android:exported="false" android:foregroundServiceType="dataSync" />   <!-- PEANUTS: 模组变体构建（DESIGN-MODS.md “代码注入”），即模组区域的“带模组构建” -->
+    </application>
+</manifest>

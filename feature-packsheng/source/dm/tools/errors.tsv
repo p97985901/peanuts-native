@@ -1,0 +1,51 @@
+# The error catalogue: every error a player can be shown, with a stable id. Read by dm/tools/log_digest.py and by the launcher (build.gradle copies it into the APK's
+# assets as digest/errors.tsv: LogDigest / ExitWatch for a game's end). One row per error, tab-separated:
+#   id      stable, kebab-case, never reused or renamed: the player sees it as "Code: <id>", every digest and report starts its technical line with it
+#   when    a regex over one fact line (below); the first matching row wins, so specific rows come first. Its groups fill {1}, {2}... in cause, player and do.
+#           Same subset as log_rules.tsv: valid in Python re and java.util.regex, no named groups, no inline flags except a leading (?i)
+#   cause   one plain sentence for a developer: what happened technically
+#   player  one short sentence for the player: what happened, specifically
+#   do      one short sentence: what to do (advice only where it helps)
+#   doc     a repository-relative link (file#anchor), or empty
+# Fact lines (log_digest.py crash_fact / end_fact, LogDigest.crashFact / endFact):
+#   crash sig=<n> fault=<maperr|accerr|adraln|adrerr|objerr|-> access=<read|write|-> pc=<where> lr=<where> addr=<what> ready=<pass|fail|->
+#     where: game:<module> (main, sdk, subsdkN, rtld, an NRO) | mod:<module> (a mod's module) | host:<library> (libnxhost, libnxlaunch) | driver:<library or vk symbol>
+#            | system:<library or symbol> | zero (below 0x10000) | wild (in nothing known) | -
+#     what:  null (below 0x10000) | stack (within 64 KiB of sp) | code:<module> | guest-unmapped (in the guest address space, nothing mapped) | guest | lib:<library> | wild | -
+#     ready: the run's [readiness] line (fail: the player chose Try anyway on a driver that failed the check)
+#   end kind=<verdict kind> rule=<log_rules.tsv id or -> android=<exit reason name or none> status=<n> bg=<0|1>
+id	when	cause	player	do	doc
+crash-mod	^crash .* (?:pc|lr)=mod:(\S+)	崩溃位于模组添加或替换的代码模块 {1} 中。	某款模组的代码（{1}）导致游戏崩溃。	请前往“⋯ › 模组”关闭该模组，然后重新启动游戏。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-try-anyway	^crash .* ready=fail$	GPU 驱动未通过兼容性检查，玩家选择“仍要启动”后因缺少驱动特性而崩溃。	当前手机的 GPU 驱动缺少该游戏所需特性，强制启动导致崩溃。	请前往“⋯ › 游戏设置 › GPU 驱动”切换其他驱动。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-storage	^crash sig=7 fault=(?:adrerr|objerr) .*addr=wild	映射文件发生 SIGBUS：底层存储介质读取失败。	存储中的部分游戏文件无法正常读取。	请检查剩余存储空间和 SD 卡状态，然后重新启动游戏。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-driver	^crash .* (?:pc=|pc=system\S* lr=)driver:(\S+)	异常发生在 GPU 驱动内部（{1}）。	GPU 驱动发生崩溃。	请前往“⋯ › 游戏设置 › GPU 驱动”切换其他驱动。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-host-guest	^crash .* pc=(?:host|system)\S* .*addr=guest	宿主代码访问客体内存时出错（宿主问题：内存回收、内存池或映射竞态）。	Peanuts Native 在处理游戏内存时崩溃。这是应用问题，与你的游戏文件无关。	请重新启动游戏；点击“分享日志”有助于后续修复此问题。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-host	^crash .* (?:pc=host:|pc=system\S* lr=host:)	崩溃位于宿主自身代码中（libnxhost 或 libnxlaunch）：属于宿主缺陷。	Peanuts Native 自身发生崩溃。这是应用问题，与你的游戏文件无关。	请重新启动游戏；点击“分享日志”有助于后续修复此问题。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-stack	^crash .* addr=stack	错误地址紧邻栈指针：某个线程栈空间耗尽。	游戏的某个线程耗尽了栈空间。	请分享日志，以便应用为该游戏分配更大栈空间。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-cpu	^crash sig=4 	SIGILL：触发了当前 CPU 不支持的处理器指令。	游戏使用了当前手机处理器不支持的指令。	此游戏暂无法在当前设备上运行，请分享日志。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-abort	^crash sig=6 	未输出 FATAL 行的 SIGABRT：宿主或外部库调用了 abort()。	Peanuts Native 因内部自检触发了中止。	请重新启动游戏；点击“分享日志”有助于后续修复此问题。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-game-jump	^crash .* pc=(?:zero|wild) 	游戏跳转到了无代码的地址（0 或未映射区域）：宿主应提供某个缺失的函数指针。	游戏调用了应用尚未实现或提供的系统函数。	请分享日志：该游戏需要在应用层补充支持。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-game-null	^crash sig=11 .* pc=game:(\S+) .*addr=null	游戏代码（{1}）在 0 地址附近读写：宿主返回的数据缺失或与实机不一致。	游戏读取了尚未初始化的数据：应用提供的运行环境与实机存在差异。	请重新启动游戏；若仍在同一位置闪退，请分享日志。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-game-unmapped	^crash .* pc=game:(\S+) .*addr=guest-unmapped	游戏代码（{1}）访问了未映射的客体内存地址：从未分配或已被释放。	游戏访问了应用尚未为其分配的内存区域。	请重新启动游戏；若仍在同一位置闪退，请分享日志。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-game	^crash .* pc=game:(\S+)	游戏代码（{1}）发生了访存异常。	游戏代码崩溃，应用在某处行为尚未完全兼容实机。	请重新启动游戏；若仍在同一位置闪退，请分享日志。	docs/agents/05-debugging.md#reading-a-crash-report
+crash-system	^crash .* pc=system:(\S+)	崩溃位于系统库（{1}）内部，且并非由宿主直接调用触发。	游戏在 Android 系统底层代码中崩溃。	请重新启动游戏；点击“分享日志”有助于后续修复此问题。	docs/agents/05-debugging.md#reading-a-crash-report
+crash	^crash 	日志未能定位的原生崩溃（无 CRASH 行或缺少有效地址）。	游戏发生崩溃。	请重新启动游戏；点击“分享日志”有助于后续修复此问题。	docs/agents/05-debugging.md#reading-a-crash-report
+gpu-lost	^end kind=driver_lost rule=device-lost 	Vulkan 设备丢失（VK_ERROR_DEVICE_LOST）。	GPU 驱动在渲染画面期间停止响应。	请在“⋯ › 游戏设置 › GPU 驱动”更换驱动，或重启手机。	docs/reference/rendering.md#turnip-hangs-in-the-first-3d-frame-of-a-cold-run
+gpu-hang	^end kind=driver_lost 	GPU 未能按时完成任务（卡死、同步栅栏超时或上传未完成）。	GPU 在渲染某帧画面时停止响应。	请在“⋯ › 游戏设置 › GPU 驱动”更换驱动，或重启手机。	docs/reference/rendering.md#turnip-hangs-in-the-first-3d-frame-of-a-cold-run
+app-crash	^end kind=java_crash 	游戏进程内发生了未捕获的 Java 异常。	启动器应用本身发生崩溃，而非游戏代码出错。	请重新启动游戏；点击“分享日志”有助于后续修复此问题。	android/README.md#the-launcher
+hang	^end kind=hang 	看门狗检测到运行长时间无进度并结束了进程。	游戏画面卡死无响应，已被应用自动关闭。	请重新启动游戏；若仍在同一位置卡死，请分享日志。	android/TESTING.md#diagnostic-switches
+oom-background	^end kind=out_of_memory .* bg=1$	应用切至后台后被 Android 低内存杀手终止。	游戏在后台时因系统内存不足被关闭，未保存的进度已丢失。	切换出游戏前请先关闭其他后台应用。	docs/reference/memory.md#upload-staging-grows-within-one-vulkan-submission-android
+oom-android	^end kind=out_of_memory .* android=low_memory 	Android 低内存杀手终止了游戏进程。	系统因内存不足关闭了游戏。	游玩前请关闭其他后台应用，或开启“⋯ › 游戏设置 › 内存优化”。	docs/reference/memory.md#upload-staging-grows-within-one-vulkan-submission-android
+oom-alloc	^end kind=out_of_memory rule=(?:scudo-oom|bad-alloc|oom-line) 	游戏进程内的内存分配失败。	游戏内存耗尽。	游玩前请关闭其他后台应用，或开启“⋯ › 游戏设置 › 内存优化”。	docs/reference/memory.md#write-tracking-of-small-textures-fills-the-processs-memory-maps-android
+oom-android-log	^end kind=out_of_memory 	系统日志显示低内存杀手终止了游戏进程。	系统因内存不足关闭了游戏。	游玩前请关闭其他后台应用，或开启“⋯ › 游戏设置 › 内存优化”。	docs/reference/memory.md#upload-staging-grows-within-one-vulkan-submission-android
+game-abort	^end kind=host_fatal rule=game-abort 	游戏自身代码调用了 nn::diag abort。	游戏触发了自身内部检查并主动中止运行。	请重新启动游戏；若仍在同一位置中止，请分享日志。	docs/agents/05-debugging.md#reading-a-crash-report
+files-missing	^end kind=host_fatal rule=(?:romfs-missing|fatal-open) 	游戏或其构建包中的关键文件缺失或无法读取。	游戏文件已缺失、被移动或无法访问。	请在“⋯ › 文件目录”检查游戏路径，或点击“⋯ › 重新准备”。	docs/reference/packing.md#a-stale-dm_romfs-path-crashes-the-game-soon-after-nnmain
+pack-mismatch	^end kind=host_fatal rule=missing-symbol 	游戏代码缺少宿主所需符号：构建包是由其他版本宿主生成的。	该游戏的构建包与当前应用版本不匹配。	请点击游戏卡片上的“⋯ › 重新准备”。	android/TESTING.md#what-the-log-says-at-each-stage
+save-journal	^end kind=host_fatal rule=save-journal 	存档目录中存在未完成的交换日志，宿主拒绝覆盖读取。	先前的存档写入被意外中断，为防损坏已暂缓读取存档。	请在游戏卡片上使用“⋯ › 还原存档”。	android/TESTING.md#save-backups
+thread-slot	^end kind=host_fatal rule=tls-slot 	其他系统库占用了宿主所需的线程本地存储槽位。	当前手机上有其他组件占用了应用所需的系统资源槽位。	请重启手机后再重新启动游戏。	android/TESTING.md#what-the-log-says-at-each-stage
+address-space	^end kind=host_fatal rule=guest-block 	无法在目标地址保留客体内存地址空间。	应用无法为游戏保留所需的内存地址空间。	请关闭其他应用或重启手机后再启动游戏。	android/TESTING.md#what-the-log-says-at-each-stage
+not-supported	^end kind=(?:host_fatal|host_error) 	宿主触发了 FATAL：请求了尚未实现的功能。	游戏调用了当前 Peanuts Native 暂不支持的功能。	请检查“设置 › 应用更新”，并分享日志反馈。	android/TESTING.md#what-the-log-says-at-each-stage
+not-responding	^end kind=anr 	Android 因进程长时间无响应（ANR）强制结束。	系统因游戏无响应关闭了游戏。	请重新启动游戏；分享日志有助于定位修复。	
+killed-unknown	^end kind=killed .* status=9 	系统发送了未附带原因的 SIGKILL（多数机型上为低内存杀手所为）。	Android 在未说明原因的情况下关闭了游戏，通常是为了释放内存。	游玩前请先关闭其他后台应用。	
+killed	^end kind=killed 	Android 终止了游戏进程（资源占用或系统信号）。	Android 关闭了游戏。	请重新启动游戏。	
+unknown	^end 	进程在没有崩溃行或退出记录的情况下结束。	游戏在未说明原因的情况下关闭。	请重新启动游戏；分享日志有助于排查问题。	

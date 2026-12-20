@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 所有文件访问权限：宿主按 /storage 路径打开游戏文件夹与游戏包文件夹（POSIX open，而非 Storage Access Framework） -->
+    <!-- 震动权限：当手柄无震动马达时，使用手机马达提供游戏震动（Rumble.java） -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />   <!-- PEANUTS: 游戏保活服务（dev.peanuts.GameHold） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />   <!-- PEANUTS -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />   <!-- PEANUTS: 仅限夜间构建的开始闹钟（dev.peanuts.build.BuildService.nightAlarm）；Android 14+ 会向玩家请求授权（LibrarySettings） -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- 网络权限：用于 GameBanana 浏览、用户发起的驱动下载（DriverFetch）、设备端翻译模型下载及发布版更新检查（Updater） -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />   <!-- PEANUTS: 预下载构建套件会等待 Wi-Fi（KitsAhead：任务的网络约束，非计量网络） -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />   <!-- PEANUTS: Peanuts 本地联机的房间广播与房间列表在 Android 12 及 T 扩展 7 之前的 Android 13 上接收 mDNS 所需（dev.peanuts.local.RoomBrowser.multicastLock） -->
+    <!-- 应用内更新器通过 PackageInstaller 安装新版本 APK（Updater）；Android 会要求玩家授权并确认每次安装 -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- PEANUTS begin: Android 12：应用内部的广播接收器需要此签名级权限（dev.peanuts.InternalBroadcast；从 API 33 起改为不导出）。
+         权限名跟随应用 ID，因此开发版与发布版各有独立权限 -->
+    <permission android:name="${applicationId}.permission.INTERNAL_BROADCAST" android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.INTERNAL_BROADCAST" />
+    <!-- PEANUTS end -->
+    <uses-feature android:name="android.hardware.vulkan.version" android:version="0x402000" android:required="false" />
+    <!-- 关闭 allowNativeHeapPointerTagging：宿主将 malloc 分配的内存块交给客户代码，客户代码必须看到未带标签的指针（nxhost_main 中也已关闭） -->
+    <!-- hasFragileUserData：应用存储中保存了存档与游戏包（AppStorage）；卸载时系统会询问是否保留 -->
+    <!-- NxApp：每个进程都会在原位打开选定的 .nup（PickedNup） -->
+    <!-- manageSpaceActivity：Android 清除存储前先显示将被删除的数据明细（存档、备份、构建等），对应 dev.peanuts.ui.ClearDataPage -->
+    <!-- dataExtractionRules：用户导入的密钥、固件、LSFG DLL 与账号凭证不纳入 Google 云备份或设备迁移 -->
+    <application
+        android:name=".NxApp"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@android:style/Theme.DeviceDefault"
+        android:extractNativeLibs="false"
+        android:allowNativeHeapPointerTagging="false"
+        android:largeHeap="true"
+        android:appCategory="game"
+        android:hasFragileUserData="true"
+        android:manageSpaceActivity="dev.peanuts.ui.ClearDataPage"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <service android:name="dev.peanuts.build.KitsAhead" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />   <!-- PEANUTS: 预准备构建套件（设置 › 应用 › 构建套件） -->
+        <service android:name="dev.peanuts.GameHold" android:exported="false" android:process=":game" android:foregroundServiceType="mediaPlayback" />   <!-- PEANUTS: 当 Thor 合盖时使游戏进程保持在前台组 -->
+        <activity android:name="dev.peanuts.CompanionScreen" android:exported="false" android:process=":game" android:taskAffinity="dev.peanuts.companion" android:launchMode="singleInstance" android:excludeFromRecents="true" android:noHistory="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />   <!-- PEANUTS: 当交换屏幕将游戏移走时，在内置屏幕上显示伴侣页面（dev.peanuts.Screens, #131） -->
+        <activity android:name="dev.peanuts.mii.MiiActivity" android:label="Peanuts Mii" android:exported="false" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: 玩家自己的 Mii（设置 › Mii） -->
+        <activity android:name="dev.peanuts.users.PictureActivity" android:label="头像" android:exported="false" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: 用户头像 -->
+        <activity android:name="dev.peanuts.users.WhoPlaysActivity" android:label="谁在游玩？" android:exported="false" android:theme="@style/Theme.Banana" android:taskAffinity="" android:excludeFromRecents="true" />   <!-- PEANUTS: 打开应用时，以及通过快捷方式或前端启动游戏前的“谁在游玩？”界面（使用独立任务栈，避免中间闪现主页） -->
+        <activity android:name="dev.peanuts.mii.MiiEditor" android:label="Mii 编辑器" android:exported="false" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: Mii 编辑器，按结果返回调用 -->
+        <activity android:name="dev.peanuts.CatalogActivity" android:label="双屏伴侣" android:exported="false" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: 伴侣目录（设置 › 游戏库 › 伴侣） -->
+        <activity android:name="dev.peanuts.ui.ThemePage" android:label="主题" android:exported="false" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: 设置 › 应用 › 外观 › 主题（dev.peanuts.ui.ThemePage） -->
+        <activity android:name="dev.peanuts.ui.UpdatePage" android:label="应用更新" android:exported="false" android:launchMode="singleTop" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: 应用更新页面（dev.peanuts.ui.UpdatePage） -->
+        <activity android:name="dev.peanuts.ui.DriverActivity" android:label="GPU 驱动" android:exported="false" android:theme="@style/Theme.Banana" />   <!-- PEANUTS: 设置 › GPU 驱动（dev.peanuts.ui.DriverActivity） -->
+        <activity android:name="dev.peanuts.ui.ClearDataPage" android:label="@string/app_name" android:exported="false" android:theme="@style/Theme.Banana" android:excludeFromRecents="true" />   <!-- 系统设置 › 应用 › 存储 › 管理空间 -->
+        <!-- PEANUTS: adb 控制接口的唯一入口（peanuts/docs/CONTROL.md）。已导出，并受 android.permission.DUMP 保护：Android 会校验调用者权限；
+             adb shell 持有该权限，普通应用无法调用。必须是实体 Activity 而非别名，以确保权限保护生效。不绘制任何界面并立即结束 -->
+            android:name="dev.peanuts.ctl.Command"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity
+            android:name=".LoginActivity"
+            android:theme="@style/Theme.Banana"
+            android:launchMode="singleTop"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".MainActivity"
+            android:theme="@style/Theme.Banana"
+            android:launchMode="singleTask"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
+        <!-- 模拟器前端入口（FRONTENDS.md）：仅通过导出的别名 <application ID>.Launch（dev.bananative.android/.Launch）进入；自身不绘制界面 -->
+        <activity
+            android:name=".FrontendLaunch"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- 不设 intent-filter：Android 15 会在显式 Intent 带有 filter 时校验它（且永远无法匹配无 action 的 Intent，如 Daijisho 的 -e game {file.path}），
+             因此前端别名不设 filter 以兼容所有形式（FRONTENDS.md） -->
+        <activity-alias
+            android:name="${applicationId}.Launch"
+            android:targetActivity=".FrontendLaunch"
+            android:exported="true" />
+        <!-- PEANUTS: 给模拟器前端使用的第二个别名（peanuts/docs/LAUNCHERS.md），与上面相同合约且无 intent-filter（同样适用 FRONTENDS.md 的 Android 15 说明），
+             但使用固定名称而不嵌入 applicationId：玩家配置前端模板时只需填一次，跨测试版、-PnxApp 构建版和正式版都只需替换包名前缀，无需改别名本身 -->
+        <activity-alias
+            android:name="dev.peanuts.launch.LaunchActivity"
+            android:targetActivity=".FrontendLaunch"
+            android:exported="true" />
+        <!-- 文件管理器打开 .nup（“打开方式”）：使用独立别名，避免 filter 限制前端别名 -->
+        <activity-alias
+            android:name="${applicationId}.Open"
+            android:targetActivity=".FrontendLaunch"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.nup" />
+            </intent-filter>
+        </activity-alias>
+        <!-- 游戏在独立进程中运行：每个进程启动一次宿主并在退出时结束进程，启动器本身保留。sensorLandscape 用于手机：GameActivity.fitOrientation 会在大屏设备上取消该限制（GameOrientation），以免窗口出现黑边 -->
+        <activity
+            android:name=".GameActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:process=":game"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <!-- 图形自检（nxhost_vk_selftest），运行在独立进程中，避免与正在运行游戏的 Vulkan 设备冲突 -->
+        <activity
+            android:name=".SelftestActivity"
+            android:exported="false"
+            android:process=":selftest"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <!-- 就绪检查（ReadinessActivity），运行在独立进程中：加载宿主和 GPU 驱动以查询手机的 Vulkan 能力 -->
+        <activity
+            android:name=".ReadinessActivity"
+            android:exported="false"
+            android:process=":readiness"
+            android:theme="@style/Theme.Banana"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <provider
+            android:name=".AuthBridgeProvider"
+            android:authorities="${applicationId}.authbridge"
+            android:exported="false" />
+        <provider
+            android:name=".LogProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!-- PEANUTS begin: Share build log 的压缩包，只读（dev.peanuts.build.BuildLogProvider） -->
+        <provider
+            android:name="dev.peanuts.build.BuildLogProvider"
+            android:authorities="${applicationId}.buildlog"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+        <!-- PEANUTS end -->
+        <!-- PEANUTS begin: 在每个读取 bn_* 颜色资源的进程中应用所选主题（dev.peanuts.ui.ThemeStart）；它们不提供实际内容 -->
+        <provider android:name="dev.peanuts.ui.ThemeStart" android:authorities="${applicationId}.theme" android:exported="false" android:initOrder="100" />
+        <provider android:name="dev.peanuts.ui.ThemeStart$Game" android:authorities="${applicationId}.theme.game" android:exported="false" android:initOrder="100" android:process=":game" />
+        <provider android:name="dev.peanuts.ui.ThemeStart$Readiness" android:authorities="${applicationId}.theme.readiness" android:exported="false" android:initOrder="100" android:process=":readiness" />
+        <!-- PEANUTS end -->
+    </application>
+</manifest>

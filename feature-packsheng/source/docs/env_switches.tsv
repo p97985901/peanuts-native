@@ -1,0 +1,882 @@
+name	class	meaning
+DMSH_VK_ABSENT_FILE	path	已验证在所选游戏版本中缺失的着色器键名文件。打包器每行提供一个键名，用于成对着色器扩展时排除它们。[PEANUTS]
+DMSH_VK_BATCH	switch	`=<n>`：`vk_android_build.py` 每次调用转换器的着色器数量（默认 64）
+DMSH_VK_DELTA_FROM	path	`vk_android_build.py` 进行增量更新时可保留条目的旧版 Android 着色器库路径（以 `:` 分隔；可为 `dmsh_vk.lib`、`v-<V>` 文件夹或包含它们的文件夹；默认为输出目录的其他 `v-<V>` 文件夹；应用会传入游戏包的 `shaders/`）
+DMSH_VK_KEEP	switch	`0` 使 `vk_android_build.py` 在写出着色器库后删除其结果文件夹
+DMSH_VK_LOOSE	diagnostic	`1` 使 `vk_android_build.py` 同时将每个模块以 `spv/<key>[_<variant>].spv` 形式写入着色器库旁（供 spirv-dis 查看）
+DMSH_VK_PROCS	switch	`=<n>`：`vk_android_build.py` 的工作子解释器数量（默认 1；进程内的 `concurrent.interpreters` 子解释器，各自拥有独立 GIL 与 J / n 线程；仅支持库形式的转换器与校验器；任意 n 输出的库字节完全一致）；Android 应用设为 min(大核+中核数, 4)，见 android/SHADERS.md#build
+DMSH_VK_PROGRESS	path	`vk_android_build.py` 同步写入进度的文件路径（JSON 格式的 `done`、`total`、`stage`，通过原子重命名替换）
+DMSH_VK_RAW	diagnostic	`1` 不使用 zstd 压缩存储 Android 着色器库模块（`vk_android_build.py`；此模式下不支持增量更新）
+DMSH_VK_REQUIRE_ALL	switch	`1` 使 `vk_android_build.py` 在并非所有着色器都成功构建时拒绝写出库（以状态 1 退出），但该版本配置档案清单标记为 `-` 的除外；Android 应用会启用此项
+DMSH_VK_RESULTS	path	`vk_android_build.py` 的单着色器结果文件夹（默认 `<output>/v-<V>/results`；Android 应用为 `ondevice/xlate`）
+DMSH_VK_SPVN	diagnostic	指定着色器阶段执行 SPIR-V 后处理的库（`vk_android_spvn.py`）：未设置时 Android 使用 APK 内的 `libdmsh_spvn.so`，电脑端从 `spvn.c` 编译；`0` 使用 Python 实现；路径则加载对应库。各种方式输出完全一致。[PEANUTS]
+DMSH_VK_SPVN_CACHE	path	电脑端编译自 `spvn.c` 的后处理库缓存目录（按源码 SHA-256 区分；默认 `~/.cache/dmsh_spvn`）。[PEANUTS]
+DMSH_VK_WORKER	path	运行 `vk_android_build.py` 工作进程的命令（`split_pool.py` PipePool：需像 python3 一样接收 `-c <code> <args>`；Android 应用设为 `/system/bin/linker64 <…>/python/bin/nxpack_worker`，电脑端为 `python3`）；在 DMSH_VK_WORKERS > 1 时于 DMSH_VK_PROCS 之前生效；每个进程自行加载转换器与校验器，父进程写出结果（输出库与线程模式字节完全一致）[PEANUTS]
+DMSH_VK_WORKERS	switch	`=<n>`：用于 `vk_android_build.py` 转换批次的 DMSH_VK_WORKER 工作进程数（默认 1：不启用）；Android 应用设为 CpuCores.shaderWorkers() [PEANUTS]
+DMSH_VK_XLATE_J	switch	`=<n>`：`vk_android_build.py` 的并发转换器调用数，跨工作子解释器累计（库形式默认 1，独立程序默认 J；Android 应用设为 2；Peanuts 准备阶段若未配置则会写入 `env.txt DMSH_VK_XLATE_J=4`，在 Thor 大核上约占 57% 负载即可将着色器编译速度翻倍）[PEANUTS]
+DMSH_VK_ZSTD_LEVEL	switch	Vulkan 着色器库模块的 zstd 压缩级别（`vk_android_build.py`；默认 19，压缩比 4.4:1；手机端打包器设为 6：压缩比 3.7:1，速度提升 23 倍）[PEANUTS]
+DM_AB	diagnostic	`=<frames>`：按指定帧数拆分运行阶段，并对所有设为 `ab` 的开关交替启停（奇数阶段开启）；每阶段记录一行包含 GPU/帧耗时与附件传输量的 `[ab]` 日志
+DM_ALIAS_SIZE	diagnostic	`=<bytes>`：向客体提供指定大小的别名内存区而非配置档案默认大小（至少 256 MB，按宿主页对齐）：`0x1000000000` 即 Switch 的 64 GB，可原样容纳游戏保留地址；NSP 脚本的地址区检查会启用（仅 Mac：iPhone 空间不足）
+DM_ALIAS_WINDOWS	diagnostic	`=<MB>`：每 30 秒记录别名区中各指定大小对齐窗口的已映射内存用量
+DM_ALLOW_OTHER_METAL	switch	`1` 允许 `own_compilers.py` 使用非 `dmsh_chain.lock` 指定的 Metal 编译器构建着色器库（默认中止，见 GitHub #242）；NSP 脚本通过 `--allow-other-metal` 设置
+DM_AOC_DIR	path	追加内容（DLC）目录：每个 DLC 索引对应一个编号子目录存放其 RomFS，由 `aoc` 上报并只读挂载；含 DLC 构建时由应用、Mac 启动器和 NSP 脚本设置；`<index>.nsp` 条目（DLC 自身的 NSP/XCI 或指向它及 `fd:<n>/<name>` 的链接）可像 `DM_ROMFS=nsp:` 一样就地读取（`hle_fs.c` aoc_dir）[PEANUTS]
+DM_AOC_OVERLAY_<n>	path	[PEANUTS] `=<dir>[:<dir>…]`：索引 `<n>` 的追加内容按顺序优先读取这些文件夹，再回退到原目录，类似 `DM_ROMFS_OVERLAY` 之于 `rom`（`hle_fs.c` MountAddOnContent）；应用会将其设为已启用模组中对应 DLC 的文件（模组内的 `aoc/<n>/romfs`，`dev.peanuts.mods.ModRuntime`）
+DM_AOC_OWNED	switch	`0` 即使 `DM_AOC_DIR` 中有内容也报告无追加内容，用于无 DLC 测试
+DM_APP_POOL_MB	diagnostic	`=<MiB>`（启动时读取一次）：在任意设备上覆盖配置档案的 `app_pool` 与 `low_ram_app_pool_mb`，用于 `GetInfo TotalMemorySize / TotalNonSystemMemorySize` 上报的总内存；内存池与映射上限及 `SetHeapSize` 仍保持 `app_pool`，当剩余可分配接近 64 MiB 时才抬升至池大小（`hle_svc.c` `reported_total`）。用于测试游戏缓存规格
+DM_APP_VERSION	switch	在 `build_ipa.sh` 中覆盖 IPA 版本号；默认取自已打包游戏控制数据的显示版本（若有更新则取更新版）
+DM_ASPECT_PLAN	switch	精确版本纵横比方案（game.tsv `aspect_plan`，`dm/host/aspect_plan.h`；Android 端加载时读取一次）：当 `DM_VK_PICTURE_ASPECT` 非 16:9 时，加载器校验 `main` 中每行预期字并在代码密封前写入对应 16:9 比例或宽度；不匹配则中止启动。仅对清单命名的 `main` 版本传入。[PEANUTS]
+DM_AUDIO	switch	`1` 通过 Core Audio 输出音频，`0` 使用静音输出；iOS 默认开启真实输出，Mac 默认静音输出（Mac 启动器设为 `1`）
+DM_AUDIO_DUMP	diagnostic	`=<file>`：原样写出游戏追加的每段 PCM 数据（16 位、48 kHz、声道数同 OpenAudioOut 日志），用于诊断音频播放
+DM_AUDIO_FEED	switch	`0` / `1` 关闭或开启 Android 音频输出的缓冲馈送环，该环按声卡播放节奏接收游戏块并向设备回调提供帧（流突发 >= 10 ms 时默认开启；低延迟流保持原样）[PEANUTS]；音频渲染器自带节奏的输出绝不使用此环
+DM_AUDIO_MUTE	switch	`=1` 以静音方式运行真实的 Core Audio 输出路径（回调节奏、后台接管），用于在 Mac 上无声测试生命周期
+DM_AUDIO_STALL_MS	diagnostic	`=<ms>`：音频看门狗判定音频渲染器停滞前允许的最大无进度毫秒数（`hle_audio.c`；Android 默认 3000，Apple 默认 200）
+DM_AUDREN_TRACE	diagnostic	设置后，CPU 音频渲染器每次更新都会记录自上次以来渲染的帧数
+DM_AUDREN_WAIT	switch	[PEANUTS] `0`（需重启，默认 1）若渲染器更新时上次之后尚未产出新帧，直接渲染补帧；默认先最多等待渲染线程 15 ms 以防语音跑在时钟前
+DM_AV1_DAV1D	diagnostic	`1` 强制使用 CPU 上的 dav1d 解码媒体库的 AV1 视频流，即使设备具有硬件 AV1 解码器（Mac 的 VideoToolbox，Android 的 MediaCodec：`hle_movie_av1.c`）；未设置时优先硬件解码（Android 仅限硬件 MediaCodec，不选软件解码器），不支持或拒收时回退 dav1d
+DM_AV1_DAV1D_FP	switch	`1` / `0`（Android 端，需重启）覆盖配置档案的 `av1_decoder dav1d`（`dm/games/README.md`）：AV1 视频改用帧并行 dav1d 解码（`hle_movie_av1.c` `mav1_send`）而不用手机硬件解码器，画面在解码线程转为 RGBA 并一次写入图像池追踪页（`hle_codec_video.c`）
+DM_AV1_MC_FAIL	diagnostic	`<n>`（默认关闭）：Android 上在每个流的第 n 个数据包处模拟硬件 AV1 解码器（MediaCodec）失败，以在硬件正常设备上验证回退 dav1d 路径（`hle_movie_av1.c` `mc_fail`：自上个关键帧起的包改由 CPU 重解，丢弃已输出画面）
+DM_AV1_RGBA_EARLY	switch	`0` 在释放缓冲区时（游戏线程）才将帧并行 dav1d 画面（`av1_decoder dav1d`）转为 RGBA，而非在解码线程转换（`hle_codec_video.c`；默认 1：释放时仅拷贝）
+DM_BOOTPROF	diagnostic	设置后记录启动耗时详情：加载器耗时（映射、重定位、探测）、Metal 库加载、管线创建、纹理上传及首帧呈现
+DM_BUILD_COMMIT	path	构建源码提交哈希，宿主启动时记录日志；Android 启动器从 Gradle 写入 APK 的提交读取（Apple 端从 Info.plist 的 `DMCommit` 读取）
+DM_BUNDLE_ID	switch	在 `build_ipa.sh` 中覆盖 iOS 应用包 ID（默认 `org.nxnative.<小写 Title ID>`）
+DM_CHEATS	path	Atmosphère 金手指目录：`<folder>/<build ID>.txt` 或其下的 SD 卡目录结构（`atmosphere/contents/<title ID>/cheats/`，默认 `<DM_ROOT>/cheats`）；Mac 菜单列出并开关，Android 启动器在“游戏设置 › 金手指”开启时设为该游戏的合并目录
+DM_CHEATS_ANY_BUILD	switch	`1` 当仅有其他版本的金手指文件时仍予以加载（地址可能不匹配：供 `cheat_anchor.py` 检查）
+DM_CHEATS_DEBUG	diagnostic	记录金手指的每次内存写入，以及菜单“其他版本”条目所读取的金手指上下文
+DM_CHEATS_ON	switch	启动时额外默认开启的金手指名称（逗号分隔），叠加于按版本保存的启用状态之上
+DM_CHEATS_WINDOW	switch	`1` 在 Mac 启动游戏时同时在旁打开金手指面板
+DM_CODEC_STATS	diagnostic	`1`（默认关闭）：`nn::codec` 视频解码器每 5 秒输出一行流统计：每包解码耗时、取帧均匀度及超出中位数 1.5 倍的间隔数、游戏读取无帧次数、等待释放帧数及拒收包数（`hle_codec_video.c` `cv_stat_*`）
+DM_CODEC_THREAD	switch	`0`（需重启，默认开启）使 `nn::codec` 视频解码器像旧版一样在游戏提交线程同步解码，而非独立解码线程（`hle_codec_video.c` `cv_worker`）：在提交线程慢速解码会阻塞播放器取帧（如手机上《时之笛》AV1 开场出现 241-395 ms 卡顿）
+DM_COOP	switch	`auto[:<port>]`、`join:<IPv4>[:<port>]` 或 `host:<port>`（启动时读取；未设置、空、`off` 或 `0` 表示关闭，默认）：开启基于 IP 的本地无线联机，将 `nn::ldn` 与游戏数据报套接字导向跨平台联机模块（`hle_coop.c`），并允许 `nn::pctl` 通信。模块还会读取 `DM_UID`、`DM_COOP_INTERNET`、`DM_COOP_ROOM`、`DM_COOP_RELAY`。诊断输出可能包含 IP 和房间码，分享日志前请脱敏
+DM_COOP_DISCOVERY	switch	`0`（启动时读取，配合 `DM_COOP=auto`）关闭联机模块的 DNS-SD 局域网发现，仅连接 `join:` 地址。Peanuts 本地联机每次“一起玩”启动均写入 `0`（`dev.peanuts.local.LocalStart`），改由自身信标发现房间。[PEANUTS]
+DM_COOP_INTERNET	switch	`1`（启动时读取；未设置或 `0` 表示关闭）允许联机模块连接局域网之外的地址（含 Tailscale）。需配合 `DM_COOP`，加入者还需设置 `DM_COOP_ROOM`。连接通过房间码鉴权，但模块本身不对流量加密
+DM_COOP_JOIN	switch	带有可选 `:<port>` 的 IPv4 地址（启动时读取，配合 `DM_COOP=auto`）：联机模块直接加入该地址而非建房或扫描（`coop_ldn.c`）；启动器在本地联机开关下写入加入地址。与其他 `DM_COOP` 同时设置时将被忽略并在日志提示 [PEANUTS]
+DM_COOP_MODS	switch	`=<16 位十六进制>`（启动时读取）：加入联机时模块比对的模组指纹（`hle_coop.c` `c_mods`），不一致将被拒绝。未设置或格式错误时为 0（无模组）。Peanuts 本地联机根据本次启动的模组、代码模组、金手指和变体写入该值（`dev.peanuts.local.ModsFingerprint`）。[PEANUTS]
+DM_COOP_RELAY	switch	`<IPv4>[:<port>]`（启动时读取；需 `DM_COOP=auto` 且 `DM_COOP_INTERNET=1`）：互联网联机中继服务器；游戏建房时通过中继托管，扫描时通过中继加入（`coop_ldn.c`、`coop_mpnet.c`）[PEANUTS]
+DM_COOP_ROOM	switch	用于 `DM_COOP_INTERNET=1` 的房主 16 字符房间码（允许空格或连字符）。加入时必填；互联网模式关闭时忽略。诊断信息可能包含该码，分享日志前请脱敏
+DM_COOP_TCP	switch	`1`（启动时读取；未设置或 `0` 为关闭）通过控制链路（TCP）而非 UDP 传输游戏数据报，适用于仅支持 TCP 的链路（如 SSH 隧道）；客户端选择后房主自动跟随（`coop.h`、`coop_mpnet.c`）[PEANUTS]
+DM_COPY_GAME_RESOURCES	switch	`NO` 跳过将游戏资源拷贝进应用的 Xcode 构建阶段（`stage_resources.sh`，默认开启）；`build_ipa.sh` 在未签名打包时设为 `NO` 由其自行打包
+DM_COPY_ROMFS	switch	`NO` 不将游戏文件打包进应用（`stage_resources.sh` 与 `build_ipa.sh` 未签名 IPA，默认开启）：`main.m` 改用 `scripts/push_romfs.sh` 推送并校验的 `Documents/romfs.img` 或 `Documents/romfs` 目录；构建时写入 `romfs.id` 仅匹配一致镜像（NSP 脚本 `--romfs separate` 设置）
+DM_CORE_LOCK	switch	`0` / `1`（需重启）覆盖配置档案的 `core_preempt lock`：同核心的客体线程轮流执行，如同 Horizon 上同核线程永不并发：绑定单核的线程在运行客体代码期间持有该核票据锁，每次 SVC 与原生 HLE 等待时释放；更高优先级线程可通过 SIGURG 抢占；多核调度的线程不受限制。仅在启动前 `DM_CORE_LOCK_SECS` 秒内生效 [PEANUTS]
+DM_CORE_LOCK_SECS	switch	`=<s>`（需重启，默认 20；0 表示全程）`DM_CORE_LOCK` 自启动起生效的秒数：《异度神剑 终极版》的竞态发生在启动阶段，持续加锁在 5 分钟内会带来 2-3 次 70-100 ms 卡顿 [PEANUTS]
+DM_CORE_SLICE_US	switch	`=<us>`（需重启，默认 0 = 禁用）开启 `DM_CORE_LOCK` 时，同优先级等待线程等待超过该时间片后抢占锁持有者；在《异度神剑》中设为 4000 反而增加卡顿 [PEANUTS]
+DM_CRA_LIB	path	`=<library>`：`dm/gfx/tools/cra.py` 通过 ctypes 加载的 Camelot 归档解混库 libcra（`dm/gfx/tools/cra_unscramble.c`，用于《马力欧网球》），替代 Android 上的 `libcra.so` 或其他平台的 Python 循环；无法加载则报错
+DM_CTL	diagnostic	`=<file>`（Mac）：宿主每 100 ms 轮询该文件并执行新增指令行，包括按键、`shot`、`passdump`、`texdump`、`env KEY=VALUE`、`peek`、`memdump`、`drag` 等
+DM_DAV1D_FRAME_DELAY	diagnostic	`=<n>`：AV1 视频解码器 dav1d 的最大帧延迟（`hle_movie_av1.c`；默认 0 为自动帧线程）。帧并行 dav1d（`av1_decoder dav1d`、`DM_AV1_DAV1D_FP`）：支持 1-8 帧在途，8 线程默认 5，4-6 线程默认 3，其余 1
+DM_DAV1D_THREADS	diagnostic	`=<n>`：AV1 视频解码器 dav1d 线程数（`hle_movie_av1.c`；8 核及以上默认 8，否则 4）。帧并行模式支持 1-16 任务线程（8+ 核默认 8，6 核 6，4 核 4，其余 2）；`DM_DAV1D_THREADS=2 DM_DAV1D_FRAME_DELAY=1` 每次仅解码一帧
+DM_DBG	diagnostic	设置后将客体的 `svcOutputDebugString` 输出以 `[guest]` 前缀打印到标准错误
+DM_DBG_AU_FRAMES	diagnostic	`=<frames>`：要求 Mac Core Audio 每次回调请求指定帧数，而非约 5 ms（设 1024 可复现早期 iOS 爆音问题）
+DM_DETCLOCK	switch	`=<step ns>`：自首帧呈现起，客体时钟每帧按固定步长推进而不随墙钟变化，随机源使用固定种子（用于回放与确定性测试）
+DM_DETCLOCK_PACE	switch	`=1` 配合 `DM_DETCLOCK`：每帧至少消耗一个步长的墙钟时间，以便后台加载跟上固定时钟（截图门控使用）
+DM_DEVTOOLS	diagnostic	`1`（Android 端，启动时读取）开启开发工具线程：每次实时控制变更（`android/tools/nxctl.sh env KEY=VALUE`）都会重新读取 `DM_PROBE_LIVE`、`DM_PROBE_WATCH`、`DM_TELEPORT`、`DM_POSE_SET` 和 `DM_POSE_GET`；默认关闭
+DM_DIRTY_BLOCK_AT	switch	`=<regions>`（需重启，默认 8192）首次写保护区域达到此数量后，改用 `DM_DIRTY_BLOCK_KB` 块粒度保护；`0` 表示从一开始按块保护
+DM_DIRTY_BLOCK_KB	switch	`=<KiB>`（需重启；Android 默认 64，其余平台按页）达到 `DM_DIRTY_BLOCK_AT` 后纹理写保护的 2 的幂块大小，避免 mprotect 导致 GPU 内存映射数超过系统上限；Android 内存映射线程（`DM_VK_MAPS`）接近 `vm.max_map_count` 时会提前切块并逐步增大至最高 4 MiB
+DM_DIRTY_FAULT_RUN_KB	switch	`=<KiB>`（需重启，默认 1024）写保护纹理页触发写缺页时，一次性在单次 mprotect 中向两侧解除保护的连续页范围，避免逐页拆散 GPU 映射（`0` 仅解除单页或单块）
+DM_DISPLAY_NAME	switch	在 `build_ipa.sh` 中覆盖 iOS 应用显示名称（默认取自基础 NSP 控制数据中的游戏名）
+DM_DRS	player	`=<min %>,<max %>`（Android 端，实时生效）允许《咚奇刚：蕉力全开》动态分辨率在窗口比例内的绘制范围（main 版本 e25c90c1）；未设置或 `0` 保持游戏自带范围；启动器通过“动态分辨率”设置写入
+DM_DRS_BACKOFF	switch	`=<seconds>`（默认 1；0 = 关闭）动态分辨率降档后，重新尝试升档前等待的秒数；若 2 秒内又退回则等待翻倍（最高 30 秒），防止频繁震荡
+DM_DRS_SLACK	switch	`=<percent>`（默认 15）实测帧率低于上限达到该百分比时动态分辨率才降档（例如 60 fps 上限下低于 51 fps 才降档）
+DM_DYNAMIC_RESOLUTION	player	`1` 允许《尼尔：自动人形》1.0.3 自身动态分辨率在 70%-100% 间调节，`0`（默认）维持全分辨率；仅对 `patches.py` 声明 `DYNAMIC_RESOLUTION` 能力的版本生效（`hle_fpslock.c` `k_nier_dr`）。对应启动器“动态分辨率”
+DM_ENTITLEMENTS	path	`=<plist>`：为预设 Xcode 工程指定自定义权限文件取代大内存权限，未签名 IPA 可执行文件的临时签名也会携带；留空表示无权限配置
+DM_ENV_FILE	path	`=<file>`：使 `build_ipa.sh` 将该文件中的 `KEY=VALUE` 行编入应用的 `dm/env.txt` 并在启动时生效；`Documents/env.txt` 优先级更高
+DM_ENV_FILE_KEYS	switch	由 iOS 应用与 Mac 启动器在启动时设置为环境文件中生效的变量名列表（空格分隔），设置界面会保留这些值并置灰显示
+DM_ENV_LAUNCH_KEYS	switch	由 Mac 启动器与 iOS 应用在启动时设为进程环境中已有 `DM_*` 名称列表（空格分隔），设置界面会保留这些值并置灰显示
+DM_FASTBOOT	switch	`1`（测试运行）应用游戏档案 `fastboot_env` 中尚未设置的开关：对《咚奇刚》而言每 12 帧按 A、`DM_MARK_DRAWS=3000` 与 `DM_MARK_KEYS_STOP=1`，以最快速度进入第一关并记录耗时
+DM_FD_LOG	diagnostic	`=<seconds>`：每隔指定秒数记录当前进程打开的文件描述符总数与类型
+DM_FIXED_TIME	switch	`=<seconds>`：用户时钟固定返回该时间戳且宿主时区锁定为 UTC，用于确定性对比
+DM_FONT_DIR	path	共享字体替代目录：`standard.ttf`（0 号及其余回退）、`cjk_sc.ttf`（1/2 号）、`cjk_tc.ttf`（3 号）、`cjk_kr.ttf`（4 号）、`nintendo_ext.ttf`（5 号，按键图标），均为标准 TrueType 字体。由 Android 应用、Mac 启动器和 NSP 脚本设置
+DM_FORCE_STRICT	diagnostic	`=1` 当强制接管钩子表中存在未被任何模块引用的条目时使加载器报错中止，而不只是记录日志（用于排查列表拼写）
+DM_FPS	switch	`30` 或 `60` 将显示链路与帧步调锁定到对应帧率；否则跟随游戏自身的呈现间隔（60 或游戏请求的 30）
+DM_FPSLOCKER	switch	来自 Warehouse 或社区配置档案的已审核精确版本内存写入条目（受保护指针链或直接字段、限定数据类型与倍率）；目标帧率实时跟随呈现间隔，不支持任意 YAML 表达式
+DM_FPSLOCKER_INTERVAL	switch	`1` 统一在初始化、设置与读取时选用 FPSLocker NVN 间隔 1；选择“游戏自带”时省略
+DM_FPSLOCKER_OWNED	switch	`1` 恢复经审核的旧版 FPS 指令并省略主动 FPSLocker 写入；在“游戏自带”模式下自下次启动生效
+DM_FPSLOCKER_PLAN	switch	已审核的精确版本预密封预期字节代码方案，含校验重定位与独立 RX 代码/RW 数据页；原游戏包文件保持不变
+DM_FPS_DECOUPLE	switch	`0` 启动时关闭帧率解耦（Android 默认 1；关闭“保持全速运行”时由启动器传入，游戏内菜单可实时切换 `nxhost_fps_decouple_set`）：对 `fps_decouple sead` 档案由重写器在 `main` 接管 sead 帧率控制器并固定返回 60/呈现间隔，使游戏在掉帧时放慢速度而不跳跃（《咚奇刚》）
+DM_FPS_HOLD	player	`on` / `off` 覆盖配置档案的 `fps_hold`：决定迟到帧是否允许将保持帧数抬高至帧率上限的垂直同步间隔之上（默认开启）
+DM_FPS_HOLD60	switch	`1` 让采用固定整步进的游戏（如 `fps_steps` 的《马力欧赛车世界》）在不低于 60 上限时每帧仅走一步，而非在单帧超时后按两步运行（降到 30 fps）（Android 默认 0；“锁定 60 帧”开启时传入并可在游戏内实时切换）。开启后长帧会变慢而非骤降至 30。使用宿主帧步进的游戏（《时之笛》）则等同于实时 `DM_FPS_HOLD=off`
+DM_FPS_LIMIT	player	`=<fps>`（Android 端，实时生效，默认档案 `fps_limit` 或 0 = 无限制）限制游戏最高运行帧率（`hle_fpslock.c` `fps_limit_wait` 在呈现前等待）；启动器在“帧率上限”中写入，`0` 可关闭档案自带限制
+DM_FPS_PATIENCE	switch	`=<seconds>`（默认 3；0 = 游戏默认）游戏帧率控制器在降挡前允许迟到帧持续的时间，以留出 GPU 升频窗口
+DM_FPS_PIN	switch	`0` 允许游戏帧率控制器在 GPU 或帧率上限已限速时重新切换档位（Android 当呈现跟随宿主时钟 `DM_PRESENT_INTERVAL=display` 时默认 1：保持最高档，消除每秒约一次的卡顿）
+DM_FPS_RETRY	switch	`=<seconds>`（默认 10；0 = 永不）处于低帧率档位该时长后，游戏帧率控制器再次尝试上一级帧率（20→30，30→60），给 GPU 提供升频负载
+DM_FPS_TARGET	player	帧率上限：`30`、`60` 或 `0`（由游戏自身控制）；覆盖配置档案的 `fps_target`
+DM_FS	diagnostic	设置后记录文件打开、未找到或未挂载路径，以及每 64 MiB 或每 1000 次读取的摘要
+DM_FSLOG	diagnostic	`=<file>`：每次 `ReadFile` 写入一行 TSV：启动至今秒数、客体路径、偏移、长度与客体缓冲区地址
+DM_FSLOG_HASH	diagnostic	配合 `DM_FSLOG`，追加一列所读字节的 FNV-1a 64 哈希
+DM_FULLSCREEN	player	`1`（除 `0` 外的任意值）以全屏启动 Mac 窗口；`0` 或未设置则窗口启动。对应 Mac 设置窗口显示模式
+DM_GAME	switch	为 Python 工具与重写器指定游戏配置档案（`dm/games` 或 `DM_GAMES_DIR` 下的 Title ID）；无默认值
+DM_GAMES_DIR	path	仓库之外的配置档案目录（`:` 分隔），在 `dm/games` 之后搜索；NSP 脚本用来指向临时或衍生档案
+DM_GAMES_FIRST	switch	`=1` 先于 `dm/games` 搜索 `DM_GAMES_DIR`，使临时或衍生档案优先生效（NSP 脚本 `--provisional`）
+DM_GAME_ARGS_ADD	switch	以空格分隔的附加游戏命令行参数，接在命令行或配置档案 `game_args` 之后（`main.c`、`game_args.h`）；Android 启动器为所选 `scene_arg`（3D 场景分辨率）写入该参数
+DM_GAME_ENV	switch	以空格分隔的 `KEY=VALUE` 键值对，供游戏自身的 `getenv` 读取以替代档案的 `game_env`（`hle_os.c`）
+DM_GAME_ROMFS	path	[PEANUTS] 基础游戏（及可选更新）RomFS 来源，供 `dm/peanuts/mods/mod_shaders.py` 加载共享 zstd 字典（如《王国之泪》`Pack/ZsDic.pack.zs`）；支持多条来源以 `\x1f` 分隔（文件夹、`.img`、`.nup:<sel>` 或直读 NSP TSV）；由 `PackService` 传入
+DM_GFX_FIXTURE_OUT	test	`=<dir>`：图形测试将原始结果纹理和缓冲区写入该目录
+DM_GFX_QUALITY	player	用于含 `render_cfg` 行的游戏：`quality` 或 `performance`（默认），对应档案 `render_quality` 行的性能档与最小最大缓冲级（《火焰纹章》：quality 启用主机阴影与细节，performance 使用掌机设定；`hle_render.c`）
+DM_GLSLC_CAPTURE	path	`=<dir>`：保存游戏运行时编译的每次 GLSLC 输出；供 `shader_split.py` 读取（默认 `<version dir>/glslc_capture`）
+DM_GL_CAPTURE	path	`=<dir>`：GL 层保存游戏编译的每份着色器源码（`<key>.vert` / `<key>.frag`）供 `gl_shaders.py` 使用
+DM_GL_DRAWLOG	diagnostic	`=<n>[:<seconds>]`：在 `<seconds>` 秒后记录前 `<n>` 次 GL 绘制详情（帧缓冲、视口、裁剪框、着色器、Uniform、采样器及首几个顶点属性）；`>=1` 同时标注无纹理的采样器
+DM_GL_FBLOG	diagnostic	`=1` 记录每次帧缓冲绑定及其尺寸和累计绘制次数
+DM_GL_LOG	diagnostic	`=1` 使 GL 层记录对象创建过程
+DM_GL_MISSES	diagnostic	`=1` 在游戏首次请求 GL 层缺失的 `eglGetProcAddress` 函数名时报告
+DM_GL_STUBS	diagnostic	`=1` 为 GL 层尚缺的每个函数提供首次调用打印日志并返回 0 的桩函数，而非返回空指针（适配调试用）
+DM_GPU_CAPTURE	diagnostic	`=<frame>[:<frames>]` 或 `gpu:<ms>[:<after frame>]`：捕获对应帧的 Metal GPU 帧追踪文件供 Xcode Metal 调试器分析；可通过 `DM_CTL` 运行时设置
+DM_GPU_CAPTURE_DIR	path	`DM_GPU_CAPTURE` 捕获文件的输出目录（默认当前工作目录下的 `gpu_captures/`）
+DM_GPU_CAPTURE_KEEP	diagnostic	每次 GPU 捕获前清理目录中的旧 `dm_*.gputrace`，仅保留最新的 `KEEP - 1` 份（默认 2）
+DM_GRAPHICS_SCALE	player	Switch 2 图形缩放挡位：`0`、`1` 或 `2`（`oe::GetCurrentGraphicsScale`，对应缩放参数 10 / 20 / 30）；未设置时跟随运行模式（掌机 0，底座 1）。《马力欧赛车世界》在较高挡位下以更低 3D 分辨率渲染（掌机 2 挡为 1280x720）；游戏内菜单可实时修改
+DM_GRAPHICS_SIZE	player	当图形缩放挡位无法直接给出所需尺寸时，强制游戏自身尺寸门控使用的 3D 分辨率 `<w>x<h>`（`dm_graphics_size`；用于《马力欧网球》nro0 1.1.1 的 540p 等）；Android 启动器会在低档尺寸与高档共用 `scale` 和模式时传入，游戏内菜单可实时更新
+DM_GUEST_BASE	diagnostic	`=<hex>`：Android 上客体地址块起始地址（默认 `0x4000000000`）；被占用时按 64 GiB 步进尝试下一个边界（始终低于 `1 << 39`）
+DM_GUEST_SPAWN_TEST	diagnostic	`=1` 在 `nnMain` 之前运行自检：由宿主创建的客体线程执行 SDK malloc/free 并锁 `nn::os` 互斥锁，记录结果；`=2` 同时保留常驻线程
+DM_GUEST_VULKAN	switch	仅限 Android 启动器使用：经校验内嵌 SPIR-V 银行后写入所选 Title ID，将客体直接 Vulkan 导入路由至 Android WSI。非用户可调选项。[PEANUTS]
+DM_HID_LOG	diagnostic	`1` 记录原始 HID 手柄每个按键的 HID Usage 编号（`pad_hid_mac.h`），用于编写 `DM_HID_MAP`
+DM_HID_MAP	switch	`=<map>`（如 `A=1,B=2,X=4,Y=5`）：将原始 HID 手柄按钮编号映射到 Switch 按键（A B X Y LS RS L R ZL ZR PLUS MINUS LEFT UP RIGHT DOWN；默认 8BitDo D-input 按位映射，`pad_hid.h`）；仅 Mac
+DM_HID_PADS	switch	`0` 停止读取 GameController 未列出的原始 HID 手柄（如特殊模式下的 8BitDo，`pad_hid_mac.h`）；仅 Mac
+DM_HID_STYLE_EARLY	switch	`1` 从启动一开始即上报已连接手柄类型（`hle_hid.c`），恢复 0.1.1 之前行为；默认仅在游戏设置支持类型或读取手柄状态后上报，符合系统 hid 服务行为并保证早期内存布局一致 [PEANUTS]
+DM_HITCH_DUMP	diagnostic	`=<ms>[:<s>]`：在 s 秒之后若画面超过指定毫秒无呈现，每次卡顿转储一次所有客体线程状态：等待点、最后 SVC、pc/lr、栈帧及寄存器
+DM_HLECOUNT	diagnostic	`=<file>`（`%d` = 进程 ID）：退出时写出一个 TSV 文件，统计客体调用每个 HLE 函数的次数（含 0 次）
+DM_HLECOUNT_AT	diagnostic	`=<s>[,<s>…]` 配合 `DM_HLECOUNT`：同时在进程启动后指定秒数时写出计数 `<file>.<s>`，差值可反映两个时间点之间的调用量（Android 游戏进程常被强杀无法触发退出写出）
+DM_ICON	path	`=<image>`：在 `build_ipa.sh` 中指定自定义应用图标（默认取 RomFS 旁的 `icon.jpg`）
+DM_IMPORTS	diagnostic	设置后记录加载器绑定至宿主函数的每项导入及每项强制接管
+DM_IN_PROCESS	switch	`1` 由 `scripts/pack_android.py` `run_in_process` 为进程内运行工具设置（禁止 exec）：`patch_nso.py` 需以 `DM_PATCH_FRONT` 重跑时改为以 `sys.exit({'rerun_env': ...})` 返回而非 `os.execve` [PEANUTS]
+DM_KBD	switch	`=<text>`：系统软件盘不显示输入框，直接以“确定”返回该文本；未设置且无窗口时返回取消
+DM_KBD_PLAYER	switch	`own` 使 Mac 键盘独占 1P，手柄从 2P 开始分配（默认首个手柄与键盘共用 1P）
+DM_KEYS	switch	脚本化输入：`<秒或 f<帧>>:<键>[+键][~按住时长][*次数/间隔],…` 在指定时刻触发按键、摇杆、触控与 `Shake`；`=@<file>` 从文件读取序列
+DM_LANG	player	游戏语言代码（默认 `en-US`）：支持主机语言代码（`ja`、`en-US`、`en-GB`、`fr`、`fr-CA`、`de`、`it`、`es`、`es-419`、`nl`、`pt`、`pt-BR`、`ru`、`ko`、`zh-Hans`、`zh-Hant`、`pl`、`th`）或等价 BCP-47 标签；Android 启动器跟随系统语言或“游戏设置 › 游戏语言”
+DM_LAUNCHER	switch	`0` 跳过 iOS 设置页或 Mac 启动器窗口，直接使用已保存设置立即启动游戏（Mac 也可用 `--no-launcher`）
+DM_LINK_VTICK	switch	`0` 在 144 或 165 Hz Mac 屏幕上保持系统原显示链路刷新率；默认仅选取最接近稳定 1/60 秒时钟的刷新点
+DM_LOADHASH	diagnostic	`=1` 加载完成后记录每个模块与加载地址无关的 SHA-256 哈希
+DM_LOG_FILES	diagnostic	`1` 记录所有文件系统打开与读取操作（默认 0；最近 32 条文件访问会在崩溃时自动转储）[PEANUTS]
+DM_LONGFRAME	diagnostic	`0` 关闭长帧日志（默认开启，当单帧超过 20 ms 或 GPU 耗时超过 16.7 ms 且明显高于近期平均时输出日志）
+DM_LONGFRAME_THREADS	diagnostic	`=<ms>`（Android 端，250；`0` 关闭，需重启）：采样线程每隔指定毫秒读取各线程 CPU 运行时间，当出现 >= 100 ms 的长帧时在 `[longframe]` 行列出期间最忙的 3 个线程
+DM_LSFG	switch	`1` / `0`（Android 端，实时生效，默认 0）开启或关闭 Lossless Scaling 帧生成；启动器由“帧生成”设置写入，`env.txt` 优先级更高；需配合 `DM_LSFG_DLL`
+DM_LSFG_DLL	path	`=<file>`（Android 端，需重启）帧生成加载着色器所需的 `Lossless.dll` 路径；启动器指向其私有副本；未设置则无法启用帧生成
+DM_LSFG_DUMP	switch	`=<n>`（实时生效；改值可再次导出）将接下来 n 个生成帧的输入图像、光流输入、运动矢量场及生成帧保存为 PNG 到 DM_CTL 目录（`lsfg-<count>-<name>.png`）（诊断用）
+DM_LSFG_FLOW	switch	`=<pct>`（Android 端，实时生效，默认 75）帧生成光流估算分辨率百分比（25-100；`0` 为自动即游戏原始分辨率）
+DM_LSFG_GEN_PREWAIT	switch	`0` / `1`（Android 端，实时生效，默认 1）使生成帧继承原游戏帧的时间线栅栏至呈现线程（`vka_present.c` present_main），避免在宿主信号时间线（`DM_VK_TL_HOST`）下驱动尚未拷完就被系统显示出黑条（AYN Thor 上复现）。`0` 不带栅栏呈现生成帧 [PEANUTS]
+DM_LSFG_MIN_FPS	player	`=<fps>`（Android 端，实时生效，默认 30；0 = 无限制）针对运行速度随帧率变化的游戏（`fps_decouple`），仅当游戏自身帧率不低于此值时才生成插帧
+DM_LSFG_MULT	switch	`=<n>`（Android 端，实时生效，默认 2）帧生成每游戏帧产生的总帧倍率（2 至 4 倍）
+DM_LSFG_TARGET	switch	`=<fps>`（Android 端，实时生效，默认 0）设定帧生成目标帧率而非固定倍率（倍率随游戏帧率调整）；`0` 使用 `DM_LSFG_MULT`
+DM_MAIN_HANDOFF_NOTIFY	switch	`1` 当同核更高优先级线程离开交接点时唤醒客体主线程，并辅以定时复检覆盖其余可运行状态变化。Android 启动器在匹配带有宿主步调的 `android_thread_tuning` 档案时自动开启。[PEANUTS]
+DM_MARK_DRAWS	diagnostic	`=<n>`：当连续 5 帧绘制数达到 n 或以上时记录一次 `[mark] frame …: … draws`（含进程耗时与墙钟耗时），用于自动化测量启动至进入实机场景的耗时
+DM_MARK_KEYS_STOP	switch	`1` 当 `DM_MARK_DRAWS` 记录标记后立即丢弃剩余的 `DM_KEYS` 脚本按键，让推进菜单用的测试按键停在目标场景
+DM_MAX_RES	diagnostic	`0` 至 `3`：针对含 `render_cfg` 行的游戏，覆盖 `vi::QueryDisplayBufferMaxResolution` 返回的最大显示缓冲档位（720p/1080p/1440p/2160p）（`hle_render.c`）
+DM_MEASURE_LOCK	path	`=<file>`：`scripts/regress.py` 默认的 `--lock` 测量锁路径（与 `scripts/bench.py --lock` 共享），仅游戏运行时持有以防后台着色器编译干扰测速
+DM_MEMSTAT	diagnostic	`=<tsv>`：每秒写出一行内存统计：占用、Metal 分配及按区域分类（guest、code、malloc、gpu 等）的常驻与计费内存
+DM_MEMSTAT_DUMP	diagnostic	`=<seconds>`：配合 `DM_MEMSTAT`，在该秒将所有 >= 1 MiB 的虚拟内存区转储到 `<tsv>.regions`
+DM_MEM_CAP_GB	switch	`=<GB>`：当常驻内存超过指定 GB 时内存看门狗退出进程（Mac 默认 24，iOS 默认不限；`0` 关闭）
+DM_MEM_FILEBACK	switch	`0`/`1`（Android 端，启动时读取一次；内存小于 `DM_MEM_FILEBACK_RAM_GB` (9) GiB 的手机或设置 `DM_MEM_FILEBACK_KINDS` 时默认仅对 `shader` 池为 1，其余自 2026-11-21 起默认 0；启用 `DM_VK_PLACE_SHADER_POOLS=1` 时关闭；启动器游戏设置 › 内存节省模式会设为 `DM_MEM_FILEBACK_KINDS=shader,texture`）通过位置交换将指定种类内存池转为 TMPDIR 稀疏文件共享映射而非匿名内存，使内核可回收干净页避免 zram 压缩，显著减轻加载卡顿（`vka_mem.c`、`vka_fileback.h`）
+DM_MEM_FILEBACK_KINDS	switch	`=shader`（默认）或 `shader,texture`：`shader` 为 SHADER_CODE 池；`texture` 涵盖大于 `DM_MEM_FILEBACK_MB` 的非常驻非压缩纹理池（每次切图会写入闪存，故仅在开启省内存时启用）
+DM_MEM_FILEBACK_MB	switch	`=<MiB>`（64）当 `DM_MEM_FILEBACK_KINDS` 包含 `texture` 时，低于此大小的池保持为匿名内存
+DM_MEM_FILEBACK_RAM_GB	switch	`=<GiB>`（Android 端，启动时读取一次，9）当未显式配置 `DM_MEM_FILEBACK` 与 `DM_MEM_FILEBACK_KINDS` 时，仅物理内存（`/proc/meminfo` MemTotal）低于该值的手机默认启用文件映射着色器池 [PEANUTS]
+DM_METAL_CAPTURE	diagnostic	`=1` 使 `build_ipa.sh` 在 `Info.plist` 中写入 `MetalCaptureEnabled` 以支持 `DM_GPU_CAPTURE`
+DM_METAL_HUD	player	`1` 在游戏画面上显示 Apple Metal 性能 HUD（帧率、帧耗时、GPU 耗时、内存）
+DM_MII_DB	path	[PEANUTS] `=<file>`（Android 端，由应用传入）来自“设置 › Mii 角色”的自建 Mii 数据库（`PNMII1` 格式，`dev.peanuts.mii.MiiStore`）：宿主在 6 个默认 Mii 之前向游戏列出这些 Mii；无文件则仅默认
+DM_MII_MODEL	path	[PEANUTS] `=<folder>`（Android 端，导入固件后由应用传入）从玩家固件提取的 MiiModel 系统数据（`0100000000000802`：`NXTexture*.dat`、`Shape*.dat`），替代空占位使《马力欧卡丁车8 豪华版》正确绘制 Mii 头像
+DM_MODULE_ARENA	switch	`0`（Android/Linux 宿主，加载时读取）恢复逐个独立映射各模块；默认预留连续区域按加载顺序紧邻放置模块并在末尾保留 1 MiB 供配套辅助代码使用（满足《织梦岛》越界读取与代码模组 128 MB 内跳转需求）[PEANUTS]
+DM_MOD_INIT_ARRAY	diagnostic	`1` 对缺少 `DT_INIT` 的模块调用其 `init_array` 初始化表（`loader.c` run_module_inits：部分自编译模组）；默认遵循 rtld 仅调用 `DT_INIT` [PEANUTS]
+DM_MOTION	switch	`0` 忽略实时体感输入：所有六轴传感器保持水平（摇一摇仍可用），不启用手柄陀螺仪或手机自身体感（`hle_hid.c`、`motion_apple.h`、`DmGamepad.m`）
+DM_MOTION_ACC_SIGN	switch	`-1` 反转 GameController 加速度符号，适配上报比力（静止朝上 +1G）而非重力方向的设备；手机与原始 HID 已按 Switch 坐标系对齐
+DM_MOTION_AXES	switch	`=<map>`（如 `x,-z,y`）：将 Apple 手柄坐标轴重映射到 Switch 坐标系（带符号置换，默认 `x,y,z`）
+DM_MOTION_DEADZONE	switch	`=<度/秒>`：低于此角速度的旋转视为静止（死区），更高数值扣除死区（`motion_shape`）；手机自身陀螺仪默认 0.5（抑制握持抖动），手柄默认 0
+DM_MOTION_GAIN	switch	`=<gain>`：姿态融合向实测重力方向收敛的增益（弧度/秒，默认 0.5；`0` 表示纯陀螺仪积分）
+DM_MOTION_HID	switch	Mac 上设为 `0` 禁用 Switch Pro 手柄的被动 HID 体感回退（`motion_pro_mac.h`）；默认当唯一 Pro 手柄可对应同玩家槽时开启，GameController 体感优先
+DM_MOTION_LOG	diagnostic	`=1` 每秒按来源（手机 / GameController / HID）打印一次 1P 映射后的体感采样（加速度单位 G、角速度单位 转/秒），用于校准坐标轴（水平静止应输出 `acc 0 0 -1`）
+DM_MOTION_SENS	switch	`=<factor>`：手机自身旋转角速度（进而影响六轴角速度、角度与方向）的缩放倍率（默认 1；未设置时启动器默认传入 0.5；不缩放手柄陀螺仪）；对应游戏设置“体感灵敏度”
+DM_MOVIE_RGBA_NEON	diagnostic	`0` 保持 `md_rgba` 的标量循环（`hle_movie.c`；arm64 默认 1：NEON 一次处理 16 像素，算术与输出完全相同）
+DM_MOVIE_SKIP	diagnostic	默认关闭（完整播放视频）。`all` 在第 4 包后结束每条视频流，`1` 结束同会话中第二个及之后的解码器流（`hle_codec_video.c`）
+DM_MOVIE_TRACE	diagnostic	设置后记录视频解码器每次调用及其线程与解码器指针（默认仅记录前 12 次及后续 2 的幂次调用）
+DM_MSL_DIR	path	着色器库上级目录：NVN 从其下 `b-<chain version>/` 加载，Vulkan 从 `vk/`，GL 从 `gl/`；由应用与 Mac 启动器设置
+DM_NICK	switch	未设置 `DM_USERS` 时游戏读取的账户昵称（默认 `Player`）
+DM_NRO	switch	`0` 关闭加载游戏 NRR 文件注册的 NRO 模块（默认开启）：所有 `nn::ro::LoadModule` 均将失败
+DM_NRO_COLLECT_J	switch	`1` 使 `dm/tools/nro_collect.py` 在当前进程单线程扫描而不派生进程池（`pack_android.py --in-process`：手机端禁止 fork）
+DM_NRO_DIR	path	NRO 文件夹，供着色器拆分工具与 `main` 一同读取及查找 CRA 归档文件表（如《马力欧网球》：`dm/tools/nro_collect.py` 输出目录）
+DM_NSP_ROMFS	diagnostic	`=<基础包>[|<更新包>]` 直接从玩家 NSP/XCI 转储挂载 `rom`（同 `DM_ROMFS=nsp:...`，配合 `DM_NX_KEYS`），用于替换 `DM_ROMFS`：仅支持通过 `env-<Title ID>.txt` 配置直接读取转储运行（`hle_fs.c`；`peanuts/docs/NSP-DIRECT.md`）[PEANUTS]
+DM_NUP_CACHE_MB	diagnostic	`=<MB>`：设定已关闭解压 `.nup` 文件的缓存上限（`nup_image.c`；默认 128，`0` 关闭时立刻释放）
+DM_NUP_DISK_MB	diagnostic	`=<MB>`（默认 64；`0` 不启用）不小于此体积的压缩 `.nup` 先解压到无链接临时文件再映射，而非整包载入内存（`nup_image.h`）
+DM_NUP_FD	path	`=<fd>:<path>`：通过文件描述符 `<fd>`（pread）而非路径读取 `.nup`（`dm/tools/nup.py`），用于系统文件选择器授权但不给真实路径的 `.nup`（`PickedNup`；`android/NUP.md`）
+DM_NVN_ALLOCPROF	diagnostic	`=1` 按重放操作与函数归因 Metal 内存增长，并记录命令分配器尺寸及每张新建纹理的序号、尺寸与格式
+DM_NVN_API	switch	`=<major>.<minor>`：覆盖 `nvnDeviceGetInteger` 上报的 NVN API 版本（默认由 SDK 版本或档案 `device_api` 决定：SDK 11+ 为 55.15，之前为 53.313）
+DM_NVN_BARRIER	switch	绘制通道间屏障策略：`full`（默认）等待全部前置 GPU 任务，`game` 仅等待上一通道片段阶段（除非游戏显式加障），`ab` 随 `DM_AB` 交替
+DM_NVN_BF_WANT	path	`=<file>`：将因缺少可读取图块版本而未能合并通道的片段着色器键名追加写入该文件（每键一次）
+DM_NVN_BLIT_ORDER	diagnostic	`0` 取消拷贝编码器内依赖操作之间的屏障，用于复现《马力欧惊奇》喷泉竖条纹问题
+DM_NVN_CAPTURE	diagnostic	`=<frame>:1:<path>`：将该帧从首次提交至呈现的所有数据写入单文件（池字节、注册表、程序键、提交记录及呈现帧 SHA-256 与像素），供 `dm/gfx/tests/nvn_replay` 离线重放
+DM_NVN_CBDUMP	diagnostic	`=<dir>`：配合 `DM_NVN_PASSDUMP` 将每次绘制的完整 Uniform 块及缓冲到 3D 纹理拷贝源保存为 `.bin`
+DM_NVN_CBDUMP_KEY	diagnostic	`=<shader key>`：限制 `DM_NVN_CBDUMP` 仅保存使用该着色器的绘制（若为顶点着色器键同时保存顶点流与索引缓冲）
+DM_NVN_CBLOG	diagnostic	`=1` 记录游戏向命令缓冲添加的命令内存（`AddCommandMemory`：前 60 次及每 500 次）及内存耗尽回调
+DM_NVN_CLEARLOG	diagnostic	`=1` 记录前 40 次用三角形方式绘制的颜色清除（位于通道内、带部分通道掩码或部分裁剪）
+DM_NVN_CMDSTAT	diagnostic	`=1` 每 300 帧记录命令录制统计：每帧字节数与记录数、命令段尺寸及按命令类型的计数与字节
+DM_NVN_COUNT	diagnostic	`1` 向游戏提供计数的 NVN 跳板表（统计各函数调用次数）；未设置时使用无计数跳板以减少共享缓存行原子累加
+DM_NVN_CPUPROF	diagnostic	`1` 按渲染器操作统计 CPU 耗时/指令总数；默认关闭
+DM_NVN_CS_HOIST	switch	`0` 遇到通道绘制间的计算着色器分派即结束该通道（默认开启：若不影响前置绘制读取，则将计算分派前置到通道前）
+DM_NVN_CUT	switch	`=<draws>`：重放每录制指定数量绘制即在通道边界切分提交命令缓冲（默认 64；`0` 表示每次提交一个命令缓冲）
+DM_NVN_DEFER	switch	`0` 关闭 TBDR 优化中的延迟通道合并（仅 `DM_NVN_TBDR=1` 时启用）
+DM_NVN_DEFER_AB	diagnostic	`=1`（配合 `DM_NVN_TBDR=1`）在写完第二张截图前保持延迟通道合并关闭，之后再开启以同屏对比画面
+DM_NVN_DEPTHOVR	diagnostic	`=<片段着色器键前缀>,…`：将对应绘制的深度测试改为 `ALWAYS`；配合 `DM_NVN_HILITE` 区分“被深度测试拒绝”与“未光栅化”
+DM_NVN_DIRECT_UPLOAD	switch	`0` 禁用受限的直接 RGBA16F 数组纹理上传并改用暂存拷贝；对支持的非稀疏纹理默认开启
+DM_NVN_DIRTYCHECK	diagnostic	`=1` 每次使用时对内存池做完整哈希校验，查找脏页跟踪遗漏的修改
+DM_NVN_DISPATCH_OWN	switch	`=1` 为每次计算分派分配独立带全屏障的计算编码器（默认共享拷贝编码器）；`DM_NVN_PASSGPU` 效果相同
+DM_NVN_DUAL_WANT	path	`=<file>`：记录以输出 1 作为双源混合第二源却缺乏双源入口点的像素着色器键名到文件（`dual_want.tsv`）
+DM_NVN_ENC_LABEL	diagnostic	`=1` 为 Instruments 抓帧标注每个渲染编码器为 `p<pass> <W>x<H> <fs8> d<draws>`
+DM_NVN_ENC_THREAD	player	`1` 在独立线程运行 Metal 编码而提交线程继续转译；iOS 默认开启（`0` 关闭），macOS 默认关闭
+DM_NVN_FAST_WAKE	switch	`0` 使 `SyncWait` 通过提交回调而非 GPU 栅栏信号唤醒（默认开启）
+DM_NVN_FB_SNAP	switch	针对采样自身渲染通道颜色附件的绘制：未设置时对写入后采样制作快照复用至下个屏障；`0` 关闭；`all` 每次采样都制作新快照（诊断用，较慢）
+DM_NVN_FLUSH_FILL	switch	`0` 将 CPU 可写池中的新建 GPU 纹理初始化为全零；默认若首次使用前游戏曾刷洗对应内存则从中填充一次
+DM_NVN_FRAMES	diagnostic	`=<N>`：逐帧打印前 N 帧的 NVN 调用计数表（默认 3）
+DM_NVN_FUSE_CHECK	diagnostic	`=1` 在同帧内验证通道合并：将合并通道拆分重绘一次并比对全部附件输出
+DM_NVN_GEOMETRY_COLOR	switch	`full` 保留未激活的几何着色器颜色附件；默认仅在边界与状态证明等价时省略
+DM_NVN_GEOMETRY_COMPUTE	diagnostic	`split` 在每个阶段后结束几何计算编码器用于对比；默认合并兼容阶段
+DM_NVN_GEOMETRY_CUT	switch	`0` 关闭几何编码器边界处的额外分段切分检查；默认遵循绘制阈值与安全门控
+DM_NVN_GEOMETRY_INDEX_CACHE	switch	`0` 关闭精确字节 CPU 图元映射缓存；默认限制在 32 MiB 与 4096 条目内
+DM_NVN_GEOMETRY_PACK	diagnostic	`legacy` 使用串行块前缀扫描用于对比；默认合并小绘制并并行扫描大块总和
+DM_NVN_GEOMETRY_QUERY_RUN	switch	`0` 禁止跨越样本通过查询报告/重置的几何批处理；默认保持独立捕获并在各自光栅位置重放查询
+DM_NVN_GEOMETRY_WAIT	diagnostic	`always` 在准备索引几何前始终排空用于对比；默认仅在 CPU 装配输入可能被写入时等待
+DM_NVN_GEO_HOIST	switch	`0` 在渲染通道内原位执行每次几何绘制的捕获与内核（导致通道中断）；默认将连续精简几何绘制前置准备后在通道内直接光栅化（`geo_run_walk`）
+DM_NVN_GEO_LEAN	switch	`0` 通过完整内核与读取器运行直通几何着色器；默认使用精简内核剔除并由原顶点着色器绘制（`nvn_geometry.inc`）
+DM_NVN_GEO_MESH	switch	`0` 通过计算路径运行带网格库的直通几何对（`geo_mesh.tsv`）；默认在渲染通道内以网格绘制执行（`geo_mesh_draw`）
+DM_NVN_GPUPROF	diagnostic	`=<f>`、`<f1>-<f2>` 或 `every:<n>`：记录对应帧每个编码器的 GPU 开始时间与持续时间（Metal 4 计数器堆时间戳 `[gpuprof]`）
+DM_NVN_GPU_TS	switch	`segment` 或 `submission`：决定时间戳报告记录的是包含该报告的分段起止 GPU 时间还是整次提交的耗时，覆盖配置档案的 `gpu_timestamps`
+DM_NVN_HILITE	diagnostic	`=<片段着色器键>,…`：将这些绘制替换为醒目纯色（品红、绿、青、黄、蓝、白依次轮换），区分几何错误还是着色错误
+DM_NVN_INDLOG	diagnostic	`=<n>`：记录前 n 次间接绘制在编码时及提交完成后 GPU 留下的参数与首批索引
+DM_NVN_IXCLOG	diagnostic	`=<n>`：记录前 n 次间接绘制与分派转换（从原始记录到最终参数）在 GPU 执行后的结果
+DM_NVN_KEYDUMP	diagnostic	`=<fs key>[:n[:every]]`：对指定片段着色器的前 n 次绘制（默认 6）记录通道绑定、顶点格式/流及 Uniform 值；适合真机排查
+DM_NVN_LAZY_CLEAR	switch	`0` 使后面无绘制的清除操作照旧开启独立通道；默认推迟并合并为该目标下一个通道的 LoadAction
+DM_NVN_LOADPROBE	diagnostic	`=1`、`2` 或 `3`：将跳过加载的附件清为哨兵色（`3` 为 NaN；`1` 为浮点格式 NaN），通道结束时统计残留哨兵像素数（应为 0）
+DM_NVN_LOG	diagnostic	`=1` 记录 NVN 对象的创建过程
+DM_NVN_MAGSCAN	diagnostic	`=<fs key>[:every[:phase]]`：设备自检，每隔 `every` 帧（默认 30）读取各通道颜色附件并在发现纯品红 16×16 块或非有限像素时记录 `[mag]` 行
+DM_NVN_PASSDUMP	diagnostic	`=<f>`、`<f1>-<f2>` 或 `every:<n>`：记录对应帧的每个渲染通道详情（附件、清除、着色器、绑定、绘制状态、呈现），供 `tbdr_*.py` 工具分析
+DM_NVN_PASSDUMP_ALL	diagnostic	`=1` 使 `DM_NVN_PASSDUMP` 记录每次绘制与绑定变更（含拷贝与内联 Uniform 更新），而非仅每通道每阶段首次
+DM_NVN_PASSGPU	diagnostic	`=<file>`：基于阶段边界时间戳记录每个渲染与计算通道的 GPU 耗时（Metal 4 下关闭）；同时使每次计算分派独立编码器
+DM_NVN_PASSGPU_SERIAL	diagnostic	`=1` 使主命令缓冲上每个编码器等待之前所有任务完成，让 `DM_NVN_PASSGPU` 测得各自独占耗时（总耗时偏高）
+DM_NVN_POOLS	diagnostic	设置（任意值）后在第 1、60 和 300 呈现场输出内存池普查（标志、尺寸、缓冲/纹理覆盖、物理映射与高水位线；若资源越界池尾则打印 `[RED]` 行，`hle_nvn.c`）
+DM_NVN_PREDICT	switch	`0` 关闭并行预编译前瞻：管线未命中时仅编译当前所需管线
+DM_NVN_PREFETCH	switch	`0` 关闭在游戏设置着色器程序（`nvnProgramSetShaders`）时后台预加载其着色器库；改为首次绘制时加载
+DM_NVN_PROF	diagnostic	`=1` 用计时包装器包裹已实现的 NVN 函数，统计录制期间各项耗时
+DM_NVN_PROGTRACE	diagnostic	`=<顶点着色器键,...>`：记录匹配的 ProgramSetShaders 调用及其客体回溯
+DM_NVN_REGLUM	diagnostic	`=x0,y0,x1,y1:<file>`（归一化坐标）：每次呈现记录帧号、时间、该区域平均亮度与灰度缩略图，用于核对动画速度与帧率
+DM_NVN_RT_RANGE	switch	`=1`（实验性，默认关闭；需 `DM_NVN_TBDR=1`）当游戏重新绑定仅 mip 层数不同的同个颜色和深度目标时保持通道不中断
+DM_NVN_RT_RANGE_CHECK	diagnostic	配合 `DM_NVN_RT_RANGE=1` 与 `DM_NVN_PASSDUMP`，同一帧内同时以两种方式渲染候选通道并比对结果写出 `CHECK_RESULTS.tsv`
+DM_NVN_SHDUMP	diagnostic	`=<dir>`：将着色器映射表中缺失的程序保存为 `<key>.ctl` 与 `<key>.code`，用于定位存放它们的文件
+DM_NVN_SHDUMP_DIR	path	`=<dir>`（`shader_split.py`）：每次读取文件后供拆分工具合并入着色器映射表的 `DM_NVN_SHDUMP` 保存目录（默认 `<version dir>/nvn_shdump`）
+DM_NVN_SHMAP	path	着色器映射表文件路径（`shader_map.tsv`）；同目录读取 `c1_full.tsv` 和 `pso_manifest.tsv`。Mac 默认取游戏配置档案目录；iOS 由应用设置
+DM_NVN_SHOT	diagnostic	`=<frame>[,<frame>…]:<path>`：在指定帧将交换链纹理保存为图像（路径中 `%d` 替换为帧号）
+DM_NVN_SHOT_OUT	diagnostic	`=<W>x<H>`：使 `DM_NVN_SHOT` 捕获经过呈现通道放大与裁剪后的 `<W>x<H>` 成片而非原始交换链纹理
+DM_NVN_SKIP_FS	diagnostic	`=<片段着色器键>[,…]`（最多 16 个）跳过使用这些片段着色器的所有绘制，用于测量 GPU 开销或二分定位异常绘制（画面会缺失）
+DM_NVN_SKIP_SMALL	diagnostic	`=<width>`：跳过目标宽度不超过该值的所有绘制，用于衡量微小通道的开销（画面会缺失）
+DM_NVN_SLICE_MERGE	switch	`0` 将同一数组或立方体纹理不同图层的写入保持为各自独立通道；默认合并为单次分层通道（开启）
+DM_NVN_SNAPRAW	diagnostic	`=1` 使 `DM_NVN_TEXDUMP` 同时写出每个目标的原始字节与头行，避免 HDR 转 8-bit 图像截断精度
+DM_NVN_STORAGE_FIRST_USE	switch	`0` 将 CPU 可写池中被采样的块压缩纹理保持一次性填充而不标为 CPU 写入（默认开启；`tex_cpu_content`），用于性能对比
+DM_NVN_T2T_FROM	diagnostic	`=<frame>`：`DM_NVN_T2T_TRACE` 仅从该帧开始记录拷贝（默认 0）
+DM_NVN_T2T_TRACE	diagnostic	`=<W>x<H>:<file>`：每次拷贝进该尺寸的 RGBA16F 纹理后在 GPU 时间线上将结果拷入追踪缓冲（最多记录 240 条）
+DM_NVN_TBDR	switch	`=1` 开启重放的 TBDR 通道优化（省略无用 Store/Load、合并通道、同目标续写）；因无绑定纹理影响读取推断，默认关闭
+DM_NVN_TEXCPU	diagnostic	`=1` 记录 CPU 可见池中未打包（线性）纹理的使用情况
+DM_NVN_TEXDUMP	diagnostic	`=<frame>:<path>`、`size=<W>x<H>:<path>` 或 `layers=<n>:<path>`：将对应帧每个颜色渲染目标保存为 PNG（`%d` = 序号×100 + 层×10 + mip 级）
+DM_NVN_TEXINFO	diagnostic	`=<W>x<H>`：在首次使用、注册与初始化时记录所有该尺寸纹理的存储与描述信息（池、标志、非零字节、平铺模式）
+DM_NVN_TEXPOOL_RANGE	switch	[PEANUTS] `=<entries>`（需重启；默认取档案 `tex_pool_range`，否则 0 = 关闭）限制每个纹理池最多占用宿主纹理表的 256 倍数槽位数，使多个大池能装入 Vulkan set 1 的 2^20 槽位内；越界注册丢弃并打红行（`hle_nvn.c` texpool_range；《伊苏 X》）[PEANUTS]
+DM_NVN_TEXRAW	diagnostic	`=<serial>,…` 或 `info`：在 `DM_NVN_TEXDUMP` 指定帧保存对应纹理原始字节与文本头
+DM_NVN_TEXSNAP	diagnostic	`=<帧内通道序号>,…`：配合 `DM_NVN_TEXDUMP` 在指定通道结束时立刻拷贝并保存其颜色附件快照
+DM_NVN_TREG_ID	diagnostic	`=<n>`：记录纹理 ID n 的每次注册内容以及当前正录制的帧号
+DM_NVN_TSV	diagnostic	`=<path>`：逐帧写出 NVN 调用统计与耗时数据表（frame、metric、value），供 `scripts/bench.py` 读取
+DM_NVN_TSV_CALLS	diagnostic	`0` 使 `DM_NVN_TSV` 仅输出耗时行而不写函数调用计数（可减少约三分之二文件体积）
+DM_NVN_UB	diagnostic	`="name=item,…;…"`：同次运行交替对比测量；以 `DM_NVN_UB_N` 帧（默认 180）为一阶段轮流切换配置或剔除着色器并记录呈现耗时
+DM_NVN_UBP_CHECK	diagnostic	`=1` 校验每次从内存构建的 Uniform 影子：结束通道、同步等待 GPU 并比对内容（有差异输出红行，速度极慢）
+DM_NVN_UB_COPY_THREAD	switch	`0` 恢复在提交线程拷贝 >= 512 字节的 Uniform 影子（默认由工作线程后台拷贝）
+DM_NVN_UB_DEFER	switch	`0` 遇到内联 Uniform 更新即立刻结束当前渲染通道；默认将其延迟到通道结束并让后续绘制读取影子（TBDR 模式下关闭）
+DM_NVN_UB_LAZY	switch	`=<n>`：跨通道结束最多保留的延迟内联 Uniform 更新数（默认 160），遇拷贝、冲突绘制/分派或提交结束时落地；`0` 每通道结束即落地
+DM_NVN_UB_N	diagnostic	`=<frames>`：同进程交替测量 `DM_NVN_UB` 每阶段的帧数（默认 180，最少 60）
+DM_NVN_UB_PARTIAL	switch	`0` 恢复“仅部分覆盖某 Uniform 块的延迟更新直接结束通道”；默认先从内存初始化影子并叠加队列更新（默认开启）
+DM_NVN_UDC_AB	diagnostic	`=1` 启动时关闭未写入附件的 DontCare 存储优化，在第二张截图后开启以便同屏对比画质
+DM_NVN_UNWRITTEN_DC	switch	`0` 关闭针对已加载但未修改附件省略存储的优化（默认开启，独立于 TBDR 前瞻）；强制性的图像写入保留不受影响
+DM_NVN_UPLOAD_REUSE	switch	`0` 保持原单块上传槽位策略；默认完成后保留按需缩放的受限主/溢出上传缓冲
+DM_NVN_VBUF_CACHE	switch	`0` 关闭跨绘制复用已解析顶点流地址与顶点参数表写入的缓存（默认开启，用于 A/B 对比）；`1` 在带 `event_wait off` 的档案上强制开启（《马力欧赛车世界》）
+DM_NVN_VCONV_CHECK	diagnostic	`=1` 每次复用已缓存顶点格式转换范围（`vconv_range`）时重新扫描索引并报告差异
+DM_NVN_VCONV_CPU	switch	`=1` 恢复在 CPU 端转换输入格式类别不匹配的整型顶点属性，而不使用着色器影子输入（`<key>_bv`）
+DM_NVN_VCONV_RANGE	switch	`0` / `1` 覆盖配置档案的 `vconv_range`：CPU 顶点转换仅覆盖每次绘制实际引用的顶点范围而非整段绑定范围
+DM_NVN_VLOG	diagnostic	设置后记录每个 NVN 内存池的创建（地址、内存、尺寸、标志）与回溯
+DM_NVN_VSDUMP	path	顶点后捕获输出文件路径；配合 DM_NVN_VSDUMP_KEY 及帧/数量限制使用
+DM_NVN_VSDUMP_FROM	diagnostic	有资格触发顶点后捕获的首个呈现帧（默认 0）
+DM_NVN_VSDUMP_KEY	diagnostic	要捕获的顶点着色器键名，或 `*` 匹配所有可用顶点着色器（排除写存储的着色器）
+DM_NVN_VSDUMP_MAX	diagnostic	顶点后捕获的最大记录条数（默认 1；使用通配符 `*` 时默认 256）
+DM_NVN_WAITS	diagnostic	`=1` 开启等待账本：按帧统计宿主与游戏线程在 CPU 上等待 GPU 或编码线程的每一处停顿
+DM_NVN_XV	switch	`0` 关闭跨提交附件有效性账本（该优化可跳过在下次使用前会被清除的颜色附件回写；默认开启，仅当 `DM_NVN_TBDR` 开启时生效）
+DM_NVN_ZBLOCK	diagnostic	`=1` 记录每次 CPU 上传 ASTC 纹理各层级的全零块统计（`[zb]`，绘制时显示品红）；`=<folder>` 同时导出每种格式尺寸首个纹理的原始块数据
+DM_NVN_ZSKIP	switch	`=0` 关闭零源跳过优化（该优化会跳过已证明向全零目标写入 0 的片段绘制；默认开启，仅在 `DM_NVN_TBDR` 开启时生效）
+DM_NXIMPORT_LIB	path	[PEANUTS] `=<library>`：`PackService` 设置的 `libnximport`（Android 为 `libnximport.so`）路径或 soname，供 `dm/peanuts/nsp_romfs.py` 通过 ctypes 打包时直读加密 NSP/XCI RomFS（`peanuts/docs/NSP-DIRECT.md`）
+DM_NX_KEYS	path	`=<file>`：`DM_ROMFS=nsp:...` 与 `DM_AOC_DIR` 的 `<index>.nsp` 读取玩家转储所需的密钥文件（`prod.keys`，同目录的 `title.keys` 一并读取）（`dm/peanuts/peanuts_nsp.c`）；未设置或无法解密时打印红行并拒绝挂载 [PEANUTS]
+DM_OE_SCRIPT	diagnostic	在指定秒数脚本化触发 Applet 状态变化：`key=value@seconds,…`（`focus`、`opmode`、`gscale`、`bg=1/0` 后台往返，及 `render_cfg` 的 `outh`/`rscale`/`quality`）
+DM_OODLE_HOST	path	`shader_split.py` 以 Oodle 工具模式运行以解码 Trinity 包（`ONEPACK` 文件）的 Mac 宿主二进制路径；由 NSP 脚本设置
+DM_OODLE_JOB	path	`=<job file>`：宿主在 `nnMain` 启动前使用游戏自带 Oodle 解码器处理任务文件的所有记录，写出 `<job file>.out` 后退出（虚幻着色器归档）
+DM_OODLE_MODULES	path	`shader_split.py` 在 Mac 宿主 Oodle 工具模式下加载的重编译模块目录；由 NSP 脚本设置
+DM_OODLE_OOZ	path	[PEANUTS] `=<worker>`（无 Mac/手机宿主的 PC 端）`shader_split.py` 与 `ue_ondevice.py` 启动的开源 ooz 解码器独立程序 `unoodle`（GPL-3.0+，`dm/third_party/ooz`）替代游戏自带 Oodle 解码器；仅当拆分得到的着色器键名与配置档案 `shader_map.tsv` 完全一致时才采纳（`ooz_split_checked`）
+DM_OODLE_OOZ_LIB	path	[PEANUTS] `=<library>`（手机端：`PackService` 设为 `libunoodle.so`）`shader_split.py` 与 `ue_ondevice.py` 在工作进程通过 ctypes 加载开源 ooz 解码器解码 Oodle 流，无需等待代码重编译完成（`ooz_split.py`）；仅当结果与配置档案一致时保留，否则回退游戏自身解码器。留空（`ondevice/env.txt` 中 `DM_OODLE_OOZ_LIB=`）强制用游戏自身解码器
+DM_OODLE_OOZ_USED	path	[PEANUTS] 由 `shader_split.py` 为子进程设置的标记文件路径列表（`\x1f` 分隔），用于追踪本次拆分或缓存复用是否经过 ooz 解码器；非用户设置项
+DM_OODLE_SERVE	switch	`=1`：宿主在 SDK 启动前于客体主线程监听 stdin/stdout 解码请求并使用游戏自带 Oodle（或 LZ5）解码器作答直至输入结束
+DM_OOT_FPS_UNLOCK	player	`1`（《时之笛》v131072，需重启及重写 main）：按已逝客体时间推进分数更新步长（单次更新上限 100 ms）；呈现仍遵循帧率设置
+DM_OOT_MAX_RESOLUTION	player	`1`（《时之笛》v131072，需重启及重写 main）：强制当前模式的全 3D 分辨率并启用纹理池加倍
+DM_OOT_TEXTURE_POOL_X2	player	`1`（《时之笛》v131072，需重启及重写 main）：将初始图形内存分配翻倍，独立于动态分辨率
+DM_OPMODE	player	游戏看到的运行模式：`0` 掌机、`1` 底座（默认取自档案 `op_mode`，未指定则为底座）；启动时读取一次
+DM_OPTION_PATCHES	switch	已选中的需重启生效选项：在可执行页密封前对精确版本 `main` 文本字执行预期字节校验事务写入；独立于帧率或游戏自带模式
+DM_OPUS_DUMP	diagnostic	[PEANUTS] `=<file>`：写出硬件 Opus 解码器 C 接口的每次解码输入包（含 8 字节头）与输出的 16-bit PCM，用于与其他端 libopus 对比验证（`hle_codec.c`）
+DM_OPUS_SDK	diagnostic	[PEANUTS] `1`（需重启）强制使用 sdk 自带软件 OpusDecoder 解码硬件 Opus 请求，即使游戏模块导出了自己的 libopus（部分游戏会把 sdk 的 libopus 表绑定到同名游戏符号导致解码出错，`hle_codec.c`）
+DM_OVERLAY	switch	`0` / `1`（Android 端）在单次运行中隐藏或显示性能悬浮窗（构建标识、帧率、温控指示点），优先于启动器设置（由启动器从 `env.txt` 读取；Vulkan 离线重放忽略此项）
+DM_PACKER_COMMIT	path	`=<commit>`：无 Git 仓库时（手机端 `PackService` 传入构建提交）`pack_android.py` 写入 `pack.tsv` `packer` 字段的提交哈希，参与 `shader_split.py` 断点续传摘要校验
+DM_PAD_ANTI_DEADZONE	switch	[PEANUTS] `=<r>` 或 `=<l>,<r>`（Android 端，默认 0）在 `DM_PAD_DEADZONE` 之后应用的径向抗死区，将 `(m - dz) / (1 - dz)` 映射至 `[anti_dz, 1]`（`input_map.c`）
+DM_PAD_DEADZONE	switch	`=<r>`（Android 端，默认 0.1）手柄摇杆的径向死区比例（相对满行程）
+DM_PAD_LABELLED	switch	`1` / `0`（Android 端）按按键标签文字（而非物理位置，默认按位置）映射手柄正面四键；`2` 仅按标签对调 A/B、保留 X/Y 按位置（即 Xbox 手柄 A 键确认）
+DM_PAD_MAP	switch	`=<安卓键>=<Switch 键>,…`（Android 端，需重启）为所有手柄重映射按键；单独有条目的按键优先于 `DM_PAD_LABELLED`（`input_map.c`）。由游戏设置与全局设置“按键映射”写入
+DM_PAD_MERGE	switch	`=1` 将所有接入的手柄全部合并到 1P，而非各自独立分配玩家槽位（Mac 与 iOS）
+DM_PAD_MOTION	switch	`0`（Android 端）不使用手柄自身的陀螺仪与加速度计（如 DualSense，由 `PadMotion.java` 读取）作为该玩家的六轴传感器，使手机自身传感器继续归属 1P（`input_android.c`）
+DM_PATCH_FRONT	switch	`=<bytes>`：位于模块基址之前供超长文本补丁（`BIG_TEXT`）使用的补丁区字节数；仅由重写器自身按所需大小触发重跑时设置
+DM_PATCH_VARIANT	player	`=<variant>`（Android 端，启动时读取；对应游戏设置“纵横比”）指示加载器从 `<pack>/<variant>/` 加载该变体对应的重编译模块（由准备阶段根据 `patches.py` 的 `VARIANT_CUTS` 生成，如《火焰纹章》4:3 变体 `43`）。`patch_nso.py` 同样读取此参数
+DM_PHONE_MOTION	switch	iOS 上手机自身体感是否驱动 1P 六轴传感器：`auto`（默认）在无手柄提供新数据时启用，`1` 仅用手机，`0` 从不用
+DM_POSE_GET	diagnostic	`=<任意新值>`（Android 端，需 `DM_DEVTOOLS=1`，支持 `devtools` 档案如《咚奇刚》e25c90c1）实时记录角色当前位置与朝向（格式兼容 `DM_POSE_SET`）；配合 `android/tools/dkpose save`
+DM_POSE_SET	diagnostic	`=<x>,<y>,<z>[,<qx>,<qy>,<qz>,<qw>]`（Android 端，需 `DM_DEVTOOLS=1`，实时生效）在下次姿态更新时把角色移动到指定坐标与朝向；配合 `android/tools/dkpose load`
+DM_PREEMPT	switch	`0` / `1` 覆盖配置档案的 `core_preempt`：在每次线程 SVC 后检查同核是否有就绪的更高优先级线程并抢占
+DM_PRELOAD	diagnostic	设置后在 Mac 上执行与 iOS 一致的早期后台加载路径（`dm_host_preload_start`），用于验证该路径
+DM_PRESENT_FIFO	switch	`0` 恢复每帧直接取最新入队帧的旧行为；默认按顺序呈现排队帧（最多落后一帧）
+DM_PRESENT_HZ	switch	`=<N>`：呈现步调目标刷新频率（默认 60）；`0` 取消帧率限制（仅限性能剖析）
+DM_PRESENT_INTERVAL	switch	`display` 无论游戏设置何种间隔均每个显示链路节拍呈现一帧；`game` 跟随游戏的呈现间隔（默认取配置档案的 `present_interval`）
+DM_PRESENT_LATENCY	switch	`=1` 或 `2`：覆盖所有屏幕与窗口模式下显示链路的首选帧延迟（默认可变刷新率全屏为 2，其余为 1）
+DM_PRESENT_LINK	switch	呈现步调方式：`0` 自行获取可绘制表面，`1`（默认）使用 60 Hz 显示链路，`2` 使用 120 Hz 显示链路隔拍一帧
+DM_PRESENT_SNAP	player	`=<n>`：使用 n 张宿主纹理环（2-4；`1` 等同 2）拷贝呈现帧以便立即释放游戏交换链纹理；`0` 关闭（默认取档案 `present_snap`）
+DM_PRESENT_UPSCALE	player	`metalfx` 当画面小于屏幕矩形时通过 MetalFX 空间放大器缩放；`off`（默认）使用双线性缩放
+DM_PROBE	diagnostic	`=module:offset,…`（仅 Mac）：在每个指定客体地址放置 `brk` 断点，命中时打印线程、寄存器、指针所指字符串与回溯后继续执行原指令
+DM_PROBE_ALL	diagnostic	设置后探针命中（`DM_PROBE`）同时打印寄存器 x8–x18
+DM_PROBE_DUMP	diagnostic	`=module:offset:length[:file]`：任一探针首次命中时将该段客体内存转储到文件（默认 `run/<platform>/probe_dump.bin`）
+DM_PROBE_EVERY	diagnostic	`=N`：统计 `DM_PROBE_FRAMES` 内的每次命中，每第 N 次打印一行（其中 `#` 仍显示真实命中次数）
+DM_PROBE_FRAMES	diagnostic	允许客体探针打印输出的呈现帧或闭区间 `start-end`
+DM_PROBE_HEAP	diagnostic	`=<name>,<start>,<size>,<free list>,<used list>`：探针 `!xN` 堆遍历使用的 sead 堆布局十六进制偏移
+DM_PROBE_HEAPFRAME	diagnostic	`=<main 中虚表偏移>`（十六进制）：探针堆遍历将属于该类的堆按帧堆处理（head +0xe0，tail +0xe8）
+DM_PROBE_HEAPNAME	diagnostic	`=<text>`：探针 `!xN` 堆遍历仅报告名称包含该文本的堆命中
+DM_PROBE_HEAPRAW	diagnostic	设置后探针堆遍历同时打印堆对象前 0x130 字节
+DM_PROBE_HEAPWORDS	diagnostic	设置后探针堆遍历同时打印每个已用块的前两个字
+DM_PROBE_LIMIT	diagnostic	每个客体探针最多打印的命中次数；0 或未设置表示不限制
+DM_PROBE_LIVE	diagnostic	`=<hex offset>[?x<n>=<hex>][,…]`（传入 `main` 偏移，需 `DM_DEVTOOLS=1`）：运行时动态加装打印探针（默认每个最多 6 次）；可按寄存器条件过滤
+DM_PROBE_POLL	diagnostic	`=<address>[+<length>]`（十六进制，默认 4 字节，最多 8 字节）：宿主线程轮询该内存地址并在每次变化时快照所有线程 pc/lr 与栈帧（用于内存写观察漏掉的修改）
+DM_PROBE_WATCH	diagnostic	`=<address>[+<length>]`（十六进制，默认 8 字节）：对该宿主页施加写保护，无需调试器即可捕获写入该地址的线程与位置
+DM_PROBE_X2	diagnostic	`=<bytes>`（十六进制）：探针命中时额外转储 x2 寄存器指向内存的指定字节数
+DM_PROFILE_PAIRS	path	`=<file>` 配合 `DM_PROFILE_PATH`（仅通用宿主构建），准备阶段读取的着色器对二进制表（每行 16 字节顶点与像素键，由 `dev.peanuts.build.ProfilePairs` 自 `tools.zip` 生成），在启动前将其着色器分段预编入驱动缓存（`vka_pso.c` `pp_prepare`）[PEANUTS]
+DM_PROFILE_PATH	path	`=<file>` 通用宿主构建（`DM_RUNTIME_PROFILE`、`-PnxGenericHost=true`）在启动时加载的 `profile.bin` 路径（`main.c`、`vka_replay.c`、`profile_rt_load`）；由启动器传入自带资产或模组变体档案，缺失或读取失败即中止；非通用宿主不读取此项 [PEANUTS]
+DM_PROFILE_PROGRAMS	path	`=<file>` 配合 `DM_PROFILE_PATH`（仅通用宿主构建），除 `DM_PROFILE_PAIRS` 外供准备阶段预编的程序列表（`dm/games/<id>/vk_programs.bin` / `assets/profiles/<id>.programs`，每条 64 字节含着色器键与管线状态）；留空表示无 [PEANUTS]
+DM_PROFILE_SEED	path	`=<file>` 配合 `DM_PROFILE_PATH`（仅通用宿主构建），游戏的管线预热种子 `vk_prewarm.bin`（`profile_rt_load_seed`）；读取失败将打印红行并冷启动而非中止 [PEANUTS]
+DM_PROGRAM_ID	switch	`=<hex>`：覆盖宿主通过 `svcGetInfo(ProgramId)` 返回的程序 ID（默认取配置档案 `program_id`）
+DM_PSO_ARCHIVE	path	按游戏区分的 Metal 4 管线基座归档目录（默认在 `pso_user.tsv` 旁的 `pso_archive/`）；`off` 不使用归档
+DM_PSO_BUNDLE	path	离线生成的只读管线归档目录（`<GPU>.mtl4a`、`prebuilt.tsv`）；iOS 与 Mac 启动器指向其 `pso/` 目录；`off` 忽略
+DM_PSO_GPUS	switch	`build_ipa.sh` 构建离线管线归档的目标 GPU 架构（逗号分隔，`none` 跳过）；未设置时随 `pso_mtl4` 自动决定
+DM_PSO_HYBRID	switch	`0` 当绘制所需管线尚未就绪时阻塞等待，而非先用其着色器对的通用拉取管线暂代绘制（Metal 4 路径默认开启）
+DM_PSO_IOS_MIN	switch	`build_ipa.sh` 生成离线管线归档的最低 iOS 主版本（默认 SDK 主版本）；跨大版本设备将改由本地重新构建基座
+DM_PSO_MANIFEST	path	覆盖档案 `pso_manifest.tsv` 的预热清单路径；`off` 关闭预热
+DM_PSO_MTL4	player	`0` 直接用 `MTLDevice` 构建渲染管线（不用基座或归档）；`1` 启用 MTL4Compiler 与归档、混合管线及预构建（Mac 默认开启，iOS 跟随 `pso_mtl4`）
+DM_PSO_PAIRS	path	预构建的第二个着色器对表路径（默认着色器映射表旁的 `pso_pairs.tsv`）
+DM_PSO_PREBUILD	player	`0` 关闭在管线归档中预构建已知着色器对拉取基座（默认开启）；`tool` 在 Mac 上仅运行预构建工具后退出
+DM_PSO_PREBUILD_DEPTH	switch	`zero` 使预构建工具（`DM_PSO_PREBUILD=tool`）按 near=0 深度模式构建基座；NSP 脚本从档案 `depth_mode` 传入
+DM_PSO_PREBUILD_THREADS	switch	`=<n>`：预构建工具的工作线程数（`DM_PSO_PREBUILD=tool`；默认性能核数减 1）
+DM_PSO_PREPARE	switch	`0` 无窗口模式下也在游戏启动同时后台准备预热列表；`1` 即使无窗口也让首次提交等待预热列表就绪
+DM_PSO_PREPARE_THREADS	switch	`=<n>`：首帧前生成预热列表的准备步骤线程数（默认设备活跃核心数）
+DM_PSO_PULL_ALL	diagnostic	`=1` 所有具有通用拉取管线的绘制一律使用拉取管线，不使用按顶点布局特化的管线
+DM_PSO_RECORD	path	`=<file>`：将本次运行使用的着色器与管线追加写入该文件，用于重新录制预热清单
+DM_PSO_USER	path	设备本地即时编译的着色器与管线记录表（默认在 `DM_SAVE` 上级目录的 `pso_user.tsv`）
+DM_PSO_WAITLOG	diagnostic	`=1` 记录每次因等待管线编译而停顿超过 20 ms 的绘制及其着色器对与未用替补的原因
+DM_QOS_EDGES	switch	`=e1,e2`：`DM_QOS_MAP` 的 Switch 线程优先级分界阈值（默认 `44,59`）
+DM_QOS_MAP	switch	`=1` 将客体线程优先级映射到 Apple QoS 级别（<=44 user-interactive，45-59 user-initiated，其余 utility；默认关闭，全部按 user-interactive 运行）
+DM_REC	diagnostic	`=<file>`：将 1P 的物理输入（键盘、触摸、手柄，不含 `DM_KEYS`/`DM_CTL`）按呈现帧录制为 `DM_KEYS` 脚本文件以便重放
+DM_REGIONS	diagnostic	`=<file>`：每 2 秒记录 SDK 地址区分布表（`hle_svc.c`）；NSP 脚本地址区检测会启用
+DM_RENDER_PCT	player	用于含 `render_cfg` 行的游戏：`33`、`50`、`59`、`67` 或 `100`，表示内部渲染相对输出目标的缩放百分比（按 1/3、2/3 精确对齐偶数宽高，受 `max_render` / `rt_pool` 上限约束）；未设置默认 `50`（`hle_render.c`）
+DM_RENDER_SCALE	player	`0.5` 至 `1.0`：在带渲染缩放桩的版本中将游戏 3D 视图固定在目标比例并关闭其动态分辨率；`1.0`（默认）保持原样
+DM_RENDER_UNCAPPED	diagnostic	`=1` 用于含 `render_cfg` 行的游戏，允许渲染尺寸超过行指定的 `max_render`（缓冲池压测用；`hle_render.c`）
+DM_RESOURCE_AOC	path	iOS 构建拷贝进应用 `aoc/` 的 DLC 目录（空表示无）；由 `gen_resources.py` 写入、`stage_resources.sh` 读取
+DM_RESOURCE_BUILD	switch	构建版本号（如 `v327680`），由 `gen_resources.py` 写入 `Gen/resources.env` 并在 `DM_COPY_ROMFS=NO` 时写入 `romfs.id`
+DM_RESOURCE_CHAIN_H	path	`dm/gfx/nvn/dmsh_chain.h` 路径，供 Xcode 拷贝阶段校验已准备着色器链版本是否匹配
+DM_RESOURCE_MARKER	path	RomFS 下用于让 Xcode 拷贝阶段检查游戏文件是否就绪的标记文件路径
+DM_RESOURCE_MSLDIR	path	着色器库文件夹名（`b-<chain>`），Xcode 拷贝阶段将其复制到应用内 `msl/<name>`
+DM_RESOURCE_PSO	path	离线 Metal 管线归档目录（空表示无），由 Xcode 拷贝阶段复制到 `<App>/pso`
+DM_RESOURCE_ROMFS	path	RomFS 目录，由 Xcode 拷贝阶段复制到应用内 `romfs`
+DM_RESOURCE_SHADERS	path	iOS 着色器库源目录，由 Xcode 拷贝阶段复制到应用内 `msl/b-<chain>`
+DM_RESOURCE_TITLE	switch	游戏配置档案 Title ID，写入 `Gen/resources.env` 并在分离 RomFS 模式下写入 `romfs.id`
+DM_RESOURCE_VERSION	switch	显示版本号，写入 `Gen/resources.env` 并在分离 RomFS 模式下写入 `romfs.id`
+DM_RES_CHECK	diagnostic	`=1` 打印着色器通过参数块访问但不在常驻集合中的前 40 个纹理或缓冲区
+DM_RES_SCALE	player	`0.5`、`0.75`、`1.25`、`1.5` 或 `2`（Android 端，启动时读取一次；`1` 或未设置表示关闭）按给定倍率缩放所有符合条件的渲染目标尺寸（需单层/单采样/浮点色或深/非线性非图像非稀疏非2的幂方阵）；视口、裁剪、清除、拷贝与着色器缩放因子同步跟随；若遇到无法缩放的使用方式会自动退回 1x 并在统计的 `res scale:` 行计数。对应启动器“分辨率缩放”（PEANUTS；`vka_resscale.inc`）
+DM_RES_SCALE_POT	diagnostic	`1`（Android 端，启动时读取一次）配合 `DM_RES_SCALE`，同时缩放 2 的幂正方形渲染目标（如阴影图、立方体贴图面）；默认保持游戏原始尺寸（PEANUTS；`vka_resscale.inc` `rs_can_locked`）
+DM_REWRITE_J	switch	`=<正整数>`：`patch_nso.py` 执行 x18 扫描与自旋等待搜索的每模块工作进程数；`=1` 串行。默认每核一个，NSP 脚本中按模块自动分配
+DM_REWRITE_NATIVE	diagnostic	指定运行 `patch_nso.py` 自旋等待搜索的原生库（`rwspin_native/rwspin.c`）：未设置时 Android 使用 APK 内置 `libdmsh_rwspin.so`、电脑端由 `rwspin.c` 编译；`0` 使用 Python 实现；路径则加载对应库（需含 `RWSPIN_SHA`）。各种实现输出完全一致。[PEANUTS]
+DM_REWRITE_NATIVE_CACHE	path	电脑端重编译工具缓存自 `rwspin.c` 编译的自旋搜索库目录（按源码 SHA-256 区分；默认 `~/.cache/dmsh_rwspin`）。[PEANUTS]
+DM_ROMFS	path	游戏 RomFS 目录，以只读 `rom` 挂载（默认 `$DM_ROOT/romfs`）；`nsp:<基础包>[|<更新包>]`（Android 宿主）直接从玩家 NSP/XCI 转储（路径或 `fd:<n>/<name>`）使用 `DM_NX_KEYS` 读取 RomFS，验证失败则不挂载（`peanuts/docs/NSP-DIRECT.md`）[PEANUTS]
+DM_ROMFS_OVERLAY	path	`=<dir>[:<dir>…]`：RomFS 读取按顺序先在这些文件夹查找，找不到再回退 `DM_ROMFS`；Android 启动器会挂载所选分辨率预设或 3D 场景预设对应的 `scene_res/<name>` 覆盖目录
+DM_ROMFS_PROGRAM_<n>	path	程序索引 `<n>` 的 RomFS（文件夹、RomFS 镜像或 `.nup`），由带程序索引的 `nn::fs::MountRom` 只读挂载（`hle_fs.c`：用于 Switch 2 Edition 的程序 1 挂载程序 0 数据）；Android 启动器为程序包写入此项
+DM_ROMFS_SUBST	diagnostic	`<path>=<替代路径> ...` 当镜像中部分 RomFS 文件损坏时使用另一文件替代（`hle_fs.c img_subst`；默认取档案 `DM_GAME_ROMFS_SUBST`）
+DM_ROMFS_ZSTD_CHECK	diagnostic	`0` 关闭读取 RomFS 文件时对 zstd 帧的完整性校验（`hle_fs.c img_serve`；默认开启）
+DM_ROOT	path	工作区根目录（默认 `~/dm-work`）：宿主与工具默认输出路径（RomFS、临时存储、着色器缓存、探针转储）均位于其下
+DM_RT	diagnostic	`0` 使获取窗口的线程仅使用 QoS 而不注册 Mach 实时帧截止约束策略（默认开启，用于功耗 A/B 对比）
+DM_RT_COMP	switch	`=<ms>`：固定呈现线程实时约束策略声明的计算耗时；默认 `auto` 每 120 帧根据该线程实际 CPU 耗时（p90 与峰值）动态重设
+DM_RT_POOL_MB	diagnostic	`=<MiB>`（启动时读取一次）针对含 `rt_pool` 行的游戏在任意设备强制设定渲染目标池大小（`16`..`4095` 或 `0` 使用游戏自带）；未设置时按起始分辨率所需自动选择，> 12 GB 设备至少选首个较大档（`loader.c` `rt_pool_apply`）
+DM_RT_VALUES	diagnostic	`1` 记录配套模组每次整数值变化（`dm/peanuts/rt/mods/mod_module_host.cpp`，单次最多 3000 行）；默认仅记录以 `_failures`、`_hidden`、`_supported`、`_request` 或 `_version` 结尾的变量（最多 300 行）[PEANUTS]
+DM_RUMBLE	player	`0` 关闭游戏震动（默认开启）；由启动器控制
+DM_RUMBLE_GAIN	player	`=0..3`：缩放震动强度倍率（默认 1，`0` 为静音）；由启动器控制
+DM_RUMBLE_LOG	diagnostic	`=1` 记录游戏震动句柄请求及每秒发送的震动值、未路由数与峰值幅度
+DM_RUMBLE_MIN	player	`=0..0.9`：低于此阈值的手柄震动保持静止，其余区间拉伸映射至全范围（不影响手机自身震动），消除轻微 HD 震动使转子持续空转（如《马力欧卡丁车8》设为 0.45）
+DM_SAVE	path	本次运行的存档目录（必填）；设备存档位于 `<DM_SAVE>_device`，`pso_user.tsv` 位于其上级目录
+DM_SAVED_CHOICES	switch	`0` 忽略用户在偏好中保存的开关选择（`launcher.<VAR>`）同时保留存储值；用于 Mac 与 iOS
+DM_SAVE_DUMP_AFTER	diagnostic	`=<s>`（默认关闭）在每次存档提交后经过指定秒数转储所有线程等待状态，用于排查保存图标卡住的问题
+DM_SAVE_SYNC	player	云存档同步目录（Mac 为 `icloud` 即 iCloud Drive/nxnative Saves；`0` 或未设置关闭）（`dm/host/save_sync.h`）
+DM_SAVE_WATCH	diagnostic	`=<s>`（默认 `0` 关闭，诊断运行为 `10`）若存档事务已写入且超过指定秒数尚未 Commit，打印红行并转储所有线程状态
+DM_SCHEME_NAME	switch	由 `build_ipa.sh` 为 xcodegen `project.yml` 自动设置的 Xcode Scheme 名称
+DM_SCREEN_MATCH	switch	`0` 在全屏时保持桌面原本刷新率；默认当 Mac 屏幕刷新率不是游戏帧率整倍数时自动切换到整倍数刷新率（144 → 120 Hz）
+DM_SDCARD	path	[PEANUTS] SD 卡目录（`nn::fs::MountSdCard` / `MountSdCardForDebug`：`hle_fs.c`；默认 `$DM_ROOT/run/platform/sdcard`），接收游戏写入；应用将其指向游戏目录内的 `sdcard`。带代码的模组常将配置文件存放在此
+DM_SDCARD_OVERLAY	path	[PEANUTS] `=<dir>[:<dir>…]`：SD 卡读取按顺序优先读取这些文件夹，找不到再回退 `DM_SDCARD`，并在挂载时自动在 `DM_SDCARD` 建立对应子目录供游戏写入；应用将其设为已启用模组的 `sdcard` 文件夹
+DM_SF_TRACE	diagnostic	`=1` 记录游戏自身 HIPC 客户端会话上由宿主应答的每次请求（`hle_sf.c`）
+DM_SHAKE_G	switch	`=<G>`：iOS 上触发手柄六轴摇晃所需超过重力的加速度阈值（默认 1.5）
+DM_SHARED_FONT	path	除任天堂扩展图标字体外所有共享字体类别（含简繁中文、韩文）使用的字体文件（默认 `$DM_FONT_DIR/standard.ttf`，其次系统字体）
+DM_SHARED_FONT_EXT	path	5 号共享字体（含按键图标的任天堂扩展字体）路径（默认 `$DM_FONT_DIR/nintendo_ext.ttf`，由 `make_ext_font.py` 生成）
+DM_SHOW_FPS	player	`1` 在 iPhone 左上角显示帧率计数器；打包 IPA 时写入 `Info.plist` `DMShowFPS`，可被 `Documents/env.txt` 覆盖
+DM_SLOWFRAME	diagnostic	`=1` 仅对掉帧记录逐帧耗时分解（保存在最近 16 帧环形缓冲中，延迟 8 帧判定）
+DM_SPARSE3D_STD	switch	`=0`（启动时读取一次）恢复以自动块高与块深排布 SPARSE 3D 纹理，而非使用标准 3D 64 KB 图块形状（`dm/gfx/nvn/nvn_tex.c`；《银河战士 究极》光影体积）[PEANUTS]
+DM_SPIN	switch	`0` 使重写器的自旋门控直接返回（客体轮询不休眠）；默认保留自旋休眠（开启）
+DM_SPIN_LIST	diagnostic	`=1` 使 `patch_nso.py` 打印其找到并改写为自旋门控的所有客体轮询循环
+DM_SPIN_POLL	switch	`=<µs>`：自旋门控等待在进入退让休眠前忙等轮询的微秒数（默认 2000；`0` 每次直接让出）
+DM_SPLIT_DECODER	switch	[PEANUTS] 由 `shader_split.py`（`ooz_split.py`）内部设置：`ooz` 表示当前允许 ooz 工作进程解码 Oodle 流，用于隔离拆分缓存（`ScanCache`）；非用户选项
+DM_SPLIT_DECODER_OFF	switch	[PEANUTS] 由 `shader_split.py`（`ooz_split.py`）内部设置：`1` 即使配置了 ooz 也改用游戏自带解码器（用于对比不匹配后的重跑或已记录拒绝的情况）；非用户选项
+DM_SPLIT_DIFF_DIR	diagnostic	`=<dir>`：`shader_split.py` 将本次产出的表（`final.<name>`）保存至此，且当定向拆分结果与配置档案不一致时同时保存两者对比文件，用于排查回退全量扫描的原因；未设置不保留 [PEANUTS]
+DM_SPLIT_DIRECT	switch	`=1`（手机端拆分：`PackService`；需配合 `DM_SPLIT_TARGETED=1`）`shader_split.py` 直接在定向 RomFS 文件的已知容器偏移处读取数据（`#BNSH@`、`#BAHS@`、`#IDRK@`），无需全文件扫描；若结果与配置档案字节有差异则自动回退整文件扫描（缓存位于 `<DM_SPLIT_RESUME>/direct`）[PEANUTS]
+DM_SPLIT_FILES	path	`=<file>`：使 `shader_split.py` 写出所有发现着色器的 RomFS 文件列表（生成档案 `shader_files.tsv`），用于重新制作游戏配置档案
+DM_SPLIT_LARGE	diagnostic	`=<bytes>`（需重启，默认 268435456）达到该大小且需整文件扫描的 RomFS 文件改为由单个进程池工作进程依次读取，避免多个大文件同时占用内存（`scan_file_in`）
+DM_SPLIT_MAINS	path	由 `shader_split.py` 自动设置（非手动设置）：本次拆分的 main 模块路径列表（最新在前，每行一个），供读取 EA BIG4 密钥等需要 main 镜像的工作进程使用 [PEANUTS]
+DM_SPLIT_RESUME	path	`=<dir>`（手机端拆分：`PackService`）`shader_split.py` 按文件在此保留扫描缓存，重启时输入/工具/档案摘要匹配的文件直接复用（断点续传）；Mac 端未设置
+DM_SPLIT_SELECTED	switch	`=1`（针对含 `shader_seen.tsv` 的档案，由 `PackService` 设置）`shader_split.py` 仅保留实际用到及配对像素着色器的字节码以缩减包体积，表结构保持完整并在 `pkg/selected.txt` 列出保留键
+DM_SPLIT_SPILL	diagnostic	`=<bytes>`（默认 33554432 = 32 MB）`shader_split.py` 工作进程序列化结果大于此值时改经临时文件传回父进程而非管道（避免 Windows WinError 87）；`0` 全部走文件
+DM_SPLIT_TARGETED	switch	`=1`（手机端与 `pack_android.py`）当 main 版本匹配配置档案时，`shader_split.py` 仅扫描 `shader_map.tsv` 与 `shader_files.tsv` 列出的 RomFS 文件；仅当表与档案字节完全一致时采纳，否则退回全量扫描（日志输出 `targeted split: not taken, <why>`）
+DM_SPLIT_WORKER	path	运行 `shader_split.py` 扫描工作进程的命令（`split_pool.py` PipePool：需像 python3 一样接收 `-c <code> <args>`；手机端 `PackService` 设为 `/system/bin/linker64 <…>/python/bin/nxpack_worker`，因无法直接执行自身存储中的文件）；未设置时由当前 Python 运行 `cf.ProcessPoolExecutor` [PEANUTS]
+DM_STALL_DUMP	diagnostic	`=<s>`：（首帧后且应用在前台）超过指定秒数无新帧呈现时，打印 `[RED] stall` 行并转储所有客体线程等待状态与图形等待点，若卡顿继续则在第 10 秒和第 40 秒再次转储；游戏继续运行。对比多次转储可区分仍在空转的线程（SVC 计数与 CPU 上升）与无人唤醒的死等线程。未设置则关闭
+DM_SVC	diagnostic	`=1` 记录内存类 SVC（`SetHeapSize`、`MapMemory`、`Map`/`UnmapPhysicalMemory`）的地址与大小
+DM_SYMCHECK	diagnostic	`=1` 将每次哈希表模块符号查找与线性查找对比，不一致时打印红行
+DM_TBUF_ALIGN	diagnostic	`=<bytes>`：当其大于设备 `minimumLinearTextureAlignmentForPixelFormat` 时将其用作缓冲纹理的线性纹理对齐（例如 Mac 上可设为 64 字节以复现手机端对齐限制，验证 `tbuf_as_2d` 的行对齐拷贝）
+DM_TEAM_ID	switch	每个游戏单独生成的 Xcode 工程使用的 Apple 开发者团队 ID（未传 `--team-id` / `TEAM_ID` 时使用）；未设置时 `build_ipa.sh` 使用未签名占位符 `0000000000`
+DM_TELEPORT	diagnostic	`=<场景索引>[/<入口索引>]`（Android 端，需 `DM_DEVTOOLS=1`，实时生效）：调试用场景传送（需配合档案支持，如《咚奇刚》）
+DM_TEMP	path	临时存储文件夹（默认 `$DM_ROOT/run/platform/temp`）；临时系统数据位于 `<DM_TEMP>_sysdata`；Mac 启动器、iOS 应用与 NSP 脚本会设置此项
+DM_TEST_ARCHIVE_CONSTANTS	test	在管线归档重启合成测试固件中使用可选函数常量
+DM_TEST_ARCHIVE_MIXED	test	在管线归档重启测试固件中将新编译着色器函数与已压实基座混合测试
+DM_TEST_BORDER	test	`test_dmsh_border.py` 在 GPU 上运行重写后着色器的原生 `t_border` 可执行文件路径（由 `make check_t_border` 设置）
+DM_TEST_BUILD	test	`test_memory_profile.py` 运行 `t_svc_memory` 所在的 `dm/host/tests` 构建目录（默认 `build`；`make asan` 设为 `build/asan`）
+DM_TEST_CRASH	diagnostic	`=java` 在游戏主线程抛出异常，`=native` 在独立线程触发崩溃，于启动 10 秒后发生（仅限 Android 测试包；正式包与 play 包会剔除此行），用于测试启动器“游戏意外停止”提示（ExitWatch）
+DM_TEST_FS_FAIL	diagnostic	`=write:<n>[:<errno>]` 使第 n 次存档写入以指定错误码失败（默认 ENOSPC），以拒绝提交该存档事务
+DM_TEST_FS_FAILAT	diagnostic	`=<point>[:<count>][,…]` 使存档事务特定步骤（`mountclone`、`reclone`、`guestname`、`renameback`）以 ENOSPC 失败
+DM_TEST_GEOMETRY	test	原生 `t_geometry` 可执行文件路径；仅在设置时 `test_dmsh_geometry.py` 才会运行原生几何发射器检查
+DM_TEST_GEOMETRY_PRIMITIVE_ID	test	`test_dmsh_geometry.py` 启用 `DMSH_TEST_GPU=1` 时使用的原生 `t_geometry_primitive_id` 重放程序路径
+DM_TEST_KEYRACE	diagnostic	`=<n>` 宿主启动的同时在独立线程中创建至多 n 个（最多 512）pthread 键
+DM_TEST_KILL_AT	diagnostic	`=write:<n>` 在第 n 次存档写入时立即退出进程（`_exit(9)`），模拟写入中途被强杀
+DM_TEST_LEAK_GPU	diagnostic	`=1` 每 100 帧滴答分配并保留一个 1 MB 共享 Metal 缓冲，按需模拟 GPU 内存泄漏
+DM_TEST_LINK_STALL	diagnostic	`=<开始秒>,<持续秒>`：从首帧呈现起，在指定时间点暂停显示链路指定时长，以测试呈现回退机制
+DM_TEST_NO_METAL4	diagnostic	`=1` 将 GPU 视为不支持 Metal 4（如同虚拟机 Mac）：NVN 层仅初始化经典部分并丢弃所有呈现
+DM_TEST_PRESENT_LAG	diagnostic	`=<每 n 次>,<ms>[,<连续次数>][;…]` 每第 n 次呈现前休眠指定毫秒（及其后连续几次）：按需制造慢帧
+DM_TEST_SWKBD_HOLD_MS	diagnostic	`=<ms>`（配合 `DM_KBD`）在返回 `DM_KBD` 文本前保持系统键盘显示指定毫秒，模拟玩家输入过程
+DM_TEST_SWKBD_LAG_MS	diagnostic	`=<ms>` 键盘返回文本与游戏线程取走结果之间的延迟毫秒数，用于验证自动确认不会过早触发
+DM_TEST_TRANSFORM_FEEDBACK	test	Python 反馈测试使用的原生 `t_transform_feedback` 可执行文件路径
+DM_TEST_UP_LEAK	diagnostic	`=1` 保留旧的上传暂存块不回收，还原修复前行为以测量泄漏量
+DM_TEST_UP_LOST	diagnostic	`=<batch index>` 将对应批次上传视为丢失，用于演练重传路径
+DM_THERMAL_CAP	switch	`0` 关闭温控限帧（iOS 处于 serious/critical 热状态时默认将帧步长限在 30 fps）；Android 端需主动启用：`1`（对于含 `thermal_cap 1` 的档案由启动器设置）每秒最多读取一次系统温控状态（`AThermal_getCurrentThermalStatus`），严重发热时将帧步长与高于 30 的帧率上限（`DM_FPS_LIMIT`、FPSLocker 行）限制在 30 fps，并在恢复中等及以下 30 秒后解除，同时游戏内面板会显示状态；未设置或 `0` 不读取温控状态 [PEANUTS]
+DM_THR	diagnostic	`=1` 记录每次 SVC（除 `SleepThread`）的前 4 个参数，以及每次 `CreateThread` 的入口、栈、优先级与核心
+DM_THRCPU	diagnostic	`=<tsv path>[,<seconds>]` 每隔指定秒数（默认 10 秒）记录各线程 CPU 时间（100% = 单核满载）及总计；iOS 相对路径位于 `Documents` 下
+DM_TIME	player	`=<YYYY-MM-DDTHH:MM[:SS]>`（Android“设置 › 主机 › 时间与日期”）下次启动交给游戏的时钟起点，启动后随运行推进；`DM_FIXED_TIME` 优先
+DM_TIME_OFFSET	player	`=<seconds>`（Android）用户时钟相对宿主时钟的偏移秒数，适合昼夜循环游戏；`DM_TIME` 与 `DM_FIXED_TIME` 优先
+DM_TOUCH_HAPTICS	player	`0` 关闭按下屏幕虚拟按键时的轻微触觉反馈（默认开启）；启动器设置
+DM_TOUCH_LOG	diagnostic	`=1` 记录每次触屏读取（采样、手指、坐标、属性）及每次手势事件，最多 500 行
+DM_TZ	switch	`=<zone>`（Android）用户时钟字段使用的时区（`DM_TIME` 亦按此时区解析）；`DM_FIXED_TIME` 固定为 UTC
+DM_UDC_SELFTEST	diagnostic	`=1` 启动时在私有深度模板和 RGBA8 纹理上自检 DontCare 加载与存储并输出一行结果
+DM_UE_DECODE	path	`=<out dir>`（手机端拆分：`PackService`）使 `shader_split.py` 的 `main()` 自行通过 `ue_ondevice.decode()` 解码 RomFS 中的虚幻着色器代码归档（`uepak.py` 解 pak；Oodle 压缩游戏通过 `DM_UE_HOST`/`DM_UE_HOST_LIB`/`DM_UE_MODULES` 调用游戏自带解码器），pak 一致时复用已有 `<out dir>`；取代 Mac NSP 脚本的 `DM_UE_SHADERS` [PEANUTS]
+DM_UE_FREE_CHECK	diagnostic	`=1`（需重启）当仍作为存活 `MapMemory`（已移入栈区的线程栈）源内存的区块被释放或 `realloc` 移走时记录日志，用以定位破坏栈的释放点（`hle_uemalloc.c`）
+DM_UE_HOST	path	`=<command>`（`PackService`，配合 `DM_UE_DECODE`）运行 `ue_ondevice.py` 的 `DeviceOodle` 工作进程（手机端 `/system/bin/linker64 <…>/python/bin/nxpack_worker`），由其加载 `DM_UE_HOST_LIB` 并带 `DM_UE_MODULES` 调用 `nxhost_main` 以使用游戏自带解码器解码虚幻 Oodle 着色器（`DM_OODLE_SERVE`）；若存在 Oodle 着色器但未设置将友好抛出 `ValueError` 而非崩溃 [PEANUTS]
+DM_UE_HOST_LIB	path	`=libnxhost_<title ID>.so`：仅在手机端虚幻 Oodle 着色器解码（`DM_UE_DECODE`/`DM_UE_HOST`）期间由工作进程 `dlopen` 加载并寻找 `nxhost_main` 的游戏宿主库 [PEANUTS]
+DM_UE_MODULES	path	`=<pack dir>` 手机端解码虚幻 Oodle 着色器（`DM_UE_DECODE`）时 `DM_UE_HOST` 工作进程的 `nxhost_main` 加载的已重编译模块目录；由 `PackService` 设为任务的 pack 文件夹 [PEANUTS]
+DM_UE_SHADERS	path	`shader_split.py` 使用的 `uepak.py` 预先解码好的虚幻着色器归档目录（默认 RomFS 旁的 `ue_shaders`）；RomFS 含虚幻 pak 时需要
+DM_UE_TEXTURE_POOL	switch	提高虚幻纹理流池（`r.Streaming.PoolSize`）的 MB 数，覆盖档案的 `ue_texture_pool`；`0` 保持游戏自有池大小。iOS 仅通过此开关开启（`Documents/env.txt`）
+DM_UID	switch	`0`..`7`：选择本次运行使用的 Switch 用户槽位（对应用户配置文件及各自独立的存档文件夹）
+DM_USER	switch	游戏启动时的默认用户 UID（即主机预选用户；默认为 `DM_USERS` 的第一位）
+DM_USERS	switch	`=<json 或 用户规格>`：由 Android/Mac/iOS 启动器向宿主传入完整用户列表与头像，供游戏账户选择对话框与 `nn::account` 读取
+DM_USER_IMAGES	path	用户头像目录，内含 `<uid>.jpg`（256×256 JPEG，至多 128 KiB），由 `LoadProfileImage` 提供给游戏；无文件则该用户无头像（`hle_account.c`；Android 启动器由“设置 › 用户”写入）[PEANUTS]
+DM_VK_ADPF	switch	`0`（Android 端，需重启，默认开启）不创建 ADPF 性能提示会话（`APerformanceHint`，`vka_perf.c`）：重放不向系统上报帧耗时
+DM_VK_ADPF_GPU	switch	`0`（Android 端，实时生效，默认 1）ADPF 工作时长报告省略帧 GPU 耗时（为 1 且平台支持 `AWorkDuration` 时一并上报 GPU 耗时，并使用 `DM_VK_ADPF_SPAN` 跨度）
+DM_VK_ADPF_PIPELINE	switch	`0`（Android 端，需重启，默认 1）按普通会话而非图形管线会话创建 ADPF（API 36 `ASessionCreationConfig_setGraphicsPipeline`；若系统拒绝则会回退普通会话）
+DM_VK_ADPF_SPAN	diagnostic	`=<p>`（Android 端，实时生效；未设置时在 ADPF 充当 GPU 频率下限 `DM_VK_GPU_FLOOR_ADPF` 时默认 100，其余 0）：ADPF 上报每帧跨度（录制开始至末次提交 GPU 结束）对照游戏最短帧周期（`DM_VK_GPU_FLOOR_PERIOD`）的 p%；`0` 恢复仅报单帧周期旧行为
+DM_VK_AFF_ALL	diagnostic	`=<mask>`（Android 端，实时生效，0 = 不修改）值改变时通过 `sched_setaffinity` 将进程所有线程绑至指定 CPU 位掩码并记录线程数
+DM_VK_AFF_REPLAY	diagnostic	`=<mask>`（Android 端，实时生效，0 = 不修改）值改变时将重放工作线程绑定到指定 CPU 位掩码
+DM_VK_B2T_MIRROR	switch	[PEANUTS] `0`（Android 端，实时生效，默认 1）不将缓冲到纹理的拷贝字节镜像回块线性客体纹理存储（仅留图像内）。默认 1 时将完整层拷贝的 2D 纹理按队列顺序写回存储，保证会自行搬运纹理存储的游戏（如《乐高都市：卧底风云》整理器）读到正确字节
+DM_VK_BANDS	switch	`0`（Android 端，实时生效：下次重传，默认 1）CPU 改写了块线性 2D 纹理存储时整张重传，而非只重传含写入页的区块带（一行块高范围，`vka_tex.c` `upload_bands_tracked`）
+DM_VK_BAR_KEEP	diagnostic	`1`（Android 端，实时生效，默认开启；`0` 关闭：《旷野之息》原野慢 0.5 fps，2026-11-21）：若当前渲染通道中尚无绘制写入内存，其间的游戏屏障直接放在通道内执行（后续写内存、读纹理池或采样当前附件的绘制才结束通道）；`0` 遇到屏障立即结束通道
+DM_VK_BAR_NARROW	switch	`0`（Android 端，实时生效）渲染通道外的所有游戏屏障立刻按全范围屏障录制（2026-11-10 前行为）；默认 `1`：自上次全屏障后仅有计算分派的屏障先挂起至下条命令，遇后续分派缩窄为计算到计算屏障，遇其余任务升级为计算到全阶段屏障（docs/reference/rendering.md）
+DM_VK_BAR_SCOPED	switch	`0`（Android 端，实时生效；默认 `1`）[PEANUTS] 使 #505/#562 的作用域缩窄屏障（通道结束、通道外清除、分派结算、内联 Uniform 与变换反馈拷贝）重新退回 `ALL_COMMANDS` 全屏障，游戏屏障追踪器（`vka_gbar.c`）亦恢复旧分类：用于排查是否因屏障范围不足导致花屏或卡死
+DM_VK_BC_RT	switch	`0`（Android 端，实时生效，默认 1）阻止通过未压缩视图直接向块压缩纹理渲染（GPU 块编码器）；默认 1 通过未压缩影子图像渲染后再于通道结束拷入
+DM_VK_BIGIMG_MB	diagnostic	`=<MiB>`（Android 端，默认 64）为每张显存占用不少于此值的图像（前 32 张）打印 `large image:` 日志，并追踪其首次 GPU 写入与重叠纹理，且在 `ctl` 输出 `large images the GPU has not written` 统计
+DM_VK_BIND_LOG	diagnostic	`=<hex key>[,…]`（Android 端，每次分派读取）记录这些计算着色器前 12 次分派的绑定记录（类型、描述符、形态、纹理 ID 与缓冲地址尺寸）
+DM_VK_BISECT	diagnostic	`=<stage>:<mask hex>:<value hex>`（Android 端，实时生效）丢弃指定阶段着色器满足 `key & mask == value` 的绘制（NVN 阶段 0 顶点、1 像素、2 几何、3/4 曲面细分）或计算分派（5），用于二分定位问题着色器；掩码 0 丢弃含该阶段的全部绘制；含几何着色器仅受阶段 2 影响
+DM_VK_BLEND_COPY	switch	[PEANUTS] `0`（Android 端，实时生效；默认 1）对混合设为 ONE、ZERO、ADD（颜色与透明度皆同）的附件照常开启硬件混合；默认改为关闭混合直接覆盖写入，避免目标中原有 NaN 被 `0 × NaN` 留存（docs/reference/rendering.md）
+DM_VK_CAPTURE	path	`=<dir>`（Mac）将游戏创建的每个 SPIR-V 模块写入 `<dir>/<key>.spv`；NSP 脚本 Vulkan 捕获阶段会自动设置
+DM_VK_CHUNK	switch	`=<n>`（Android 端，实时生效：下次提交，默认 150，2026-11-21 前为 600；`0` 不分段）超长提交分批送入队列：当前分段达到 n 次绘制后在下一通道边界结束并提交，使 GPU 提前启动渲染
+DM_VK_CHUNK_PASS	switch	`=<n>`（Android 端，实时生效，默认 150；`0` 关闭）在通道允许拆分时，达到 n 次绘制后即使身处渲染通道内也切分并提交分段（`rendering.md`）
+DM_VK_CLASSIC_RP	switch	`1`（Android 端，需重启，默认关闭；对应“游戏设置 › 经典渲染通道”）将游戏渲染通道构建为使用 `imagelessFramebuffer` 的 `VkRenderPass` 而非动态渲染（在高通官方驱动上单通道 CPU 开销更低）；需设备支持 `imagelessFramebuffer`
+DM_VK_COALESCE_PCT	switch	`=<percent>`（实时生效，默认 40）进程内存映射数达到 `vm.max_map_count` 该百分比后，Vulkan 重放将在提交开头空闲队列并将紧邻放置内存段合并拷贝为一段；`0` 始终合并
+DM_VK_COMPILE_TRACE	diagnostic	`1`（Android 端，需重启；默认关闭）记录每一次驱动着色器模块、图形管线与计算管线创建的单调时钟起止纳秒耗时、线程 ID、返回值与字节数；保留当前 FPCR 策略；不计入事先的 CPU SPIR-V 重写耗时 [PEANUTS]
+DM_VK_CRT	player	`=<n>`（Android 端，实时生效，0）使用 CRT 显像管或掌机 LCD 滤镜替代呈现缩放（`vka_present.c` crt_copy、`dm/gfx/vk_android/crt/crt.frag`）：1 扫描线、2 平面 CRT（扫描线、栅格遮罩、暗角）、3 曲面 CRT、4 掌机 LCD 点阵屏、5 LCD RGB 次像素（LCD3x）；由“CRT 滤镜”设置写入 [PEANUTS]
+DM_VK_CRT_LINES	player	`=<n>`（Android 端，实时生效，0 = 由预设决定）`DM_VK_CRT` 在画面高度上绘制的扫描线数（点阵屏/LCD3x 为像素单元行数），上限为屏幕像素高度的三分之一 [PEANUTS]
+DM_VK_CS_ASYNC	switch	`0`（Android 端，实时生效，默认 1；需开启 `DM_VK_PSO_ASYNC` 线程）计算分派等待所需管线就绪；`1` 将缓存未命中的计算管线交由后台异步线程编译（跳过期间的分派直到完成；支持 `pipelineCreationCacheControl` 时先做纯缓存查询）。含整型重定型图像的计算管线仍留在帧路径
+DM_VK_CS_ASYNC_RETYPE	switch	`0`（Android 端，实时生效，默认 1；需开启 `DM_VK_CS_ASYNC`）将含整型重定型图像的计算管线留在帧路径同步编译（2026-11-21 前行为）；`1` 一并放入后台异步编译并先跳过分派（避免《塞尔达无双：灾厄启示录》无预热种子时初战卡顿 1.3–2.4 秒）[PEANUTS]
+DM_VK_CS_IMG_ALIAS	switch	`1`（Android 端，实时生效，默认关闭）分派前将与另一已写入同子资源存储图像存在不同视图格式或数值类别别名的只读计算存储图像先拷入临时图像（`vka_draw.c` `cs_img_alias_prep`）；由有需要的游戏档案通过 `option` / `recommend` 启用 [PEANUTS]
+DM_VK_CS_LANE	switch	`=<n>`（Android 端，需重启，默认 2，至多 2）计算专属通道线程数：后台异步编译的计算管线走独立队列且不受图形编编译门控槽位阻塞，按最廉价优先调度；`0` 回到与图形共用队列 [PEANUTS]
+DM_VK_CS_LANE_MEM_MB	switch	`=<MiB>`（Android 端，需重启，默认 1024；`0` 不检查）计算通道（`DM_VK_CS_LANE`）每次编译前若手机可用内存低于此值则等待 [PEANUTS]
+DM_VK_CS_SHARED_OVER	diagnostic	`1`（Android 端，实时生效，默认关闭）强制编译并分派共享内存需求超过设备 `maxComputeSharedMemorySize` 的计算着色器（默认跳过），仅供 A/B 对比
+DM_VK_CS_WARM	switch	`0`/`1`（Android 端，需重启；Turnip 默认 1，其他 0；`1` 强制开启）计算预热：启动预热后由一条 nice 10 后台线程按代价从低到高提前编译着色器库中的计算着色器（跳过 `.heavy` 与重定型变体）；日志输出 `compute warm-up:` 行 [PEANUTS]
+DM_VK_CS_WARM_MAX	switch	`=<n>`（Android 端，需重启，默认 256）着色器库计算着色器数量超过此值时跳过计算预热（防止数千个计算着色器耗尽 GPU 内存）；`0` 关闭 [PEANUTS]
+DM_VK_CS_WARM_STOP_MS	switch	`=<ms>`（Android 端，需重启，默认 1000；`0` 永不）若单次预热编译耗时超出此毫秒数，则停止后续更耗时的计算预热 [PEANUTS]
+DM_VK_CUBE_VIEW_FIX	switch	`1`（Android 端，对改动后创建的视图生效；默认关闭）将正方形单采样的 6 层纹理上仅取单层的采样立方体视图拓宽为全部 6 个面，而非不建立视图；日志记录首次命中 [PEANUTS]
+DM_VK_DEPTH_ONLY_BLEND	switch	`0` / `1`（Android 端，需重启）对不写颜色通道但其像素着色器仍输出浮点数的无符号归一化/sRGB 颜色目标，改以混合 ZERO, ONE 写入使其保持原值；未设置时在高通 512.800 之前驱动（如 512.676 Adreno 740）默认开启，修复 16×16 块读取脏值导致《终极风暴羁绊》出现 32×32 方格特效缺陷（`rendering.md`）[PEANUTS]
+DM_VK_DEVICE_FAULT	switch	`0`（Android 端，需重启，默认 1）关闭 `VK_EXT_device_fault`；默认只要设备支持，在 `GPU hang` 后附加打印驱动故障详情（原因描述、出错 GPU 地址与厂商代码）
+DM_VK_DISPATCH_LOG	diagnostic	`1`（Android 端，实时生效：下一帧）每条计算分派打印一行摘要（帧内序号、着色器键、工作组数、工作组尺寸、共享内存、标志）
+DM_VK_DISPATCH_ORDER	switch	`1`（Android 端，实时生效）在每次计算分派后立刻加全屏障（2026-11-09 前行为）；默认 `0`：分派后屏障延后至命令缓冲出现非分派 GPU 任务或游戏自身插入屏障时再结算，还原 NVN 语义
+DM_VK_DISPATCH_SKIP	diagnostic	`=<from>[,<to>]`（Android 端，实时生效）跳过每帧指定索引区间内（对应 `DM_VK_DISPATCH_LOG`）分派的 `vkCmdDispatch`，用于定位画错的算子
+DM_VK_DISPATCH_SKIP_KEY	diagnostic	`=<hex key>[,…]`（Android 端，每次分派读取）跳过这些计算着色器键名的 `vkCmdDispatch` 执行，配合 `--dump-gpu` 检查其原本写入的内容
+DM_VK_DISP_OBJ	diagnostic	`=<hex key>[,…]` 或 `1`（全部计算着色器，Android 端，需重启）按绑定的存储缓冲客体地址将分派归为独立对象，每 `DM_VK_DISP_OBJ_EVERY` 帧统计各对象存续、首 8 字改动情况及同窗口期内的 `nvnSyncWait`/`nvnQueueFinish` 调用
+DM_VK_DISP_OBJ_EVERY	diagnostic	`=<frames>`（Android 端，实时生效）配合 `DM_VK_DISP_OBJ`，间隔多少帧输出一次统计行（默认 600）
+DM_VK_DLOOP_KEEP	switch	`1`（Android 端，实时生效，默认 `0`）即使驱动缺乏 `VK_EXT_attachment_feedback_loop_layout`，遇到同时采样并写入深度的绘制也不中断当前渲染通道；在高通驱动上按游戏档案的 `option`/`recommend` 启用 [PEANUTS]
+DM_VK_DLSS	switch	`=<n>`（Android 端，实时生效）代替 NVN2 DLSS 网络的替代放大器（`vka_dlss.c`）：`4` FSR 3.1（输入不符则退回 FSR 1）、`3` 高通 GSR2 三通道（默认）、`2` 去抖动 FSR 1、`1` 双线性拷贝、`0` 关闭；对 `dlss_standin` 游戏由启动器“缩放算法”设置
+DM_VK_DLSS_JX	diagnostic	`=<1|-1>`（Android 端，实时生效）DLSS 替代放大器读取抖动 X 的符号（默认 `1`；`-1` A/B 测试用）
+DM_VK_DLSS_JY	diagnostic	`=<1|-1>`（Android 端，实时生效）DLSS 替代放大器读取抖动 Y 的符号（默认 `1`；`-1` A/B 测试用）
+DM_VK_DLSS_SHARP	player	`=<0..100>`（Android 端，实时生效，默认 15）DLSS 替代放大器的 RCAS 锐化强度；对应 `dlss_standin` 游戏的“时域锐化”（0..30 步）
+DM_VK_DLSS_UNJITTER	diagnostic	`=<n>`（Android 端，实时生效）FSR 1 替代路径中 EASU 采样位置按当帧抖动量偏移的比例（默认 `1`；`0` 关闭、`-1` A/B 测试）
+DM_VK_DONE_LAST	diagnostic	`1`（Android 端，实时生效，默认关闭）完成追踪线程等待队列上最后一个已提交围栏而非下一个围栏（恢复旧行为，A/B 测试用）
+DM_VK_DRAW	diagnostic	`0` / `1`（Android 端，实时生效）总开关关闭或开启绘制与分派录制（事件、计数器与围栏照常触发）；存在放置客体内存时默认开启
+DM_VK_DRAW_SKIP_KEY	diagnostic	`=<hex pixel shader key>[,…]`（Android 端，读取一次）跳过使用指定像素着色器的绘制（渲染通道仍照常开启与清除），用于隔离测量或定位画面
+DM_VK_DRIVER	path	`=<path>`（Android 端，启动时读取一次）覆盖用于载入驱动库（如自定义 Turnip `libvulkan_freedreno.so`）的共享库路径，空或 `system` 使用系统自带驱动；由“设置 › GPU 驱动”设置
+DM_VK_DRV_MEMO	switch	`0` / `1`（Android 端，实时生效，默认 1）若本次绘制的驱动常量段（c0、c2、push bank）或 gmem 表与上次绘制字节完全一致则直接复用同一临时区域；`0` 每次绘制重新分配填充
+DM_VK_DRV_STAMP	switch	`0`（Android 端，实时生效：下次提交，默认 1）每次绘制都重填并比较图形阶段驱动常量段，而非当源记录、基实例、采样数与池基址未变时直接复用
+DM_VK_DS_FIRST_HERE	switch	`=0`（Android 端，实时生效，默认 1）深度/模板目标的初次清零改回上传批处理提交而非在首次渲染通道开启前直接注入（`rendering.md`）
+DM_VK_DS_PASS	diagnostic	`0`（Android 端，实时生效：下个通道，默认 1）`1` 在每个新渲染通道首绘重设深度与模板动态状态，绕过高通驱动跨通道丢失动态状态的缺陷；`0` 仅变化时设置 [PEANUTS(upstream-candidate)]
+DM_VK_DYN_FILTER	diagnostic	`0` / `2`（Android 端，实时生效：下次提交，默认 1；[PEANUTS] 高通 512.800 前驱动默认 0，`vka_auto.h`）`1` 跳过与上次相同的动态状态与管线绑定；`0` 每绘全设；`2` 每通道首绘重设（二分排查用）
+DM_VK_EAGER_TEX	diagnostic	`1`（Android 端，实时生效，默认 0）写入纹理池槽位即立刻创建并上传纹理且只要槽位存活就不淘汰（0.2.8 之前做法，会导致《时之笛》产生 6000 张纹理占满 3–4.5 GiB 被系统杀进程）；默认靠 `DM_VK_POOL_FB` 按需创建
+DM_VK_ENC	switch	`0`（Android 端，实时生效：下次提交，默认 1）在重放线程内直接执行 `vkCmd*` 调用而不经由独立命令编码线程（`vka_enc.c`）；启用 `DM_VK_GPUPROF` 或 `DM_VK_NANSCAN` 时会自动关闭
+DM_VK_ENC_BATCH	switch	`=<bytes>`（Android 端，实时生效，默认 4096；上限 1 MB）重放线程每次累积指定字节数的命令后唤醒编码线程，而非每次调用唤醒一次；`0` 每次唤醒
+DM_VK_ENC_SPIN	switch	`=<us>`（Android 端，实时生效：下次提交，默认 200；上限 100000）编码线程与重放线程互相等待时在进 futex 睡眠前通过 WFE 自旋的微秒数
+DM_VK_ENC_TAIL	switch	`=<bytes>`（Android 端，实时生效：下次提交，默认 16384；上限 1 MB）编码线程每消费指定字节向重放线程回报一次进度尾指针；`0` 每次调用皆汇报
+DM_VK_EVENT_GATE	switch	`0`（Android 端，需重启，默认 1）GPU 等待 CPU 事件时像 0.2.8 一样直接暂停对应队列重放，而非转为门控信号量放行重放线程继续向后录制（`vka_qsched.h`）
+DM_VK_EVENT_LOG	diagnostic	`=<n>`（Android 端，需重启，默认关闭）记录前 n 次 GPU 等待的队列暂停、门控与唤醒详情（值、来源、分段与提交序号）
+DM_VK_EVENT_PARK_MS	diagnostic	`=<ms>`（Android 端，需重启，默认 200）队列因等待 GPU 事件被暂停时等待生产者的最长毫秒数，超时打印 `[RED]` 并放行（`0` 不限时）
+DM_VK_EVENT_WAIT	switch	`0`（Android 端，需重启，默认 1）使所有 GPU 事件与同步等待立刻放行并按游戏提交顺序重放（2026-11-09 前行为，A/B 对比用）
+DM_VK_FB_LOOP	diagnostic	`0`（Android 端，需重启，默认 1）禁用 `VK_EXT_attachment_feedback_loop_layout` 及动态状态扩展，使同时读写同一贴图的通道回退为不宣布反馈环（可用于对比《旷野之息》神庙贴图问题）[PEANUTS]
+DM_VK_FB_PIN	diagnostic	`0`（Android 端，实时生效，默认 1）当生成 mip 链的采样器锁定到当前渲染目标以外的层级时，允许视图覆盖其下的各层级而非仅单层（#170）[PEANUTS]
+DM_VK_FD_ALIAS	switch	`0`（Android 端，需重启，默认 1）在不支持正常放置映射的驱动上，禁止通过导出的 Vulkan 内存 fd（`VK_KHR_external_memory_fd`）覆盖映射到客体内存池区间（`vka_fd_alias.h`）
+DM_VK_FG	switch	（非直接设置项）Vulkan 重放器不从离线抓帧文件中继承的实时运行开关前缀列表（`vka_replay.c`），包含 `DM_VK_FG_OWNFMT` 与 `DM_VK_FG_REFRESH_CAP`
+DM_VK_FG_OWNFMT	diagnostic	`0`（Android 端，实时生效，默认 1）当窗口纹理与其他格式共享同一图像时，帧生成按图像基础格式而非窗口纹理自身格式拷贝（A/B 测试）
+DM_VK_FG_REFRESH_CAP	switch	`0` / `1`（Android 端，实时生效，默认 1）根据测量到的屏幕刷新周期限制每游戏帧生成的插帧数（例如 60 Hz 屏幕上 60 fps 游戏不插帧以免被 FIFO 拖慢到 30 fps）；`0` 强行按倍率生成
+DM_VK_FOUT_COMPS	switch	`0`（Android 端，实时生效：此后新建像素着色器，默认 1）像素着色器写出目标全部颜色分量而非仅写入着色器实际赋值的分量（未写出分量保留目标原值，贴近 Maxwell 行为）
+DM_VK_FOUT_RETYPE	switch	`=0`（Android 端）禁止对写入 UINT/SINT 附件的浮点像素输出执行强类型重定型（`vka_spv_fout_retype`），保持跳过不写入；默认开启
+DM_VK_FRAME_RATE	switch	`0`（Android 端，实时生效，默认 1）不再调用 `ANativeWindow_setFrameRate` 向系统通报游戏目标帧率，将屏幕刷新率交由系统自决
+DM_VK_FRAME_RATE_HOLD	switch	`=<ms>`（Android 端，实时生效，默认 5000）窗体刷新率上报滞后降挡的保持毫秒数：升挡立即切换，低帧率需维持此时长才下调，避免 LTPO 屏幕频繁 60/30 Hz 切换卡顿；`0` 实时跟随
+DM_VK_FSR	player	`1`（Android 端，实时生效，默认关闭）画面小于窗口时通过 AMD FidelityFX Super Resolution 1（EASU + RCAS）放大至窗口，替代双线性拉伸（`vka_present.c`）
+DM_VK_FSR3_JX	diagnostic	`=<factor>`（Android 端，实时生效，默认 1）FSR 3.1 前对游戏抖动 X 乘以该系数；另有 `DM_VK_FSR3_JY`、`DM_VK_FSR3_MX`、`DM_VK_FSR3_MY` 对应抖动 Y 与运动矢量缩放
+DM_VK_FSR3_JY	diagnostic	见 `DM_VK_FSR3_JX`
+DM_VK_FSR3_MX	diagnostic	见 `DM_VK_FSR3_JX`
+DM_VK_FSR3_MY	diagnostic	见 `DM_VK_FSR3_JX`
+DM_VK_FSR3_OUT_H	player	见 `DM_VK_FSR3_OUT_W`
+DM_VK_FSR3_OUT_W	player	`=<pixels>`（Android 端，默认未设置）让 FSR 3.1 先放大到指定宽高（配合 `DM_VK_FSR3_OUT_H`），再双线性拉伸到游戏输出窗口以节省 GPU 耗时但画面更柔
+DM_VK_FSR3_RESET	diagnostic	`1`（Android 端，实时生效）使 FSR 3.1 每帧重置历史缓冲（不做时域累积）
+DM_VK_FSR3_SHARP	player	`=<0-1>`（Android 端，实时生效，默认 0.5）FSR 3.1 锐化强度（RCAS：1 最强、0 关闭；启动器滑块步数 / 30）
+DM_VK_FSR3_WAVE	diagnostic	`=0|1`（Android 端，首次调用 FSR 3.1 时读取；Turnip 默认 1，其他 0）控制 FSR 3.1 亮度/着色金字塔规约使用 quad shuffle（1）还是无波群通用着色器（0）
+DM_VK_FSR_SHARP	player	`=<stops>`（Android 端，实时生效，默认 0.25）`DM_VK_FSR` 的 RCAS 锐化档位：0 最强，每增加 1 减半（`FsrRcasCon` 刻度）
+DM_VK_GATE_EVENT	switch	`0`（Android 端，需重启，默认 1）GPU 门控不再附加宿主事件信号以保证内存可见性（仅等待信号量），A/B 测试用
+DM_VK_GMEM_REACH	diagnostic	`=<MiB>`（Android 端，需重启）配合 `DM_VK_SB_PEEK`，把窥视到存储缓冲前 32 个 64 位字中落入放置区段的指针及其后 MiB 范围内地址按池表分类记录，用以分析全局内存访问模式
+DM_VK_GPL	switch	`0`（Android 端，需重启；支持快速链接时默认开启）关闭图形管线库（Graphics Pipeline Library）：缓存未命中时直接编译完整管线而非先链接阶段库再后台优化
+DM_VK_GPL_GIVEUP	switch	`=<n>`（Android 端，实时生效，默认 3）若驱动连续拒绝预光栅化阶段库达到 n 次，本次运行自动停用图形管线库改为完整编译
+DM_VK_GPL_PROBE	diagnostic	`1`（Android 端，实时生效，默认关闭）首个预光栅化阶段库被驱动拒绝时执行单变量逐项排查探针（约编译 11–13 个库产生 1–6 秒卡顿）并采用可行方案，仅一次诊断使用
+DM_VK_GPUPROF	diagnostic	`=<n>`（Android 端，实时生效，0 = 关闭）每隔 n 帧在屏障之间插 GPU 时间戳分步测时：打印 `gpu prof:` 汇总帧耗分布、耗时最多步骤（尺寸/格式/键名）及分派耗时
+DM_VK_GPUPROF_LIST	diagnostic	`1`（Android 端，实时生效，默认关闭）配合 `DM_VK_GPUPROF`，按执行顺序打印被计时帧的每一步骤（源码行号、绘制数、通道）
+DM_VK_GPUPROF_SPLIT	diagnostic	`=<n>`（Android 端，实时生效，0 = 关闭）配合 `DM_VK_GPUPROF`，在被计时帧中每 n 次绘制切开渲染通道以单独测量各着色器对 GPU 耗时（该帧会明显变慢）
+DM_VK_GPU_FLOOR	switch	`=<pct>`（Android 端，实时生效，默认 100）GPU 频率下限：通过 `VK_QCOM_queue_perf_hint` 按最高频百分比设定（`0` 交给调速器）；缺少该扩展的驱动改用 ADPF/KGSL；代价为功耗增加（`rendering.md`、`frame-rate.md`）
+DM_VK_GPU_FLOOR_ADPF	switch	`0`（Android 端，实时生效，默认 1）无 `VK_QCOM_queue_perf_hint` 时不使用 ADPF 作为 GPU 频率下限提示
+DM_VK_GPU_FLOOR_AUTO	switch	`1` / `2`（Android 端，实时生效；2026-11-30 起在 8 Gen 2/3 + Turnip 内核默认 1，其余 0 = 固定下限）`1` 按近 30 帧跨度 p90 对照帧周期以 25% 为步进动态升降 GPU 下限；`2` 仅当含绘制任务在 GPU 上运行时加锁
+DM_VK_GPU_FLOOR_HI	switch	`=<ms>`（Android 端，实时生效，默认 2）`DM_VK_GPU_FLOOR_AUTO=1` 当帧跨度 p90 距离周期不足该毫秒时上调一档频率（host-DCVS 内核见 `DM_VK_GPU_FLOOR_OVER`）
+DM_VK_GPU_FLOOR_KGSL	switch	`0`（Android 端，需重启，默认 1）禁用通过 KGSL 内核上下文功耗约束施加 GPU 频率下限（如 Adreno 上的 Turnip）
+DM_VK_GPU_FLOOR_LO	switch	`=<ms>`（Android 端，实时生效，默认 5）`DM_VK_GPU_FLOOR_AUTO=1` 当帧跨度 p90 低于周期超过该毫秒且距上次至少 60 帧时下调一档频率
+DM_VK_GPU_FLOOR_LOG	diagnostic	`1` / `2`（Android 端，实时生效，默认关闭）`1` 打印自动 GPU 频率下限每次变动；`2` 同时打印提交时的每一档下限
+DM_VK_GPU_FLOOR_OVER	switch	`=<ms>`（Android 端，实时生效，默认 0.5）在“仅最高频”host-DCVS 内核上，`DM_VK_GPU_FLOOR_AUTO=1` 当跨度 p90 超出周期该毫秒数才升至最高频，低于周期 `DM_VK_GPU_FLOOR_LO` 时放回默认调速器
+DM_VK_GPU_FLOOR_PERIOD	switch	`=<ms>`（Android 端，实时生效，默认 0 = 取游戏连续 60 帧请求的最小帧周期且不大于 16.7 ms）GPU 频率下限策略对齐的目标周期（2026-11-05 前上限为 33.3）
+DM_VK_GSR2_BOXMOTW	diagnostic	`=<w>`（Android 端，实时生效）覆盖 GSR2 预设的运动到历史框收缩权重
+DM_VK_GSR2_BSMOV	diagnostic	`=<0..1>`（Android 端，实时生效）覆盖 GSR2 预设随运动斜坡收缩历史框的比例
+DM_VK_GSR2_CLARITY	player	`=<0..4>`（Android 端，实时生效，默认 2）GSR2 替代放大的“动态清晰度”档位：`0` 最稳 .. `2` 均衡（m2）.. `4` 最清晰（鬼影更少、闪烁略多）；对应 `dlss_standin` 游戏设置滑块
+DM_VK_GSR2_HMIN	diagnostic	`=<h>`（Android 端，实时生效，默认 0.1）GSR2 历史权重下限
+DM_VK_GSR2_KFOV	diagnostic	`=<k>`（Android 端，实时生效，默认 1）GSR2 深度裁剪视场角系数
+DM_VK_GSR2_MINLERP	diagnostic	`=<m>`（Android 端，实时生效，默认 0.3）GSR2 最小插值贡献
+DM_VK_GSR2_MV	diagnostic	`=<1|-1>`（Android 端，实时生效）GSR2 运动矢量符号（默认 `1`；`-1` A/B 测试用）
+DM_VK_GSR2_MVNEAR	diagnostic	`=<0|1>`（Android 端，实时生效）覆盖 GSR2 运动采样方式：`1` 最近纹理像素，`0` 双线性
+DM_VK_GSR2_SFCAP	diagnostic	`=<cap>`（Android 端，实时生效）覆盖 GSR2 静止像素历史框大小上限（上游默认 20）
+DM_VK_GSR2_TUNE	diagnostic	`=<0..7>`（Android 端，实时生效）强制选用指定 GSR2 调参预设替代动态清晰度：`0` m1、`1` r3、`2` upstream、`3..7` c0..c4；未设置或 `-1` 使用 `DM_VK_GSR2_CLARITY`
+DM_VK_GSR2_VK	diagnostic	`=<slope>`（Android 端，实时生效）覆盖 GSR2 预设的速度拒绝斜率（按 640×360 网格每像素计）
+DM_VK_GSR2_VLO	diagnostic	`=<px>`（Android 端，实时生效）覆盖 GSR2 预设的速度拒绝阈值（按 640×360 网格像素计）
+DM_VK_GSR2_VREJ	diagnostic	`=<0..1>`（Android 端，实时生效）覆盖 GSR2 预设的速度拒绝强度
+DM_VK_GS_CLAIM	switch	`0`（Android 端，需重启，默认 1）几何着色器对内存的写入不经单图元独占门控（`vka_spv_gs_claim`），可能被 GPU 重复执行多次
+DM_VK_GS_FILL	switch	`0` / `1`（Android 端，需重启；高通官方驱动默认 1，其他 0）允许可能零输出的几何着色器在无图元可发时补发一个退化图元（`vka_spv_gs_fill`），防止 Adreno 分块/渲染两阶段对图元计数不一致引发花三角甚至卡死 GPU（《咚奇刚》地形钻地问题）
+DM_VK_GS_LINK	switch	`0`（Android 端，默认开启）不为几何着色器补齐像素着色器读取但几何未写出的接口输出：高通驱动会以 -13 拒绝此类管线
+DM_VK_GS_SPV	test	`=<file>`：`t_android_spvpatch` 对该几何着色器 SPIR-V 运行内存写入独占重写与校验
+DM_VK_GUEST_FPCR	diagnostic	`1`（Android 端，需重启）重放线程与驱动编译保持继承自客体线程的 FPCR（常带 flush-to-zero，2026-11-08 前行为）而非宿主 0，用于对比画质差异；此模式不写管线缓存文件（`rendering.md`）
+DM_VK_GW_SORT_KEEP	switch	`0`（Android 端，实时生效，默认 1）若上批已完成的提交含 GPU 写入客体内存，每次提交开头重新按存储地址排序全部存活图像，而非仅在图像增删时重排
+DM_VK_HANG_EXIT	switch	`0`（Android 端，实时生效，默认 1）触发 GPU 挂起后跳过 GPU 让游戏空跑而不直接退出宿主
+DM_VK_HANG_S	switch	`=<s>`（Android 端，实时生效，默认 6；最小 0.5）判定 GPU 挂起前等待单个围栏的最长秒数
+DM_VK_HOOKDIR	path	`=<folder>`（Android 端，需重启）`DM_VK_DRIVER` 使用的 `libadrenotools` 钩子库目录；默认 `libnxhost.so` 所在 APK 原生库目录
+DM_VK_IMGMEM	switch	`0` / `1`（Android 端，实时生效：此后新建图像，默认 1）允许 4 MiB 以下无需独立分配的图像合并共享 64 MiB 设备内存大块（`vka_imgmem.c`）；`0` 每张图像单独 `vkAllocateMemory`（曾导致《马力欧赛车世界》耗尽分配数）
+DM_VK_IMG_DECL	switch	`0` / `1`（Android 端，需重启；高通驱动默认 0，其余 1）若着色器声明了图像格式（`OpTypeImage` Format，`vka_imgdecl.h`），按其声明格式建立视图；高通驱动关闭此项以避免破坏 UBWC（docs/reference/rendering.md）[PEANUTS]
+DM_VK_IMG_DIAG	diagnostic	`=<s>`（Android 端，实时生效，0 = 关闭）每隔 s 秒输出一行 `image cache pressure` 诊断（缓存上限、工作集、MemAvailable/MemTotal、预留量、PSI 及新建/淘汰计数）
+DM_VK_IMG_DUMP	diagnostic	[PEANUTS] `=<w>x<h>[,<VkFormat 编号>]`（Android 端，实时生效）配合 ctl `screenshot`，将每张该尺寸（与格式）存活图像的 0 级贴图在呈现前拷出并保存为 `imgdump-<serial>-<w>x<h>-vk<format>.bin`（最多 24 张 / 64 MiB）
+DM_VK_IMG_FLOAT	switch	[PEANUTS] `=1`（Android 端，实时生效：下次分派；默认 0，档案 `option` 可开启）将绑定到浮点纹理（如 RGBA16F）的计算着色器整型存储图像重编为按原浮点格式读取并传回原比特（`vka_spv_img_floatize`）；`0` 保持同尺寸整型视图
+DM_VK_IMG_LIMIT_MB	switch	`=<MiB>`（Android 端，实时生效）将纹理缓存上限固定为此 MiB 值，替代动态测算公式与 `low_ram_img_cache_max_mb` 上限（含工作集保护一并替代，仅限特定调优，`memory.md`）
+DM_VK_IMG_PSI	switch	`1` / `0`（Android 端，实时生效，默认 1）根据 `/proc/pressure/memory` 滞回压力响应动态调整纹理缓存预留与回收：达到 `DM_VK_IMG_PSI_HOLD` 扩张预留至 1/8 内存，达到 `DM_VK_IMG_PSI_SHRINK` 每轮归还工作集外超出部分的 1/8；`0` 恢复旧固定预留策略（`vka_tex.c`、`vka_texlimit.h`）
+DM_VK_IMG_PSI_EASE	diagnostic	`=<percent>`（Android 端，实时生效，默认 3）当 `some avg10` 低于此值且 MemAvailable 充足时解除内存压力态；若不低于 `DM_VK_IMG_PSI_HOLD` 则两者双双退回默认值
+DM_VK_IMG_PSI_HOLD	diagnostic	`=<percent>`（Android 端，实时生效，默认 10）纹理缓存触发内存压力态的 `some avg10` 百分比阈值（<= 12 GB 设备预留提升至内存的 1/8）
+DM_VK_IMG_PSI_SHRINK	diagnostic	`=<percent>`（Android 端，实时生效，默认 25）纹理缓存主动收缩非工作集空闲图像的 `some avg10` 百分比阈值（始终不低于工作集与 512 MiB 下限）
+DM_VK_IMG_RESERVE_MB	switch	`0` / `=<MiB>`（Android 端，实时生效，默认 0）纹理缓存估算可用内存时固定扣留的空闲 RAM MiB（`0` 按系统内存 1/32 且至少 512 MiB，压力下 <=12 GB 提至 1/8）
+DM_VK_IMG_RETYPE	switch	`0`（Android 端，实时生效：下次分派，默认 1）计算着色器浮点存储图像绑定整型纹理时保持同尺寸浮点视图而不重编为整型模块
+DM_VK_IMG_SPV	test	`=<file>:<binding>[,…]`：`t_android_spvpatch` 对每个 SPIR-V 模块指定 set 0 浮点存储图像执行 uint/int 重定型重写并校验
+DM_VK_IMG_UPGRADE	switch	`0`（Android 端，实时生效：下次绑定，默认 1）着色器绑定未标 `IMAGE` 的纹理作存储图像时不重建带存储标志的图像
+DM_VK_INSTANCE	switch	`1`（Android 端，实时生效，默认关闭；对应“游戏设置 › 实例化绘制”）将连续重复同一网格且仅按固定步距推进单个顶点与像素 Uniform 块的直接索引绘制合并为单次实例化绘制（配合实例化着色器变体）
+DM_VK_INSTANCE_FAST	diagnostic	`0`（Android 端，配合 `DM_VK_INSTANCE`，默认 1）仅走完整描述符遍历路径合并实例化，禁用 Uniform 槽位快速比对
+DM_VK_LC_GLOBAL	switch	`0` / `1`（Android 端，需重启，默认 1）录制线程地址查找缓存在全局变量中持有而非 TLS（避免 `dlopen` 库访问 `__thread` 占 8% CPU）；`0` 改回 TLS
+DM_VK_LEVEL_SHARE	switch	`0`（默认 1）为复用另一纹理存储某几个 mip 层的纹理建立独立图像而非视图共享那几层
+DM_VK_LOG	diagnostic	`=1` 在 Vulkan-on-Metal 转换层中记录 Vulkan 对象创建
+DM_VK_LOW_RAM	switch	`0` / `1`（Android 端，启动时读取一次）控制档案低内存参数（`low_ram_place_part_mb`、`low_ram_img_cache_max_mb`、`low_ram_app_pool_mb`）是否生效：`0` 永不启用、`1` 总是启用、未设置时 <= 12 GiB 物理内存设备自动启用（`vka_lowram.h`）
+DM_VK_LRZ_TOUCH	switch	`0` / `1` / `2`（Android 端，实时生效，默认 0）在含深度附件的通道前进行微型读写触碰以让 Adreno 清除陈旧 LRZ 缓存（`1` 切换深度且加载时；`2` 同深度加载也触碰；如《异度神剑3》、《十三机兵防卫圈》，`vka_tex.c vka_lrz_touch`）
+DM_VK_MAPS	switch	`0`（Android 端，需重启，默认 1）不启动 `/proc/self/maps` 监控线程（不记录 `memory maps:`、不触发块合并降维，也不整理高计数放置内存）
+DM_VK_MAPS_BUDGET	switch	`=<percent>`（Android 端，默认 75）进程内存映射数达到 `vm.max_map_count` 该比例后开始将已被写保护切碎的放置区段重拼合为一个完整 CPU 映射（直至降到 55%）
+DM_VK_MAPS_CACHE	diagnostic	`0` / `1`（Android 端，默认 1）从内存中的 `/proc/self/maps` 增量快照查询页保护（仅在有变更的 256 KiB 区段重读）；`0` 每次全量读取解析 `/proc/self/maps`
+DM_VK_MAPS_COMPACT	switch	`0`（Android 端，默认 1）即使超出 `DM_VK_MAPS_BUDGET` 也不自动整理拼合已碎片化的放置内存段
+DM_VK_MAPS_COMPACT_N	switch	`=<n>`（Android 端，默认 8，上限 256）每轮（间隔不少于 20 秒）最多整理拼合的放置区段数量
+DM_VK_MAPS_HIST	diagnostic	`=<percent>`（Android 端，默认 40，`0` 关闭）映射数超过 `vm.max_map_count` 此比例时按周期记录客体地址块之外最大的 10 组内存映射分布
+DM_VK_MAPS_PERIOD_S	diagnostic	`=<s>`（Android 端，默认 5）两次统计 `/proc/self/maps` 映射数的间隔秒数
+DM_VK_MDI_GPU	switch	`0`（Android 端，实时生效，默认 1）录制期间在 CPU 读回间接计数多路绘制次数并逐条展开绘制，而非使用 `vkCmdDraw*IndirectCount` 由 GPU 读取次数（`rendering.md`）
+DM_VK_MEMLOG	diagnostic	`=<MiB>`（Android 端，默认 512，`0` 关闭）每次重放放置池、图像与暂存内存累计分配增加该大小时输出一行 `memory:` 日志
+DM_VK_MEMU_LIB	test	`=<dmsh_vk.lib>`：`t_android_memu` 将该库中所有任务/网格着色器转为计算着色器并扁平化对应顶点/逐图元像素着色器再逐一校验
+DM_VK_MEMU_OUT	test	`=<dir>` 配合 `DM_VK_MEMU_LIB`，将折叠及转换后的着色器输出到此目录（请勿离开游戏工作目录，内容含游戏着色器衍生代码）
+DM_VK_MEM_LOCK_WHOLE	diagnostic	`1`（Android 端，需重启）放置内存池全程持有段表写锁（2026-11-03 前行为，可复现《咚奇刚》300–500 ms 加载卡顿），仅供 A/B 对比
+DM_VK_MESH	switch	`0` / `1`（Android 端，需重启；一般驱动默认开启，高通驱动 ID 8 默认关闭因网格管线绘错植被而转走计算路径）`0` 禁用 `VK_EXT_mesh_shader`；`1` 在高通驱动上也强行启用
+DM_VK_MESH_EMU	switch	`1` / `0`（Android 端，需重启；无硬件 task/mesh 时默认开启）通过计算着色器与生成顶点着色器模拟 NVN2 任务与网格绘制；`1` 即使硬件支持也强制走模拟（对比高通驱动用），`0` 绝不模拟（直接跳过）
+DM_VK_MESH_EMU_BAR	switch	`0`（Android 端，实时生效，默认 1；配合 `DM_VK_BAR_KEEP`）遇到游戏屏障即中止网格绘制前瞻；为 1 时无内存写且无纹理采样的后续网格绘制可跨屏障合入同一通道（`rendering.md`）
+DM_VK_MESH_EMU_MB	switch	`=<MiB>`（Android 端，实时生效：下次分配）单次提交用于模拟计算网格绘制的临时区域上限（默认 256，从 16 MiB 起按需增长）
+DM_VK_MESH_IND	switch	`0`（Android 端，实时生效，默认 1）直接从 NVN2 原始间接记录发出间接网格绘制（导致高工作组索引偏移时整批无效）；默认 1 先在 GPU 端整理出 `{count, 1, 1}` 间接参数
+DM_VK_MESH_LOG	diagnostic	`1`（Android 端）为每组任务/网格/像素三元组记录一次首绘工作组数量与是否含逐图元输出
+DM_VK_MESH_PREPASS_DEPTH	switch	`0`（Android 端，实时生效）`mesh_prepass_cut` 绕过方案退回旧版（不补绘预通道深度而仅将颜色通道改为 `LEQUAL`）；默认 `1` 用颜色通道网格着色器配合预通道像素着色器重绘深度（`rendering.md`）
+DM_VK_MESH_PREPASS_SIDE	switch	`0`（Android 端，实时生效）`mesh_prepass_cut` 绕过方案遇到任务或网格着色器写客体内存时不执行绘制（导致后续颜色通道丢失植物）；默认 `1` 启用光栅丢弃保留写入副作用
+DM_VK_MESH_PREPASS_SKIP	switch	`0` / `1`（Android 端，实时生效；高通驱动默认开启）控制档案 `mesh_prepass_cut` 绕过策略：`0` 原样绘制纯深度网格预通道、`1` 在所有驱动强制启用绕过（修复高通网格预通道绘出尖刺，见 `rendering.md`）
+DM_VK_MESH_SKIP	diagnostic	`=<mesh key>,...`（Android 端）跳过使用这些网格着色器的网格绘制，用于排查问题网格
+DM_VK_NANSCAN	diagnostic	`1` / `2`（Android 端，需重启，需推送描述符）每通道结束扫描浮点颜色附件与分派写入的存储图像中的 NaN/Inf 纹素并记录；`2` 细分通道定位到具体绘制（仅供调试，严重降速）
+DM_VK_NANSCAN_BIG	diagnostic	`=<value>`（Android 端，需重启）配合 `DM_VK_NANSCAN`，把绝对值超过此阈值的有限纹素也视为 Inf 以追踪溢出处（如泛光扩散的光斑）
+DM_VK_NANSCAN_DRAWS	diagnostic	`=<from>-<to>`（Android 端，需重启）配合 `DM_VK_NANSCAN=2`，仅对索引落在该范围内的游戏通道拆分排查（默认全部）
+DM_VK_NANSCAN_DUMP	diagnostic	`=<format>x<width>`（Android 端，实时生效）配合 `DM_VK_NANSCAN`，将对应格式与宽度的 ASTC 纹理 0 级块数据导出到 `DM_TEMP`
+DM_VK_NANSCAN_FROM	diagnostic	`=<frame>`（Android 端，需重启）配合 `DM_VK_NANSCAN`，从指定帧才开始扫描，避免标题界面耗尽 200 行日志额度
+DM_VK_NANSCAN_FS	diagnostic	`=<key>`（Android 端，需重启）配合 `DM_VK_NANSCAN`，每帧一次在指定片段着色器绘制前扫描其输入纹理是否含有 NaN/Inf
+DM_VK_NANSCAN_LINES	diagnostic	`=<n>`（Android 端，需重启）`DM_VK_NANSCAN` 单次运行最多记录的结果行数（默认 200）
+DM_VK_NANSCAN_SERIAL	diagnostic	`=<serial>`（Android 端，需重启）配合 `DM_VK_NANSCAN=2`，仅拆分输出至该纹理序号图像的渲染通道
+DM_VK_NANSCAN_STEP	diagnostic	`=<n>`（Android 端，需重启，默认 64）`DM_VK_NANSCAN=2` 中每隔 n 次绘制切开扫描一次
+DM_VK_NDSR	player	`=<n>`（Android 端，实时生效，默认 4）替代游戏神经网络超分（agl NDSR，如《咚奇刚》、《时之笛》）的实现：`0` 原版网络、`1` 平滑拉伸、`2` FSR 1、`3` 最近邻、`4` 高通 SGSR 1（单通道带锐化）；启动器由“缩放算法”写入，游戏内面板可实时切换
+DM_VK_NDSR_INPUT	switch	`linear` / `sqrt`（Android 端，实时生效；默认按输入格式 B10G11R11 取线性、E5B9G9R9 取平方根）指定 `DM_VK_NDSR` 替换前输入色彩空间
+DM_VK_NDSR_SHARP	player	`=<stops>`（Android 端，实时生效，默认 0.25）NDSR 使用 FSR 放大时的 RCAS 锐化强度（`0` 最强，每加 1 减半，负值不锐化）
+DM_VK_NO_OCCLUSION	switch	`1`（Android 端，首次查询时读取一次；供游戏选项提供 `KEY=1` 行）等效 `DM_VK_OCCLUSION=0`（所有样本通过查询均直接写 1）；若同时设了 `DM_VK_OCCLUSION` 则以之为准 [PEANUTS]
+DM_VK_OCCLUSION	switch	`0`（Android 端，首次查询时读取一次）不再用 Vulkan 遮挡查询计数样本通过数，统一直接写入 1（恢复 2026-11-08 前行为，A/B 对比用）
+DM_VK_ONE_LANE	switch	`=1`（Android 端，需重启）对档案 `subgroup_one_lane` 着色器在所有驱动强制按单通道子组运行（默认仅高通官方驱动）；`0` 所有驱动禁用；`=<key>[,…]` 额外指定着色器键
+DM_VK_ONE_LANE_BASE	switch	`0`（Android 端，需重启；默认 1）以单通道子组运行的计算着色器优先选用原始模块而非 `DMSH_VK_MOD_SHUFFLE_LDS` 版本
+DM_VK_OQ_SPLIT_PASS	diagnostic	`0` / `1`（实时生效）覆盖是否在使用活跃遮挡查询后关闭深度通道。高通驱动受档案 `occlusion_split_pass` 控制（《时之笛》默认关闭以免 Adreno 840 GPU 耗时暴涨 2.3 倍，由“游戏设置 › 游戏 › 保留洞穴墙壁（高通）”切换）
+DM_VK_OVERLAY	switch	`0`（Android 端，实时生效，默认 1）退回由 Android 视图层在游戏画面之上叠绘悬浮窗，而非直接在 Vulkan 呈现阶段合入画面（直接视图叠加会迫使系统额外混合一层，#34）
+DM_VK_PACE_LOG	diagnostic	`=<ms>`（Android 端，实时生效，默认 5000）每隔指定毫秒打印 `[vk] pace` 与 `[vk] pace cost` 详细步调分解日志（间隔、帧率、GPU 忙闲、步长、温控、CPU 耗时归因）；`0` 关闭
+DM_VK_PACE_PANEL	switch	`0`（Android 端，实时生效，默认 1）退回使用宿主固定 60.000 Hz 时钟而不对齐从近期实际呈现测得的屏幕真刷新间隔（如 AYN Thor 59.83 Hz，消除每几秒 24 ms 的获取等待抖动，`vka_panel.h`）
+DM_VK_PACE_PROF	diagnostic	`=<n>`（Android 端，实时生效：下次提交，默认 16）配合 `DM_VK_PACE_LOG`，每 n 次绘制计时一次各录制子阶段耗时；`0` 关闭、`DM_VK_PROF=1` 全量计时
+DM_VK_PARTLOG	diagnostic	`1`（Android 端，实时生效，默认关闭）为每次分块入队及 GPU 完成输出一行日志，附带深度测试、写入、比较算子及通道内清除/屏障/时间戳详情（`rendering.md`）
+DM_VK_PASS_CLEARS	switch	`0`（Android 端，实时生效：下次提交，默认 1）将绑定目标的全清操作移出渲染通道之外（会打断通道）
+DM_VK_PASS_KEEP	switch	`0`（Android 端，实时生效：下次提交，默认 1）渲染目标一有改变立刻结束当前通道，而非等到下一次绘制的目标确有差异时才结束
+DM_VK_PCACHE	path	`=<file>`（Android 端，需重启）Vulkan 管线缓存文件路径；`0` 禁用文件缓存；默认 `$DM_TEMP/vk_pipelines-fp0.bin`（或带驱动名后缀）；配套 `<file>.lib` 校验着色器库版本变化时能否按 `DM_VK_PCACHE_KEEP` 保留继承（`memory.md`）
+DM_VK_PCACHE_KEEP	switch	`=<percent>`（Android 端，需重启，默认 50）更换着色器库时若旧库中失效/变更着色器数占仍存着色的比例不超过此百分比，则继续继承旧管线缓存（`0` 从不继承）
+DM_VK_PCACHE_SAVE_BIG_S	switch	`=<s>`（Android 端，实时生效，默认 150；0 关闭）超过 32 MB 且新增不足 32 条管线的大型管线缓存文件保存的最短间隔秒数，避免小改动频繁拷贝写入大缓存造成数秒卡顿；着色器部件缓存、慢管线（`DM_VK_PCACHE_SAVE_SLOW_S`）与暂停/退出保存不受限制 [PEANUTS]
+DM_VK_PCACHE_SAVE_S	switch	`=<s>`（Android 端，实时生效，默认 20；至少 1）产生新管线时周期性落盘管线缓存的最短间隔秒数（大图见 `DM_VK_PCACHE_SAVE_BIG_S`）[PEANUTS]
+DM_VK_PCACHE_SAVE_SLOW_S	switch	`=<s>`（Android 端，实时生效，默认 3；至少 1）帧路径遭遇耗时超过 1 秒的管线编译后，触发异步保底存盘所需距上次保存的最短秒数
+DM_VK_PFB_SPV_DIR	test	`=<folder>`（`dm/host/tests/t_android_spvpatch.c`）对其中的 `.spv` 纹理池读取着色器运行 `vka_spv_pool_fb` 重写并校验
+DM_VK_PICTURE_ASPECT	player	`=<w>:<h>`（Android 端，实时生效；“纵横比 4:3”写入 `4:3`，“屏幕比例”写入窗口约简比例如 `20:9`）画面按指定高宽比适应屏幕而非原始画面比；《时之笛》（main v131072）启动时亦读取此比例调整 3D 镜头视野并保持 UI 在居中 16:9（需重启生效）
+DM_VK_PICTURE_SIZE	player	`=<percent>`（Android 端，实时生效，默认 100；50–100）按拟合或拉伸后画面的指定百分比居中缩小显示（黑边填充），由游戏内“画面 › 大小”设置并同步触控映射
+DM_VK_PLACED	diagnostic	`0`（Android 端，需重启，默认 1）保持内存池为普通匿名内存而不执行 Vulkan 放置映射（GPU 无法访问客体地址，绘制默认关闭）
+DM_VK_PLACED_PROBE	switch	`0`（Android 端，需重启，默认 1）当驱动未列举 `VK_EXT_map_memory_placed` 与 `VK_KHR_map_memory2` 时，跳过试探性放置映射检测（`placed.unadvertised=1`）
+DM_VK_PLACE_GRANULE_MB	diagnostic	`=<MB>`（Android 端，读取一次，默认 16）按块放置内存池（`DM_VK_PLACE_PART_MB`）时的单个放置粒度（仅 GPU 实际引用过的部分才会放置，`memory.md`）
+DM_VK_PLACE_JOIN_MB	diagnostic	`=<MB>`（Android 端，读取一次，默认 256 或档案 `place_join_mb`；`0` 禁止合并）当单次 GPU 地址范围跨越多块按需放置分片时允许在下次提交前合并成一整块的最大跨度（`memory.md`）[PEANUTS]
+DM_VK_PLACE_LAZY	switch	`0`（Android 端，读取一次，默认 1）每个内存池在创建时即刻完成放置，而非等到 GPU 首次访问其中地址时才延迟放置（`memory.md`）
+DM_VK_PLACE_PART_MB	diagnostic	`=<MB>`（Android 端，读取一次，默认 1024 或 <= 12 GB 设备取档案 `low_ram_place_part_mb`；`0` 整池放置）达到此大小的内存池改按 `DM_VK_PLACE_GRANULE_MB` 粒度分片放置（`memory.md`）
+DM_VK_PLACE_SHADER_POOLS	switch	`1`（Android 端，读取一次，所有游戏默认 0）为 NVN `SHADER_CODE` 内存池全程放置内存与缓冲；默认仅在指令命名其中地址、建立纹理或虚拟映射时才放置（用于排查游戏通过原始指针读取该池数据的极端情况，`memory.md`；借鉴自 Anka Native）
+DM_VK_POOL_EAGER	switch	`1`（Android 端，实时生效，默认 0）读取已完成的纹理池反馈前若仍有旧回读在途，录制线程先阻塞等待其完成（将首帧按需加载延迟从数个提交前移至约一个提交，以帧等待换取消除闪黑；`vka_tex.c` pfb_consume_locked）[PEANUTS]
+DM_VK_POOL_FB	switch	`0`（Android 端，需重启，默认 1）停止 GPU 回报着色器通过纹理池间接读取的纹理 ID（不再向着色器注入 set 2 binding 0 位图标记代码）；设为 `0` 时仅通过无绑定纹理池读取的贴图会读出全零（`rendering.md`）
+DM_VK_POOL_FB_EARLY	diagnostic	`0`（Android 端，构建着色器模块时读取，默认 1）不为带纹理池反馈的像素着色器启用 `EarlyFragmentTests`（深模测试推迟到像素着色后，在剔除率高的场景会显著变慢）
+DM_VK_POOL_SLOT_BIND	diagnostic	`1`（Android 端，实时生效，默认关闭）直接纹理/图像绑定也向纹理池表槽位覆写自身视图（2026-11-10 前行为，对比《马力欧赛车世界》设备丢失问题用）
+DM_VK_PREFAULT	diagnostic	`0`（Android 端，需重启，默认 1）放置映射完成后不再预触发缺页载入页表（测量驱动需求诊断用）
+DM_VK_PRESENT_DEADLINE	switch	`0`（Android 端，实时生效，默认开启）选定目标呈现时间时忽略显示设备的队列前置时间；`1` 读取 `Display.getPresentationDeadlineNanos` 以确保目标时间戳可被合成器赶上（仅诊断对照）[PEANUTS]
+DM_VK_PRESENT_GATE_WAIT	switch	`=<ms>`（Android 端，实时生效；Turnip 默认 30，其余 0 = 关闭）存在未决门控时呈现线程最多等待多少毫秒以免画面撕裂或乱序；`0` 立即呈现
+DM_VK_PRESENT_GRID	switch	`0`（Android 端，实时生效，默认 1）关闭屏幕实测刷新网格对齐，退回仅当周期超过 1.5 倍刷新时才设预期呈现时间；开启后 60/30 fps 在 120 Hz 或 59.83 Hz 屏上稳步卡点不掉拍（`vka_panel.h`）
+DM_VK_PRESENT_NEAREST	player	`1`（Android 端，实时生效，默认关闭）画面缩放采用最近邻硬像素采样而非平滑插值（对应“缩放算法 › 最近邻”）
+DM_VK_PRESENT_OWNFMT	diagnostic	`0`（Android 端，实时生效，默认 1）当窗口纹理与其他格式共享图像时，呈现阶段改用图像基础格式而非窗口纹理自身格式读取（A/B 测试用）
+DM_VK_PRESENT_PREWAIT	diagnostic	`0`（Android 端，实时生效；除 Adreno 650 Turnip T30《空之轨迹 2》宿主时间线无帧生成外默认 1）跳过呈现线程取队列锁前对本帧的 CPU 等待（仍由 Vulkan 提交时间线同步）
+DM_VK_PRESENT_SGSR	player	`1`（Android 端，实时生效，默认关闭）画面小于窗口时启用高通 Snapdragon Game Super Resolution 1 单通道放大并带锐化（`vka_present.c` sgsr_copy）；CRT 滤镜优先；对应“缩放算法 › SGSR 1”[PEANUTS]
+DM_VK_PRESENT_TRACE	diagnostic	`1`（Android 端，实时生效，默认 0）按呈现 ID 记录队列入出与所有 `VK_GOOGLE_display_timing` 反馈字段以对照合成器时间戳 [PEANUTS]
+DM_VK_PRETRANSFORM	switch	`0`（Android 端，实时生效：重建交换链，默认 1）关闭预旋转优化，改为由系统合成器负责旋转画面
+DM_VK_PREWARM	switch	`=<n>`（Android 端，需重启，默认 4；高通 512.800 前驱动默认 0 因每条管线约占 6 MB）首条管线编译时在后台（nice 10）预编译既往运行记录列表（`vk_pipelines.keys`）的线程数；`0` 关闭
+DM_VK_PREWARM_FILE	path	`=<file>`（Android 端，需重启）预热管线键值列表文件路径（默认 `<DM_VK_PCACHE>.keys` 或 `$DM_TEMP/vk_pipelines.keys`）
+DM_VK_PREWARM_HEAVY_MS	switch	`=<ms>`（Android 端，需重启，默认 1000；`0` 不限制）若有管线编译耗时达到此阈值（或同着色器正在编译），预热线程将挂起下一任务；超时着色器记入 `<pipeline cache>.heavy` 独占编译防爆映射上限
+DM_VK_PREWARM_KEEP	switch	`=<n>`（Android 端，实时生效：下次写盘，默认 16384；`0` 不限）写回预热列表时最多保留的最新记录条数（最久未用的旧条优先淘汰）
+DM_VK_PREWARM_MAX	switch	`=<n>`（Android 端，需重启，默认 8192）启动预热线程最多编译列表中的管线数量
+DM_VK_PREWARM_MEM_MB	switch	`=<MiB>`（Android 端，需重启，默认 2048；`0` 不检查）手机 MemAvailable 低于此值时除首条外其余预热线程暂停等待，防止大作初载爆内存
+DM_VK_PREWARM_OVERLAP	switch	`1`（Android 端，需重启，所有驱动默认 0）各后台编译（预热、异步、优化）各自并发不受统一门控限制；`0` 由统一门控按异步优先与内存/映射余量限流（`vka_pso.c`、`vka_psogate.h`）
+DM_VK_PREWARM_SEED	switch	`0`（Android 端，需重启，默认 1）不使用打包内附的档案预热种子 `vk_prewarm.bin`（首次运行仅编译空白）
+DM_VK_PREWARM_WHY	diagnostic	`=<n>`（Android 端，默认 64；`0` 关闭）针对帧路径前 n 次预热未命中输出日志解释原因（缺少着色器对或状态字段差异）
+DM_VK_PROF	diagnostic	`1`（Android 端，实时生效：下次提交，默认关闭）统计每次绘制录制各步耗时（解析、布局、管线、绑定、顶点、发射）并输出到重放统计行
+DM_VK_PRUNE_MS	switch	`=<ms>`（Android 端，实时生效，默认 0 = 单帧全部清理）纹理缓存触发回收时每帧在重放线程分配的最高清理时间预算，将约 1 秒的大清理分摊到多帧（`memory.md`）
+DM_VK_PSO_ASYNC	switch	`=<n>`（Android 端，需重启，默认 0；上限 4）在帧路径未命中缓存时转交 n 条后台线程编译图形管线（期间跳过绘制），消除画面编译卡顿；配合图形管线库与 `DM_VK_PSO_LINK_NOW` 兼顾零跳绘
+DM_VK_PSO_FAIR_MS	switch	`=<ms>`（Android 端，需重启，默认 2000；`0` 不介入）启用 `DM_VK_PSO_ORDER` 时，队列最老任务等待超此时长后与最廉价任务交替调度防止饥饿
+DM_VK_PSO_LINK_NOW	switch	`0`（Android 端，需重启，默认 1）若着色器阶段部件已在驱动缓存中，即使整条管线缺失也在帧路径直接零编译链接并立刻绘制（不再跳过，需 `DM_VK_PSO_ASYNC` 与图形管线库）[PEANUTS]
+DM_VK_PSO_ORDER	switch	`0`（Android 端，需重启，默认 1）异步编译线程（`DM_VK_PSO_ASYNC`）按先来后到出队；`1` 按预计编译代价从低到高排序（SPIR-V 字节最少优先，`.heavy` 置后）[PEANUTS]
+DM_VK_PSO_PREFETCH	switch	`0`（Android 端，实时生效，默认 1）游戏设置新着色器程序时不立后台预编译其部件（仅记入学习列表供下次启动准备）；`1` 空闲时后台预编译部件 [PEANUTS]
+DM_VK_PSO_PREP	switch	`0`（Android 端，需重启，默认 1）关闭启动前着色器部件准备流程；`1` 在首帧前把档案列表与往期已学程序预编译进 `<pipeline cache>.parts`（显示“正在准备着色器”进度条）；`2` 无视设备内存上限全量准备 [PEANUTS]
+DM_VK_PSO_PREP_DEPTH0	diagnostic	`0`/`1`（Android 端，需重启；首次启动参考预热文件或档案种子否则 1）首次准备着色器部件时预设的深度范围模式：`1` 为 near = 0、`0` 为 near = -w [PEANUTS]
+DM_VK_PSO_PREP_GUARD	switch	`0`（Android 端，需重启，默认 1）准备阶段（`DM_VK_PSO_PREP`）取消崩溃熔断记录；默认通过 `.inflight`/`.skip` 自动跳过曾导致系统杀进程的巨型着色器程序（如《奥德赛》#5641 占 8 GB）留待实机首绘处理 [PEANUTS]
+DM_VK_PSO_PREP_MEM_MB	switch	`=<n>`（Android 端，需重启，默认 10000）当设备物理内存达到此 MiB 才全量准备档案列表，低内存设备仅准备曾实际错失过的已学程序以节省数百 MB 缓存常驻内存；`DM_VK_PSO_PREP=2` 可无视此阈值 [PEANUTS]
+DM_VK_PSO_PREP_MIN_AVAIL_MB	switch	`=<n>`（Android 端，需重启，默认 1024；0 不检查）准备阶段当 MemAvailable 低于此阈值时中断准备直接进入游戏，剩余留待下次启动继续 [PEANUTS]
+DM_VK_PSO_PREP_THREADS	switch	`=<n>`（Android 端，需重启，默认 4；1–8）着色器部件准备阶段（`DM_VK_PSO_PREP`）并发线程数（《奥德赛》20,740 程序在 Thor Turnip 4 线程约 123 秒）[PEANUTS]
+DM_VK_PSO_SLOTS	switch	`=<n>`（Android 端，实时生效，Turnip 默认 1，其他 4；上限 8）后台编译门控允许同时进行的管线编译槽位数（按 MemAvailable 与映射余量自适应缩减，受 Turnip 稳定性限制默认 1）
+DM_VK_PUSH_DEDUP	switch	`0`（Android 端，实时生效，默认 1）即使推送描述符更新与绑定点上次完全一致仍重复调用推送（关闭去重）
+DM_VK_PUSH_DELTA	switch	`0` / `1`（Android 端，实时生效；Turnip 与高通默认 1，其余 0）推送描述符仅写入自上次同组推送以来发生变化的描述符；`0` 整组全推
+DM_VK_PUSH_DESC	switch	`0` / `1`（Android 端，实时生效：此后管线布局；高通 512.800 前且档案设 `push_desc_qcom_old off` 默认 0，否则 1）[PEANUTS] 为绘制与计算管线使用 `VK_KHR_push_descriptor`；`0` 改用分配并绑定传统描述符集（避免高通旧驱动在通道内覆盖延迟 UBO 更新，`rendering.md`）
+DM_VK_QS_TRACE	diagnostic	`=<n>`（Android 端，需重启，默认 512；`0` 关闭）保留最近 n 条 GPU 等待调度与提交事件记录，仅在发生 GPU 挂起时按时间顺序转储帮助排查死锁（`vka_worker.c`）
+DM_VK_QUAD_SHFL	switch	`0` / `1`（Android 端，需重启；Turnip 默认 1，其余 0）像素着色器内局限于 2×2 四元组中的子组洗牌改写为 QuadSwap / QuadBroadcast（`vka_spv_quad_shfl`），防止 Turnip 提前淘汰辅助像素引起三角形边缘彩线（《路易吉洋馆3》#283）[PEANUTS]
+DM_VK_RANGE_WATCH	diagnostic	`=<十六进制地址>[+<十六进制字节数>]`（Android 端，需重启；默认 16 字节，上限 64）追踪每步分派、拷贝、填充与绘制前后该段客体内存的变化并打印改动者与结果（排查显存数据来源）
+DM_VK_RANGE_WATCH_FRAMES	diagnostic	`=<n>`（Android 端，实时生效）配合 `DM_VK_RANGE_WATCH` 追踪的帧数（默认 3，每步含拷贝与屏障耗时高）
+DM_VK_RANGE_WATCH_FROM	diagnostic	`=<frame>`（Android 端，实时生效）`DM_VK_RANGE_WATCH` 开始追踪的首帧（默认 0）
+DM_VK_RANGE_WATCH_LINES	diagnostic	`=<n>`（Android 端，实时生效）`DM_VK_RANGE_WATCH` 单次运行最多打印的行数（默认 400）
+DM_VK_RAW32	switch	`0` / `1`（Android 端，实时生效：此后视图）覆盖档案 `image_raw32`：让绑定在另一类 4 字节纹理上的整型着色器图像通过 `R32_UINT`/`R32_SINT` 别名视图直接读写原始纹素比特（默认跟随档案关闭）[PEANUTS]
+DM_VK_RC_LOG	diagnostic	`=<lines>`（Android 端，需重启；含 `render_cond` 档案）记录重放决策每次条件渲染（重置、查询回报、内存值与跳过块详情）及 3D 颜色目标清除
+DM_VK_RC_LOG_FROM	diagnostic	`=<frame>`（Android 端，实时生效）`DM_VK_RC_LOG` 从指定帧开始打印日志（此前报告照常统计）
+DM_VK_RC_QUERY_MEM	diagnostic	`1`（Android 端，实时生效）条件渲染遇到常量或仍在途的遮挡查询时改为直接读内存而不按未知强行绘制，用于 A/B 对比
+DM_VK_RD_GW	switch	[PEANUTS] `0`（Android 端，实时生效，默认 1）解析绘制 Uniform 绑定的缓冲地址/纹理句柄时不再计入本提交在先录制但 GPU 尚未完成的拷贝、填充与内联更新（默认计入，修复《王国之泪》地底洞穴 #316）
+DM_VK_RD_SPLIT	switch	`1`（Android 端，实时生效，默认 0）将带内存写入的光栅丢弃绘制（如顶点写缓冲区）分拆到独立渲染通道（对齐 Adreno 分块行为，如《异度神剑3》）
+DM_VK_RD_TOUCH	switch	`1`（Android 端，实时生效，默认 0）配合 `DM_VK_RD_SPLIT`，在光栅丢弃批次结束处对写入的缓冲做 4 字节传输读取触发刷新
+DM_VK_READBACK_LOG	diagnostic	[PEANUTS] `1`（Android 端，实时生效）当配套读取纹理回读找不到唯一图像时，每 5 秒列出同地址或同尺寸的存活图像详情（`vka_readback.inc` `rb_list_locked`）
+DM_VK_READTEXELS	switch	`0`（Android 端，实时生效，默认 1）`nvnTextureReadTexels` 不填充目标缓冲（旧行为）；默认从客体存储或 GPU 已写入的 Vulkan 图像拷回纹素
+DM_VK_RED_REPEAT	switch	`=<n>`（默认 1）仅打印一次的 Vulkan 错误（`VRED_ONCE`）允许重复输出的最大次数（如排查《马力欧卡丁车8》黑屏故障）
+DM_VK_RELEASE_PART	switch	`0`（Android 端，读取一次，默认 1）堆收缩或 `UnmapPhysicalMemory` 释放部分已合并放置区段时整段解除映射（旧行为）；默认 1 仅释放实际归还区间并保留其余放置内存（修复《宝可梦 晶灿钻石》模型丢失问题，`vka_mem.c`）
+DM_VK_REMAP_SPV	test	`=<像素模块 .spv>:<16 位十六进制映射>`（`dm/host/tests/t_android_spvpatch.c`）测试 `vka_spv_input_remap` 对像素着色器输入的重映射与常量化
+DM_VK_REPLAY_NICE	switch	`=<nice>`（Android 端，实时生效：下次提交，默认 -8；范围 -20..19）设置重放、编码与完成线程的进程优先级 nice 值；`0` 保持创建线程默认继承值
+DM_VK_ROWS	switch	`0`（Android 端，实时生效：下次重传，默认 1）CPU 改写线性 2D 纹理存储后整张重传，而非只更新脏字节覆盖的像素行范围
+DM_VK_RP_AREA	switch	`0`（Android 端，实时生效，默认 1）装载至少 1600 万像素大附件（如 6400×6400 墨水图）且裁剪框不超过半幅时仍按整张尺寸开启通道，而非收窄至裁剪框区域
+DM_VK_RT_LOG	diagnostic	`=<w>x<h>`（Android 端，实时生效）为指定分辨率的每个渲染通道打印目标、加载/清除策略、各绘制着色器、背面剔除、深度裁剪及前 256 个顶点边界框，排查小尺寸通道画空原因
+DM_VK_RT_LOG_LINES	diagnostic	`=<n>`（Android 端，实时生效）`DM_VK_RT_LOG` 单次运行最多记录行数（默认 400）
+DM_VK_SAMP_LOG	diagnostic	[PEANUTS] `1`（Android 端，实时生效）记录每次采样器注册及前 40 次描述符池绑定变更，追踪绘制所用采样器来源
+DM_VK_SAMP_SLOTS	diagnostic	`=<n>`（Android 端，建设备时读取，默认 16384）采样器描述符表容量（上限受设备制约）；`4096` 为旧单池容量（《火焰纹章：风花雪月》双池超 4096）[PEANUTS]
+DM_VK_SB_GW	switch	[PEANUTS] `0` / `1`（Android 端，实时生效；默认按档案 `sb_gw`：`on` 则 1，其余 0）将带独立尺寸的存储缓冲写入视为对范围重叠纹理缓冲的 GPU 写入，在未完成前保留原地或 GPU 拷贝读取，解决《灾厄启示录》存档菜单光源缓冲读到脏内存导致 GPU 超时；显式设置优先于档案
+DM_VK_SB_PEEK	diagnostic	`=<hex key>[,…]`（Android 端，需重启）在录制与提交完成两个时刻转储指定着色器所绑定存储缓冲的开头若干字，追踪着色器写回 CPU 的数据
+DM_VK_SB_PEEK_AT	diagnostic	`=<word>[,<word>…]`（Android 端，实时生效）配合 `DM_VK_SB_PEEK` 指定显示前 64 字中的起始字偏移（默认 0，最多 8 段）
+DM_VK_SB_PEEK_FROM	diagnostic	`=<frame>`（Android 端，实时生效）`DM_VK_SB_PEEK` 从指定帧才开始记录
+DM_VK_SB_PEEK_LINES	diagnostic	`=<n>`（Android 端，实时生效）`DM_VK_SB_PEEK` 最多输出行数（默认 200）
+DM_VK_SB_WATCH	diagnostic	`1`（Android 端，实时生效）配合 `DM_VK_SB_PEEK`，记录有哪些其他着色器绑定并读取了这些被观测的存储缓冲
+DM_VK_SET_NULLS	diagnostic	`1`（Android 端，读取一次，默认关闭）恢复向 `vkUpdateDescriptorSets` 写入空描述符（高通 Adreno 740 驱动会在空描述符上崩溃，默认以 1×1 零图像与零缓冲占位，`vka_draw.c` `set_no_nulls`）
+DM_VK_SHADER_STATS	diagnostic	`1`（Android 端，实时生效）每 2 秒统计并打印消耗绘制数与顶点数最多的前 14 组顶点/像素/几何着色器（`shader stats:`）
+DM_VK_SHARED_SPILL_MB	switch	`=<MiB>`（Android 端，默认 16）超出设备原生共享内存容量的计算着色器使用的全局溢出缓冲区大小
+DM_VK_SHARE_MISS	diagnostic	`1`（Android 端，需重启）每次同一客体地址已有存活图像却仍创建新图像时记录双方形状与格式（`share miss`，仅供短程排查）
+DM_VK_SHLIB	path	`=<file>`（Android 端，需重启）覆盖要加载的 Vulkan 着色器库路径（离线抓帧重放不继承此设置；`t_android_shlib` 亦读此变量）
+DM_VK_SHLIB_ALL	test	设置后 `t_android_shlib` 校验实际着色器库（`DM_VK_SHLIB`）的全部条目而非 1/97 抽样
+DM_VK_SHLIB_CHECK	diagnostic	`1`（Android 端，需重启）加载着色器库时即刻编译验证全部着色器模块与计算管线，输出 `shader library check:` 汇总行
+DM_VK_SHLIB_MODS	path	按加载优先级排序的已启用模组着色器库路径列表（`:` 分隔）：游戏主库缺失键时依次检索，由启动器写入（`dm/peanuts/mods/mod_shaders.py`）[PEANUTS]
+DM_VK_SHPOOL_LOG	diagnostic	`1`（Android 端，读取一次，默认关闭）记录每个 `SHADER_CODE` 内存池的使用类型、是否放置并在第 60/300/1800 帧输出总览（借鉴自 Anka Native）
+DM_VK_SHUFFLE_LDS	switch	`0` / `1`（Android 端，需重启；Turnip 默认 1，其余 0）计算着色器存在 `DMSH_VK_MOD_SHUFFLE_LDS`（通过共享内存实现 32 位波群洗牌）变体时优先选用（`shaders.md`）
+DM_VK_SKIN_OPT	switch	[PEANUTS] `0`（Android 端，需重启，默认 1）关闭多骨骼蒙皮顶点着色器的权重守卫与向量化重写（`vka_spv_skin_opt`；默认将全量 16 骨骼并发标量加载改写为按 4 骨骼分组权重守卫与 `vec4` 加载，减少 Adreno 840 寄存器溢出与未用骨骼开销）
+DM_VK_SKIP_FS	switch	`=<pixel shader key>[,…]`（Android 端，实时生效，上限 8）跳过指定像素着色器所有绘制：对应“游戏设置 › 游戏选项 › 隐藏遮挡图层（实验性）”使用档案 `skip_layers` 剔除被遮盖绘制提速；手动设置用于评估耗时
+DM_VK_SKIP_NDVE	diagnostic	`0` 取消默认跳过 NDVE 计算着色器的规则照常运行（`vka_is_ndve_key`）
+DM_VK_SKIP_WARN	switch	`=<percent>`（Android 端，需重启，默认 5；0 关闭）第 900 帧后若连续两个 300 帧窗口因设备受限跳过的绘制与分派超过此比例，打印 `[RED] vk: <n> % of draws skipped...` 并在启动器提示用户更换 GPU 驱动（`rendering.md`）
+DM_VK_SPARSE_DENSE_MB	switch	`=<MiB>`（Android 端，实时生效，默认 128；`0` 不限）对于不支持稀疏驻留（如 Adreno 840 上块压缩格式）的稀疏池采样纹理，从总大小不超过此上限的最精细 mip 级起创建致密图像并略去更高精细层（`vka_tex.c` `dense_floor`）
+DM_VK_SPARSE_LEVELS	switch	`=0`（Android 端，默认开启）使稀疏池采样纹理回退按全尺寸创建图像而非仅涵盖已映射页所在 mip 级
+DM_VK_SPARSE_PLAIN_ALL	switch	`0` / `1`（Android 端，首次使用或镜像时读取）覆盖档案 `sparse_plain_all`：追踪 CPU 可访问普通池中的未压缩非 `IMAGE`/非 `COMPRESSIBLE` `SPARSE` 纹理并在无 `tex_flush_upload` 时镜像数组层（`vka_sparse_plain.h`）[PEANUTS]
+DM_VK_SPARSE_PLAIN_TRACK	switch	[PEANUTS] `=0`（Android 端，首次使用时读取；默认开启）普通池中的 `SPARSE` 块压缩纹理仅在首次使用时填充一次而不持续追踪改写（0.1.9 前行为，曾在《龙珠Z 卡卡罗特》中遗留脏数据 #298）
+DM_VK_SPARSE_RES	switch	`=0`（Android 端，读取一次；设备支持 2D 稀疏驻留时默认开启）关闭按页表分块绑定的稀疏驻留图像，全部回退整块致密图像（`vka_sparse.c`）
+DM_VK_SPARSE_RES_MB	switch	`=<MiB>`（Android 端，默认 32）达到此体积的稀疏池采样纹理才使用稀疏驻留图像，更小纹理保持致密
+DM_VK_SPEC_FOLD	switch	`0`（Android 端，需重启，默认 1）保留任务与网格着色器中的特化常量（`VkSpecializationInfo`）而不预先折叠进 SPIR-V 模块；在高通驱动上含特化常量会导致子组通道编号错读为 0 引发网格错位（`shaders.md`）
+DM_VK_SPV_DIR	test	`=<dir>`：`t_android_spvpatch` 对该目录下全部 `.spv` 模块执行顶点输入重定型重写并校验
+DM_VK_SPV_OVERRIDE	diagnostic	`=<orig.spv>:<patched.spv>[,…]`（Android 端，加载首模块前读取，最多 4 对）在解包时将字节完全匹配的库着色器替换为手改 SPIR-V 文件，免重建库快速试错
+DM_VK_STATS	diagnostic	`0`（Android 端，实时生效，默认 1）关闭每 300 帧打印一次的 `replay up to frame` 性能统计行
+DM_VK_STORAGE_FIRST_USE	switch	`=0`（Android 端）恢复将首次使用即采样的未压缩纹理直接清空而非自存储加载；默认开启（Switch 2 一致性全加载并追踪；Switch 1 非零时加载）
+DM_VK_STRETCH	player	`1`（Android 端，实时生效，默认关闭）忽略原有高宽比将游戏画面拉伸铺满整个窗口；由“游戏设置 › 画面 › 拉伸画面”与游戏内“画面 › 适应/拉伸”实时控制并同步触控区
+DM_VK_SUBGROUP_GS	switch	`0` / `1`（Android 端，需重启；Turnip 默认 0，其他 1）几何着色器阶段的子组策略：`0` 按单通道子组运行（Turnip 在几何阶段子组计算有缺陷）、`1` 按设备上报能力运行
+DM_VK_SUBGROUP_PIN	switch	`=<stage mask>`（Android 端，需重启，默认 1 = 全部支持阶段）向 `VkShaderStageFlags` 对应阶段固定绑定着色器库所预设的子组大小；`0` 不固定
+DM_VK_SWAP_RB	diagnostic	`=<n>` 呈现场合红蓝通道交换模式（`vka_present.c vka_swap_rb`；默认取档案 `DM_GAME_SWAP_RB`，否则 0）
+DM_VK_SYNCLOG	diagnostic	`=<n>`（Android 端，实时生效，0 = 关闭）记录接下来的 n 次游戏等待事件及提交录制、入队和时间戳回报耗时（`sync …` 行）
+DM_VK_TABLE_POOL	switch	[PEANUTS] `0`（Android 端，需重启，默认 1）保持 Uniform 缓冲句柄表纹理数组被截断为着色器库默认的 32 项（不扩展读取完整纹理池表；`vka_shader.c` `tabpool`，`shaders.md`）
+DM_VK_TABLE_PREMAKE	switch	[PEANUTS] `0`（Android 端，实时生效，默认 1）使句柄表纹理完全依赖 GPU 纹理池回读触发创建（首帧会漏绘黑一帧）；默认 1 预先把表头 32 项直接创建就绪（`vka_bind.c` `vka_tabpool_ids`）
+DM_VK_TBUF	switch	`0` / `2` / `1`（Android 端；绑定实时生效，创建放置仅启动时读取）控制缓冲纹理与纹素缓冲处理：`0` 全部绑定空、不放池、`2` 仅只读绑定有效、`1`（默认）完整支持并按本分支实现拷贝及 GPU 写入同步（`vka_tbuf.c`）[PEANUTS]
+DM_VK_TBUF_COPY	switch	[PEANUTS] `0` / `1`（Android 端，实时生效；默认按档案 `tbuf_copy off` 取 0，其余 1）`0` 若驱动对齐允许直接在客体内存建立只读缓冲纹理视图；`1` 对于不超过 1 MiB 的只读缓冲纹理在录制时拷一份快照防下帧改写；显式设定优先于档案
+DM_VK_TBUF_GW	switch	[PEANUTS] `0`（Android 端，实时生效，默认 1）对范围正被未完成存储纹素缓冲写入的只读缓冲纹理退回全走 CPU 拷贝；默认 1 就地直读或先用 GPU 拷贝并在首次命中记下 `tbuf gw`（避免《最终幻想 水晶编年史/共鸣》首帧颗粒读到废内存超时）
+DM_VK_TBUF_LOG	diagnostic	[PEANUTS] `=<lines>`（Android 端，实时生效）记录最多这么多次纹素缓冲解析详情（着色器、纹理 ID、地址、大小、格式、对齐偏移与前 8 字）
+DM_VK_TEST_HANG	diagnostic	`=<mode>[,<ticket>]`（Android 端，需重启；默认第 600 次呈现）人为让呈现拷贝等待永不抵达的时间线值以自测 GPU 挂起恢复流程（mode 1 等下个围栏，mode 2 必死等）
+DM_VK_TEXU_ELEM	diagnostic	`0`（Android 端，实时生效，默认 1）Uniform 缓冲句柄数组退回始终从基址读入（A/B 对比，正常为 `base + 8k`）
+DM_VK_TEX_LINGER	switch	`0`（Android 端，需重启，默认 1）纹理销毁立刻释放背后 Vulkan 图像（旧行为）；默认 1 对 GPU 绘制过的图像保留滞留 2 帧（上限 32 张），供同存储同构重建纹理直接继承（修复《马力欧卡丁车8》演示画面黑屏与闪烁 #6）
+DM_VK_TEX_MEMO	switch	`0`（Android 端，实时生效，默认 1）每次都重新按纹理和采样器 ID 查表，而不复用录制线程的上次视图缓存
+DM_VK_TEX_PEEK	diagnostic	`=<hex key>[,…]` 或 `=all`（Android 端，需重启）记录指定着色器每一次纹理与图像绑定及每次通道目标（`tex peek`/`rt peek`），用于追查纹理复用共享情况
+DM_VK_TEX_PEEK_FROM	diagnostic	`=<frame>`（Android 端，实时生效）`DM_VK_TEX_PEEK` 从指定帧才开始记录
+DM_VK_TEX_PEEK_LINES	diagnostic	`=<n>`（Android 端，实时生效）`DM_VK_TEX_PEEK` 最多打印行数（默认 400）
+DM_VK_TEX_RETYPE	switch	`0`（Android 端，实时生效：下次绘制，默认 1）图形阶段绑定到整型纹理视图的浮点纹理采样器退回使用浮点别名视图强转而非动态重定型管线模块（`vka_draw.c`、`shaders.md`）
+DM_VK_TEX_SOFT	switch	`0` / `1`（Android 端，实时生效：此后新建图像）覆盖档案 `tex_soft`：载入来自游戏文件的大型块压缩纹理时省略最高精细 mip 层节省显存（`vka_tex.c`“Soft textures”；统计 `soft textures:` 计数）
+DM_VK_TEX_SOFT_LEVELS	switch	`=<n>`（Android 端，实时生效：此后新建图像，默认 1）`DM_VK_TEX_SOFT` 省略最高几层 mip（1–3，至少保留 2 层；1 仅保留 1/4 内存，2 仅 1/16），适合大贴图吃紧设备
+DM_VK_TEX_SPV	test	`=<file>:<binding>[,…]`：`t_android_spvpatch` 对各 SPIR-V 指定 set 0 浮点纹理绑定执行 uint/int 重定型并校验
+DM_VK_TEX_STATS	diagnostic	`=<fragment shader key>[,…]`（Android 端，实时生效）每帧首个使用这些片段着色器的绘制前扫描各采样纹理 0 级数据，统计通道非零率与最大值，定位全零材质贴图来源（仅供诊断）
+DM_VK_TEX_STATS_DRAWS	diagnostic	`=<n>`（Android 端，实时生效）配合 `DM_VK_TEX_STATS`，每帧扫描前 n 次对应绘制（默认 1）
+DM_VK_TEX_STATS_LINES	diagnostic	`=<n>`（Android 端，实时生效）`DM_VK_TEX_STATS` 最多记录统计行数（默认 200）
+DM_VK_TEX_STATS_TABLE	diagnostic	`=<sb>,<base ub>:<word>,…`（Android 端，实时生效）配合 `DM_VK_TEX_STATS` 一并扫描通过存储缓冲记录表引用的无绑定材质贴图（`dm/gfx/vk_android/vka_nanscan.c`）
+DM_VK_TEX_TRACK	diagnostic	`0`（Android 端，实时生效：此后新建纹理，默认 1）CPU 可写纹理仅首次填充，不再追踪脏页变动并重新上传
+DM_VK_TILED_WB	diagnostic	[PEANUTS] `0`（Android 端，实时生效，默认 1）禁用将渲染出的 mip 层回写到符合条件的块线性客体纹理池中，供从启动起对比纹理搬运问题
+DM_VK_TL_HOST	switch	`1` / `0`（Android 端，需重启；未设由启动探针决定）改用宿主通过围栏发信号更新 Vulkan 时间线而非 GPU 信号量（部分旧 Turnip/KGSL 在零超时查询会拖死提交时默认启用）
+DM_VK_TL_POLL	diagnostic	`1`（Android 端，实时生效，默认关闭）完成与呈现线程等待时间线时改为每 0.25 ms 轮询计数器而非阻塞 `vkWaitSemaphores`，对比驱动等待堵塞用
+DM_VK_TS_LOG	diagnostic	`=<n>`（Android 端，启动时读取）记录前 n 次含 GPU 时间戳回报的提交详情，核对游戏中两个时间戳相减的读取结果
+DM_VK_TU_FLUSHALL	switch	`1`（Android 端，需重启；供游戏选项使用）在游戏环境中追加 `TU_DEBUG=flushall`（若 `env.txt` 或游戏设置另有 `TU_DEBUG` 则以之为准），令 Turnip 每次绘制后刷洗缓存并打印确认日志 [PEANUTS]
+DM_VK_TU_UBWC_HINT	switch	`0`（Android 端，需重启，默认 1）不再根据系统驱动版本向 Adreno 740 上的 Turnip 注入匹配的 `FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=<1|0>`（该寄存值与系统驱动不一致会导致合成闪烁；用户显式设置的环境变量始终优先）
+DM_VK_UBWC	switch	`0`（Android 端，实时生效：此后新建图像，默认 1）所有颜色图像一律以无格式列表 `MUTABLE_FORMAT` 创建（在 Adreno 上相当于完全禁用 UBWC 压缩）
+DM_VK_UBWC_RAWVIEW	switch	[PEANUTS] `=1`（Android 端，需重启；默认 0，档案 `option` 如《异度神剑 终极版》开启）开启 `VK_EXT_image_compression_control` 后对有异构视图列表的纹理禁用压缩（保底可读原始 32 位比特，修复 9 号殖民地路面在 a7xx UBWC 读花问题）
+DM_VK_UB_DEFER	switch	`0`（Android 端，实时生效，默认 1）内联 Uniform 更新（`OP_UPDATE_UB`）立刻结束当前渲染通道（旧行为）；默认 1 推迟到通道结束并以临时影子缓冲响应本通道读取
+DM_VK_UB_DEFER_OUTSIDE	switch	`0`（Android 端，实时生效，默认 1）[PEANUTS] 渲染通道之外的内联 Uniform 更新（`OP_UPDATE_UB`）立刻刷写，不再延后至下个使用方、分段边界或提交完成
+DM_VK_UB_PEEK	diagnostic	`=<hex key>[,…]`（Android 端，需重启）记录指定着色器绑定自客体内存的 Uniform 缓冲前 16 个字，核对通道参数（遵循 `DM_VK_SB_PEEK_FROM` 与 `_LINES`）
+DM_VK_UB_PEEK_AT	diagnostic	`=<word>[,<word>…]`（Android 端，实时生效）配合 `DM_VK_UB_PEEK` 指定起跳字偏移（最多 8 个）
+DM_VK_UB_PEEK_DONE	diagnostic	[PEANUTS] `0`（Android 端，实时生效，默认 1）仅在录制时刻记录 `DM_VK_UB_PEEK`；默认 1 在提交完成后再次复读对照
+DM_VK_UNPLACE_REMAP	diagnostic	`1`（Android 端，实验性，默认关闭）退还内存池时先在驱动另行重映射再迁回匿名页最后释放，排查 Adreno 释放内存时是否留下空洞（若丢失字节打印 `[RED]`）
+DM_VK_UPGRADE_INPUTS	path	打包器为原地着色器升级（`vk_android_upgrade.py`）传入的档案着色器输入清单路径；输入不匹配的旧库不予升级 [PEANUTS]
+DM_VK_UPGRADE_VALIDATE	switch	`=1` 对原地着色器升级重写出的 SPIR-V 运行 `spirv-val` 校验，不通过则拒收旧库并重编（手机端升级默认开启）[PEANUTS]
+DM_VK_UPLOAD_BATCH	switch	`=0`（Android 端，实时生效，默认 1）将新建图像的首次填充直接录制到当前主提交中，而非走独立提前回收暂存的上传批处理（`memory.md`）
+DM_VK_UPLOAD_BATCH_MB	switch	`=<MiB>`（Android 端，实时生效，默认 64）单支上传批处理累积满多少 MiB 暂存后送往队列
+DM_VK_UPLOAD_INFLIGHT_MB	switch	`=<MiB>`（Android 端，实时生效，默认 256）在途上传批处理暂存总占用达到上限时重放线程等待最老批处理完成
+DM_VK_UPLOAD_MT	switch	`=<n>`（Android 端，实时生效，默认 3）协助重放线程按块行并发解交错大型块线性纹理上传的辅助线程数（`vk-upload`）；`0` 仅用重放线程
+DM_VK_UPLOAD_MT_MIN	switch	`=<bytes>`（Android 端，实时生效，默认 262144）启用多线程（`DM_VK_UPLOAD_MT`）协同解交错的最小纹理上传字节数
+DM_VK_VALIDATE	diagnostic	`1`（Android 端，需重启）若已安装 Khronos Vulkan 验证层则开启
+DM_VK_VATTR_CLEAR	switch	`0`（Android 端，实时生效：下次提交，默认 1）保留顶点属性计数之外来自先前提绑的残留属性（旧叠加行为），而非像 Metal 一样清空置零
+DM_VK_VB_FILTER	switch	`0` / `1`（Android 端，实时生效，默认 1）仅当连续顶点缓冲槽、顶点输入状态或索引缓冲变化时重新绑定；`0` 每次绘制全绑
+DM_VK_VEGETATION	player	完整植被（默认 1）。设为 0 时按游戏配置档案省略经审核的植被网格绘制（以性能降载，对应游戏设置 › 完整植被）
+DM_VK_VIEW_LEARN	switch	`0` / `1`（Android 端，默认 1）自动学习同一内存异构纹理视图关系并记入 `$DM_TEMP/vk_view_formats.txt`，后续新建时一并声明格式列表以供共享（关则各自建独立图像，无 UBWC 仅在学习匹配上关闭）
+DM_VK_VIN_DYN	switch	`0` / `1`（Android 端，需重启）开关 `VK_EXT_vertex_input_dynamic_state` 逐绘动态顶点输入；未设置时除 512.800 前高通驱动（512.676 Adreno 740 会将蒙皮角色画成尖刺）外默认开启（`vka_dev.c`）
+DM_VK_VIN_SKIP	switch	`0`（Android 端，实时生效：下次提交，默认 1）每次绘制重建顶点输入描述并重绑缓冲，而非在着色器/属性/放置段不变时复用
+DM_VK_WB_FOLLOW	switch	`0`（默认 1）不再在 CPU 写回后向 GPU 渲染过的线性纹理存储重传修改（如《马力欧网球 狂热》字形缓存回拷追踪 `vka_wbfollow.h`）
+DM_VK_WORKER	switch	`0`（Android 端，需重启，默认 1）关闭独立重放工作线程，提交与呈现在游戏线程同步执行
+DM_VK_WORKER_FRAMES	switch	`=<n>`（Android 端，需重启，默认 1）重放工作线程最多允许落后游戏多少次呈现
+DM_VK_XFB	switch	`0`（Android 端，需重启；支持时默认开启）关闭 `VK_EXT_transform_feedback`，不再捕获 NVN 变换反馈（跳过或无捕获绘制，`vka_tf.c`）[PEANUTS]
+DM_VK_XP_SCISSOR	diagnostic	`=<px>`（Android 端，实时生效，0 = 关闭）实验开关（画面会缺角）：将所有绘制裁剪框限制为 px×px 像素，分离通道内的像素填充耗时与提交开销
+DM_VK_XP_TS	diagnostic	`=<mask>`（Android 端，实时生效，0 = 关闭）实验开关：按位掩码在通道尾屏障、上传批尾、深度通道前或其他全屏障后插入底端时间戳/Turnip 等待空闲（`rendering.md`）
+DM_VK_XP_TS_SEL	diagnostic	`=<mask>`（Android 端，实时生效，0）细化 `DM_VK_XP_TS` 第 4 位触发条件（仅深度切换/清深/尺寸 >= 8192）
+DM_VK_ZEROLOG	diagnostic	`=<n>`（Android 端）记录前 n 张建为零图像但首次使用时内存已有非零数据的纹理描述、池标志及是否用于采样（`vka_tex.c`）
+DM_VK_ZLOG	diagnostic	`1`（Android 端，启动时读取，默认关闭）配合 `DM_VK_PARTLOG`，详细记录边长不低于 `DM_VK_ZLOG_MIN` 的深度通道中每次绘制的深度/模板状态与清除详情（`rendering.md`）
+DM_VK_ZLOG_LINES	diagnostic	`=<n>`（Android 端，启动时读取，默认 30000）`DM_VK_ZLOG` 单次运行最大记录行数
+DM_VK_ZLOG_MIN	diagnostic	`=<px>`（Android 端，启动时读取，默认 4096）`DM_VK_ZLOG` 记录深度通道的最小边长像素数
+DM_VK_ZSHARE	switch	`0`（Android 端，实时生效：此后新建图像，默认 1）取消零共享优化，为每张大图像单独分配内存；默认 1 时尚未被写入的致密大图按同构共享一份清零分配直至首次写入前才独占（`vka_tex.c`“Zero-shared images”）
+DM_VK_ZSHARE_MAX_MB	switch	`=<MiB>`（Android 端，实时生效：此后新建图像）允许零共享（`DM_VK_ZSHARE`）的最大单张颜色图像体积（`0` 不限；Turnip 默认不限，其余驱动默认 32 防高通大图像共享卡死，深模图固定上限 32）
+DM_VK_ZSHARE_MB	switch	`=<MiB>`（Android 端，实时生效，默认 4）启用零共享（`DM_VK_ZSHARE`）的最小图像存储体积；`0` 关闭
+DM_VSYNC_HZ	switch	`=<Hz>` 当未由显示链路驱动时宿主线程触发 vi 垂直同步事件的频率（默认 60）
+DM_WATCH	diagnostic	`=<s>` 经过指定秒数（SIGALRM）转储全部线程并开启卡死看门狗；未设置则关闭
+DM_WATCH_SAMPLE	diagnostic	`=<path>`（Mac）卡死看门狗触发时用 `/usr/bin/sample` 对进程采样 1 秒并将线程调用栈写入该路径
+DM_WATCH_STALL	diagnostic	`=<s>` 当帧循环停滞超过此秒数（设置 `DM_WATCH` 时默认 15）打印红行、转储线程后退出
+DM_WINDOW	switch	只要设置（哪怕为 `0`）即打开带键鼠与手柄输入的 Mac 游戏窗口；未设置则在当前线程无窗口运行；Mac 启动器会自动设置
+DM_WINDOW_SIZE	player	`<宽>x<高>`（如 `1920x1080`）针对带 `window_fn` 行的主版本设置游戏窗口及缩放后渲染目标尺寸（Mac 与 Android“游戏分辨率”）；对带 `res_levels` 行的游戏则作为动态分辨率上限；对带 `render_cfg` 行的游戏表示输出尺寸（`hle_render.c`）；未设置/空/`original` 为游戏原生尺寸
+DM_WINDOW_TOP	diagnostic	`1`（Mac，配合 `DM_WINDOW`）将游戏窗口置顶而不抢占输入焦点，防止被遮挡降频（`regress.py` 会设置）
+DM_XBOX_LABELS	switch	`1`（Android 端，需重启，默认关闭）将界面按键提示改为 Xbox 布局：读取游戏字体归档（`<mount>:/Font/*.bfarc.zs`）时在内存中对调 NinDev-HardKey 字体的 A/B 与 X/Y 图标（配合 `DM_PAD_LABELLED=2` 仅换 X/Y，配合 `1` 不换），按键实际功能不变；对应“游戏设置 › Xbox 按键图标对调”
+DM_XCODE_DERIVED_DATA	path	`build_ipa.sh` 使用的 Xcode DerivedData 路径（默认 `$W/build/ios/xcode-dd`）；NSP 脚本会将其指向游戏构建目录
+DM_XCODE_PROJECT_DIR	path	`build_ipa.sh --prepare-xcode` 生成的逐游戏 Xcode 工程目录（默认 `$W/xcode`）；NSP 脚本会自动设置
+DM_XV_FILE	path	附件有效性账本在触发违例后持久化禁用的键名文件，供下次启动读取
+DM_YIELD_BACKOFF	switch	`0` 关闭让出退让（yield back-off）；`=<上限 µs>[:<起始次数>]` 设置休眠上限与连续让出多少次后开始退让（默认 250:2000）
+DM_ZBIC_LIB	path	`=<library>` `dm/tools/nso.py` 通过 ctypes 加载用于解压系统 22.0.0+ 模块段的 ZBIC 解码库 `libzbicdec`（替代 Android 上的 `libzbicdec.so` 或其余平台的 `zbic` 包）；若指定路径无法加载将直接报错（测试用）
+NXIMPORT_THREADS	switch	`=<n>` 导入器流水线的工作线程数（`dm/peanuts/import/nximport.c` `thread_count`；`nximport_set_threads` 优先）；未设置时取在线核心数（最少 2、最多 6）[PEANUTS]
+NX_DEBUG	diagnostic	`=1`（导入器，`dm/peanuts/import/nx_nca.c` `nx_err`）设置错误时即使调用方可继续运行也一并向标准错误打印 `nximport: <message>`；未设置时仅通过 `nximport_last_error()` 获取 [PEANUTS]
+PN_GPU_FLOOR_BEAT	switch	`0`（Android 端，实时生效，默认 1）停止 KGSL GPU 频率下限节拍：在仅对带标记提交生效的内核（Adreno 740/750）上每次重放提交附带一次带标记 CP_NOP 以确保频率下限真正传到时钟（`frame-rate.md`）[PEANUTS]
+PN_GPU_FLOOR_BEAT_MS	switch	`=<ms>`（Android 端，实时生效，默认 8）`PN_GPU_FLOOR_BEAT` 两次节拍之间的最小毫秒间隔 [PEANUTS]
+PN_BUILD_ID	path	`=<64 位十六进制>` 向配套运行时提供的当前完整 NSO Build ID（`GameEnv.ensureBuildId`），供读取完整 ID 的原生模块（如《智慧的再现》）使用 [PEANUTS]
+PN_SHADERWATCH	switch	`1`（Android 端，启动时读取，默认关闭；对应“下次启动更流畅”，可在 Extra environment / 额外环境变量中设置）按 GPU 驱动分别记录每次游玩实际使用的管线与变换反馈管线至 `<list>.<驱动标签>.hot`/`.tf`，并在下次启动进入游戏前优先预编译（按 `DM_VK_PREWARM_MEM_MB` 内存预算，`vka_pso.c` `sw_*`，`rendering.md`）[PEANUTS]
