@@ -16,3 +16,7 @@ HANDOFF*.md
 ONDEVICE*.md
 STUTTER-TEST*.md
 *.internal.md
+
+# Runtime service configuration and credentials are never committed.
+peanuts/server/notice.json
+peanuts/server/config.php

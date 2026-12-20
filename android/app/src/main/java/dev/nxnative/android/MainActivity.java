@@ -87,6 +87,8 @@ public final class MainActivity extends Activity {
         if (saved == null) { setIntent(gated(getIntent())); fromIntent(getIntent()); if (!dev.peanuts.GameReturn.back(this, getIntent())) dev.peanuts.users.WhoPlaysActivity.appOpened(this, getIntent()); /* PEANUTS: Home made anew by the app's icon while a game runs (GameReturn); else, opened by the icon, "Who's playing?" first with two users or more (dev.peanuts.users) */ }   // start() reads no_pause from getIntent() too
         GpuGl.probe(this, () -> { if (!isFinishing() && settingsGame != null) gameSettingsAgain(); });   // the GPU's name and, before any readiness check, the system driver's facts for the recommendations
         Updater.onStart(this);   // the release app: a newer release on GitHub opens the update popup (once per process start: not on a resume or a rotation)
+        Notice.start(this);   // F02: fetch the signed-in account's background notice off the UI thread
+        if (saved == null) Notice.opened(this);
         dev.peanuts.ctl.Ctl.attach(this);   // PEANUTS: control commands that waited for this screen run now (they come from dev.peanuts.ctl's own queue, never from this intent)
     }
 
@@ -521,6 +523,8 @@ public final class MainActivity extends Activity {
         super.onNewIntent(i);
         if (Auth.requireGate(this, i)) { finish(); return; }
         if (dev.peanuts.GameReturn.back(this, i)) return;   // PEANUTS: the app's icon while a game runs: back to the game, not Home (the launcher's start closed the game's screen above this singleTask root)
+        Notice.opened(this);
+        Notice.start(this);
         fromIntent(i);
         dev.peanuts.ctl.Ctl.attach(this);   // PEANUTS: as in onCreate
     }
@@ -581,6 +585,8 @@ public final class MainActivity extends Activity {
         super.onResume();
         if (Auth.requireGate(this, null)) { finish(); return; }
         resumed = true;
+        Notice.start(this);   // F02: a re-login in the same process gets a fresh notice fetch
+        Notice.deliver(this); // F02: display the response when Home is foregrounded
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();   // a card FrontendLaunch added while Home was in the background
         onResumeViews();
         Ondevice.resume(this);
@@ -590,6 +596,8 @@ public final class MainActivity extends Activity {
         dev.peanuts.play.PlayMode.renew(this);   // the Nextendo game token renewed in the background, so the next Play reads a fresh one
         updateTick();   // a game that ended unexpectedly: "The game stopped unexpectedly", once (and every 2 s while a game runs and Home shows)
     }
+
+    boolean noticeForeground() { return resumed && !isFinishing() && !isDestroyed(); }
 
     private void onResumeViews() {
         if (gameBox != null) dev.peanuts.ui.Library.accessNeeded(this, !Environment.isExternalStorageManager() && listNeedsAccess());   // Home: "Allow file access" over its tabs (Library.accessRow)

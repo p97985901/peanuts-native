@@ -34,6 +34,15 @@ jobs:
         with:
           python-version: '3.14'
 
+      - name: Run F02 and localization regressions
+        run: |
+          set -euo pipefail
+          python dm/tools/tests/test_android_noticeflow.py
+          python peanuts/tests/test_settings_sections.py
+          python peanuts/tests/test_ingame_menus.py
+          python peanuts/tests/test_ingame_localization.py
+          python peanuts/tests/test_users_page.py
+
       - name: Load signing configuration securely
         shell: bash
         run: |
@@ -168,7 +177,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Peanuts-Native-zh-CN-signed-APK
+          name: Peanuts-Native-F01-F02-zh-CN-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
