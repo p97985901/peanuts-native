@@ -21,6 +21,7 @@ class F04Wiring(unittest.TestCase):
         self.assertIn('TouchControlsF04.globalDialog(this', (UP / 'MainActivity.java').read_text(encoding='utf-8'))
         self.assertIn('TouchControlsF04.gameDialog(a, g, again)', (UP / 'GameSettings.java').read_text(encoding='utf-8'))
         self.assertIn('new TouchControlsF04(this, Native.hasInput())', (UP / 'GameActivity.java').read_text(encoding='utf-8'))
+        self.assertIn('android.graphics.Rect pictureRect()', tc)
         native = (UP / 'Native.java').read_text(encoding='utf-8')
         for token in ('touch(int action, int pointer, float x, float y, long time)',
                       'touchControlsFloating(boolean on)', 'touchControlsLookSens(float sensitivity)',

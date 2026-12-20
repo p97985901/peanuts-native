@@ -629,7 +629,10 @@ final class TouchControlsF04 extends View {
     boolean available() { return available; }
     void setTouchPlays(boolean on) { /* touch events are always routed by the host's current layout mode */ }
     void refreshPrefs() { loadAppearance(); loadLayout(); relayout(); apply(); }
-    android.graphics.RectF pictureRect() { return new android.graphics.RectF(picX * getWidth(), picY * getHeight(), (picX + picW) * getWidth(), (picY + picH) * getHeight()); }
+    android.graphics.Rect pictureRect() {
+        int w = getWidth(), h = getHeight();
+        return new android.graphics.Rect(Math.round(picX * w), Math.round(picY * h), Math.round((picX + picW) * w), Math.round((picY + picH) * h));
+    }
     private void tell() { boolean v = mode == MODE_ON || mode == MODE_AUTO && !gamepad; if (v != told) { told = v; if (onSwitch != null) onSwitch.accept(v); } }
 
     void setMode(int m) {
