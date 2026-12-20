@@ -33,7 +33,7 @@ public final class GamePagePort {
         }
         dev.peanuts.ui.GamePage.Facts f = new dev.peanuts.ui.GamePage.Facts();
         f.titleId = g.titleId;
-        f.name = g.name;
+        f.name = dev.peanuts.GameNames.display(g.titleId, g.name);
         f.gameDir = g.gameDir;
         f.packDir = g.packDir;
         f.missing = Profile.missing(g.titleId, g.name);
@@ -70,7 +70,7 @@ public final class GamePagePort {
     private static void scanned(MainActivity a, LinearLayout content, Game g, Runnable again, Runnable close) {
         dev.peanuts.ui.GamePage.Facts f = new dev.peanuts.ui.GamePage.Facts();
         f.titleId = g.titleId;
-        f.name = g.name;
+        f.name = dev.peanuts.GameNames.display(g.titleId, g.name);
         f.gameDir = g.gameDir;
         f.packDir = g.packDir;
         f.missing = Profile.missing(g.titleId, g.name);

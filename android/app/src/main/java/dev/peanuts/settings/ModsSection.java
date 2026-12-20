@@ -496,11 +496,30 @@ public final class ModsSection {
                 View optimizer = ui.button("TotK 优化器", SectionUi.QUIET, v -> dev.peanuts.settings.TotkOptimizerUi.open(a, home, titleId));
                 optimizer.setEnabled(!locked);
                 body.addView(optimizer, SectionUi.lp(0, 0));
+                View troubleshoot = ui.button("TOTK 启动崩溃排查", SectionUi.QUIET, v -> totkTroubleshoot());
+                troubleshoot.setEnabled(!locked);
+                body.addView(troubleshoot, SectionUi.lp(0, 0));
             }
 
         } catch (IOException e) {
             body.addView(ui.setting("📑", "模组方案不可用", e.getMessage(), null), SectionUi.lp(0, 0));
         }
+    }
+
+    private void totkTroubleshoot() {
+        String message = "这次崩溃发生在游戏启动阶段的模组代码路径；现有日志不足以证明是构建套件、翻译着色器还是 UltraCam 配置导致。\n\n"
+                + "1. 先在本页关闭所有代码模组，再启动游戏。关闭代码模组会回到普通资源包，不会删除存档；不要在不同模组方案之间共用正在写入的存档。\n"
+                + "2. 若仍崩溃，点下方打开存储清理，勾选“游戏临时文件”中的《王国之泪》项目并确认删除。它包含该游戏的临时数据/管线缓存，不会删除存档或资源包；首次重启可能重新编译着色器。\n"
+                + "3. 之后在游戏页“构建”中重新构建普通资源包。若之前手动应用过 UltraCam 优化器，请打开优化器并使用“回退上次修改”；优化器不会在未点击“应用并保存”时自动改写 Main.ini。\n\n"
+                + "如果关闭代码模组后普通资源包能启动，而模组包不能，请暂时停用导致问题的代码模组并重建模组包。清除缓存不能修复模组本身的代码缺陷。";
+        new AlertDialog.Builder(a).setTitle("《塞尔达传说 王国之泪》启动排查")
+                .setMessage(UiZh.text(message))
+                .setPositiveButton("打开存储清理…", (d, w) -> {
+                    if (a instanceof dev.nxnative.android.MainActivity)
+                        dev.nxnative.android.StorageUi.dialog((dev.nxnative.android.MainActivity) a);
+                    else Toast.makeText(a, "请从设置 › 存储中打开清理页面。", Toast.LENGTH_LONG).show();
+                })
+                .setNegativeButton("关闭", null).show();
     }
 
     private void profileSheet() {

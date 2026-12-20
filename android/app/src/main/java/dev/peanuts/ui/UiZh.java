@@ -674,6 +674,29 @@ public final class UiZh {
         add("Slower", "较慢"); add("Faster", "较快"); add("Text size", "文字大小"); add("Panel", "面板"); add("Next start", "下次启动"); add("Rumble (the game's vibration)", "震动（游戏的振动反馈）");
         add("Auto", "自动"); add("Size", "大小"); add("On", "开启"); add("Off", "关闭"); add("Pause when the game comes back from the background", "游戏从后台返回时暂停");
 
+        // Share-log picker, controller labels, amiibo controls and shader-build prompts that are composed at runtime.
+        add("Share a log of ", "分享日志："); add("Share log", "分享日志");
+        add("Newest game run", "最近一次游戏运行"); add("Newest build", "最近一次构建");
+        add("Crashed ", "崩溃于"); add("Finished ", "已完成于"); add("Stopped ", "已停止于");
+        add("Ended with an error ", "异常结束于"); add("Ended ", "已结束于");
+        add("Failed while ", "失败，阶段："); add("Failed because ", "失败，原因："); add("Stopped because ", "已停止，原因：");
+        add("Stopped responding while ", "无响应，阶段："); add("Ran out of space while ", "空间不足，阶段：");
+        add("Building now, started ", "正在构建，开始于"); add("Running now, started ", "正在运行，开始于");
+        add("Stopped when the app closed ", "应用关闭时停止于"); add("after ", "，耗时 ");
+        add("today at ", "今天 "); add("yesterday at ", "昨天 ");
+        add("Off for this game", "此游戏已关闭 amiibo"); add("Files", "文件");
+        add("Play without them", "不使用这些着色器继续启动");
+        add("Translating mod shaders", "正在转换模组着色器"); add("Not now", "暂不");
+        add("Button mapping for every game", "所有游戏的按键映射");
+        add("Custom. Each controller's own buttons go over it", "自定义；每个控制器的按键映射优先");
+        add("Default. Each controller's own buttons go over it", "默认；每个控制器的按键映射优先");
+        add("own buttons", "控制器自定义按键");
+        add("Game temporary files", "游戏临时文件");
+        add("Each game's temporary folder and pipeline cache. They come back as you play; the first minutes may stutter again.", "每个游戏的临时目录和管线缓存。游玩时会重新生成；首次启动的几分钟可能再次出现卡顿。");
+        add("A game's data", "游戏数据"); add("Remove ticked", "删除已勾选项");
+        add("Nothing to clean up.", "没有可清理的内容。");
+        add("Saves are never listed or removed.", "存档不会显示或删除。");
+
         KEYS = new ArrayList<>(COPY.keySet());
         KEYS.sort(Comparator.comparingInt(String::length).reversed());
     }

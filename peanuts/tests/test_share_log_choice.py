@@ -55,7 +55,7 @@ class Wiring(unittest.TestCase):
         # Settings › Help: the same hook as before, its choice inside BuildLogUi
         self.assertIn('v -> dev.peanuts.ui.BuildLogUi.shareLog(this, this::shareLog)', self.main)
         # the game's Storage tab: one row, upstream's own Share log of the game when the run is picked or there is no log
-        self.assertIn('"Share log…", v -> dev.peanuts.ui.BuildLogUi.shareLog(this, g.titleId, g.name, null, () -> shareLog(g.titleId))', self.main)
+        self.assertIn('"Share log…", v -> dev.peanuts.ui.BuildLogUi.shareLog(this, g.titleId, g.displayName(), null, () -> shareLog(g.titleId))', self.main)
         self.assertNotIn('"Share build log"', self.main, 'the second Storage row is gone')
         # the "Game stopped" notice: that run, with its digest, through upstream's own shareLog(log, digest)
         self.assertIn('dev.peanuts.ui.BuildLogUi.shareLog(a, rec.get("title"), rec.get("name"), log, () -> a.shareLog(log, dg != null && dg.isFile() ? dg : null))', self.exit)

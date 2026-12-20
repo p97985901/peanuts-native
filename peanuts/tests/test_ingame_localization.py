@@ -32,6 +32,24 @@ class InGameLocalization(unittest.TestCase):
             'fps', 'throttle', 'gpu', 'cpu', 'battery', 'soc', 'graph', 'driver', 'tag', 'memory', 'power'
         ])
 
+    def test_requested_launcher_copy_and_game_display_names(self):
+        words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
+        for source in ('Share a log of ', 'Newest game run', 'Newest build', 'Crashed ', 'Finished ',
+                       'Off for this game', 'Play without them', 'Translating mod shaders', 'own buttons'):
+            self.assertIn(f'add("{source}"', words, source)
+        page_port = (JAVA / 'dev/nxnative/android/GamePagePort.java').read_text(encoding='utf-8')
+        self.assertIn('f.name = dev.peanuts.GameNames.display(g.titleId, g.name);', page_port)
+        names = (JAVA / 'dev/peanuts/GameNames.java').read_text(encoding='utf-8')
+        self.assertIn('{"0100F2C0115B6000", "塞尔达传说 王国之泪", "The Legend of Zelda: Tears of the Kingdom"}', names)
+        self.assertIn('GameNames.matches', (JAVA / 'dev/peanuts/ui/Library.java').read_text(encoding='utf-8'))
+        mods = (JAVA / 'dev/peanuts/mods/ModShaders.java').read_text(encoding='utf-8')
+        self.assertIn('大型模组可能需要等待一两分钟。', mods)
+        self.assertNotIn('This takes a minute or two', mods)
+        diagnose = (JAVA / 'dev/peanuts/settings/ModsSection.java').read_text(encoding='utf-8')
+        self.assertIn('管线缓存', diagnose)
+        self.assertIn('打开存储清理', diagnose)
+        self.assertIn('StorageUi.dialog', diagnose)
+
     def test_player_copy_has_translations_and_dynamic_entry_points(self):
         words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
         for source, translated in (

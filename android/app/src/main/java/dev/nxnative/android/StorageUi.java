@@ -20,7 +20,7 @@ import java.util.Set;
  * and confirms. A game's pack and shaders go only through its "Remove game data…", which names every folder first. Saves are never listed or removed (StorageScan's
  * guard; the save folders of every game, picked or default, are added to it here). Refused while a game, Prepare, a copy, a save backup or a pack export runs.
  */
-final class StorageUi {
+public final class StorageUi {
     private StorageUi() {}
 
     /** Why nothing may be scanned now, or null */
@@ -64,7 +64,7 @@ final class StorageUi {
         return l;
     }
 
-    static void dialog(MainActivity a) {
+    public static void dialog(MainActivity a) {
         List<Game> games = Game.load(a);
         String why = busy(a, games);
         if (why != null) { a.error(why); return; }
@@ -99,7 +99,12 @@ final class StorageUi {
             box.note(k.about);
             for (StorageScan.Item it : e.getValue()) {
                 CheckBox cb = new CheckBox(a);
-                cb.setText(it.label + " · " + StorageScan.bytes(it.bytes));
+                String itemLabel = it.label;
+                if (it.kind == StorageScan.Kind.GAME_TEMP && itemLabel.startsWith("temp/")) {
+                    String id = itemLabel.substring("temp/".length());
+                    for (Game g : games) if (g.titleId.equalsIgnoreCase(id)) { itemLabel = "temp/" + dev.peanuts.GameNames.display(g.titleId, g.name); break; }
+                }
+                cb.setText(UiZh.text(itemLabel + " · " + StorageScan.bytes(it.bytes)));
                 cb.setChecked(k.preselected);
                 cb.setOnCheckedChangeListener((b, on) -> sum.run());
                 box.add(cb, it == e.getValue().get(0) ? dev.peanuts.ui.Sheet.LABEL : 0);   // the kind's check boxes: one block under its heading
