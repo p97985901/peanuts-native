@@ -290,7 +290,9 @@ class Wiring(unittest.TestCase):
         self.assertIn('confirm((x, w) -> convert(m, of))', s, 'a conversion only after its question')
         self.assertIn('ModsSection.convertAsk(', read(APP / 'src/main/java/dev/nxnative/android/MainActivity.java'), 'Play asks before it starts such a mod')
         self.assertIn('else if (dev.peanuts.build.ModKits.fetches()) card.addView(KitsUi.modRow(a));', read(JAVA / 'ui/LibrarySettings.java'))
-        self.assertIn('r("模组套件", "kit")', read(JAVA / 'ui/SettingsSections.java'))
+        # Keep the English source title as the stable routing key; SettingsPage localizes the visible label.
+        self.assertIn('r("Mod kits", "kit")', read(JAVA / 'ui/SettingsSections.java'))
+        self.assertIn('add("Mod kits", "模组套件")', read(JAVA / 'ui/UiZh.java'))
 
 
 if __name__ == '__main__':
