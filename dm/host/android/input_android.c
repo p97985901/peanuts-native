@@ -305,6 +305,32 @@ void nxhost_input_touch(int action, int id, float x, float y, uint64_t now) {
     if ((r & 1) && touch_log()) log_hold();
     pthread_mutex_unlock(&g_mu);
 }
+void nxhost_touch_layout(float vw, float vh, float px, float py, float pw, float ph) {
+    pthread_mutex_lock(&g_mu); touch_once();
+    if (vw > 0 && vh > 0) { g_touch.sw = vw; g_touch.sh = vh; }
+    if (pw > 0 && ph > 0) { g_touch.gx = px; g_touch.gy = py; g_touch.gw = pw; g_touch.gh = ph; }
+    pthread_mutex_unlock(&g_mu);
+}
+static void touch_release_all(void) {   // under g_mu
+    if (!g_touch_init) return;
+    nxin_touch_event(&g_touch, AM_CANCEL, 0, 0, 0, 0);
+    publish_touch_pad(); publish_fingers();
+}
+void nxhost_touch_controls_enable(bool on) {
+    pthread_mutex_lock(&g_mu); touch_once();
+    if (g_touch.enabled != !!on) { touch_release_all(); g_touch.enabled = !!on; }
+    pthread_mutex_unlock(&g_mu);
+}
+int nxhost_touch_controls_set(const nxhost_touch_control *c, int n) {
+    pthread_mutex_lock(&g_mu); touch_once();
+    int kept = 0, changed = nxin_touch_set_layout(&g_touch, c, n, &kept);
+    if (changed & 1) publish_touch_pad();
+    if (changed & 2) publish_fingers();
+    g_layout_said = 0;
+    pthread_mutex_unlock(&g_mu);
+    LOG("input: on-screen controls: %d, %s layout", kept, c && n > 0 ? "the launcher's" : "the default");
+    return kept;
+}
 void nxhost_touch_controls_floating(bool on) {
     pthread_mutex_lock(&g_mu); touch_once();
     int was = g_touch.floating;

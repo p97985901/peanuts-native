@@ -33,6 +33,8 @@ typedef struct { uint64_t to[NXIN_SRC_N]; uint32_t set; } nxin_map;
 int nxin_src_of_key(int keycode);   // the source index of a keycode, -1 when it is none
 // Parses spec into m (cleared first); returns the number of entries taken, and writes the first entry it could not read to bad ("" when all were read)
 int nxin_map_parse(nxin_map *m, const char *spec, char *bad, size_t nbad);
+// One map over another (a controller's own over DM_PAD_MAP): own's entries win, base's stay for the rest; base NULL is the default mapping
+void nxin_map_over(nxin_map *out, const nxin_map *base, const nxin_map *own);
 typedef struct {
     const nxin_map *map;           // DM_PAD_MAP, or NULL: the default mapping
     uint64_t keys;                 // buttons held from key events
@@ -52,6 +54,11 @@ void nxin_pad_out(nxin_pad *p, float deadzone, uint64_t *buttons, int32_t *lx, i
 void nxin_pad_out_ex(nxin_pad *p, float deadzone, float anti_l, float anti_r, uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
 void nxin_stick(float x, float y, float deadzone, int32_t *ox, int32_t *oy);   // one stick, Android axes in (y down), Switch axes out (y up)
 void nxin_stick_ex(float x, float y, float deadzone, float anti_deadzone, int32_t *ox, int32_t *oy);
+// Each stick's dead zone, anti-dead zone and range (per-controller setup); range < 1 reaches full tilt early, > 1 needs more travel
+// [0] left, [1] right. The per-stick setup API used by the controller settings page.
+typedef struct { float dz[2], anti[2], range[2]; } nxin_sticks;
+void nxin_pad_out_sticks(nxin_pad *p, const nxin_sticks *k, uint64_t *buttons, int32_t *lx, int32_t *ly, int32_t *rx, int32_t *ry);
+void nxin_stick_range(float x, float y, float deadzone, float anti_deadzone, float range, int32_t *ox, int32_t *oy);
 // PEANUTS(upstream-candidate) end
 
 // ---------- On-screen controls ----------
