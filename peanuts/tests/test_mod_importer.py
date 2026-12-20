@@ -490,7 +490,7 @@ public final class ModImporterTest {
         self.write(f'atmosphere/contents/{tid}/romfs/Course/CT_00/course_model.szs')
         out = self.run_import()
         self.assertTrue(out.startswith('error: '), out)
-        self.assertIn('32-bit', out)
+        self.assertIn('32 位版本', out)
         self.assertFalse(self.mod_dir('My Mod').exists())
 
     def test_a_64bit_code_mod_still_installs(self):
@@ -645,7 +645,7 @@ move	romfs/Audio/pBGM_CT_09_N.bfstm	romfs/Audio/pBGM_SlotZ_N.bfstm
         self.write(f'atmosphere/contents/{tid}/exefs/main.npdm', self.npdm(False))
         self.write(f'atmosphere/contents/{tid}/romfs/skyline/plugins/Pack.nro')   # no Course/CT_00: not this port's mod
         out = self.run_import(recipe=self.PORT)
-        self.assertIn('32-bit', out)
+        self.assertIn('32 位版本', out)
 
     def test_the_shipped_ports_parse(self):
         recipes = sorted(str(p) for p in (REPO / 'dm/games').glob('*/mod_ports/*.tsv'))
