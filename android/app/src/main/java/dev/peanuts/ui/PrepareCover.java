@@ -112,7 +112,7 @@ public final class PrepareCover extends FrameLayout {
             if (skipped) return;
             skipped = true;
             play[0].setAlpha(0.4f);
-            count.setText("Finishing the shader in progress, then the game starts");   // (a large one can take most of a minute)
+            count.setText(dev.peanuts.ui.UiZh.text("Finishing the shader in progress, then the game starts"));   // (a large one can take most of a minute)
             playAnyway.run();
         });
         actions.addView(play[0], PUi.wrap());

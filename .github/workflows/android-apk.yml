@@ -1,0 +1,94 @@
+name: Android APK
+
+on:
+  push:
+    branches: [arena/7ec44f0f-peanuts-native]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build installable Peanuts Native APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v4.5.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Set up .NET for the Android packer
+        uses: actions/setup-dotnet@d4c94342e560b34958eacfc5d055d21461ed1c5d # v5.0.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Android SDK components and native build tools
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zsh ninja-build cmake pkg-config libssl-dev
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            'platform-tools' \
+            'platforms;android-36' \
+            'build-tools;36.0.0' \
+            'cmake;3.22.1' \
+            'ndk;28.2.13676358'
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Install Python build dependencies
+        run: python -m pip install --upgrade pip fonttools
+
+      - name: Build the full on-device packer stage
+        env:
+          MSBuildEnableWorkloadResolver: 'false'
+        run: |
+          set -euxo pipefail
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/peanuts-pack-stage"
+
+      - name: Assemble installable debug APK
+        run: |
+          set -euxo pipefail
+          cd android/app
+          ./gradlew \
+            -PnxApp=peanuts \
+            -PnxGenericHost=true \
+            -PnxVersion=0.2.2.1-zh-CN \
+            -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
+            -PnxKits=remote \
+            -PnxModKits=false \
+            assembleDebug
+
+      - name: Verify APK and report size
+        run: |
+          set -euxo pipefail
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          file "$apk"
+          sha256sum "$apk"
+          du -h "$apk"
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: Peanuts-Native-zh-CN-debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

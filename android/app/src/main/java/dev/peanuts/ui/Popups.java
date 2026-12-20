@@ -419,7 +419,7 @@ public final class Popups {
                 layer.addView(m, lp);
                 layer.bringToFront();
                 m.animate().translationY(0).setDuration(PopupQueue.MOVE_MS).setInterpolator(OUT);
-                m.post(() -> m.setContentDescription("Weak connection"));
+                m.post(() -> m.setContentDescription(dev.peanuts.ui.UiZh.text("Weak connection")));
             } else {
                 Mark m = mark;
                 mark = null;

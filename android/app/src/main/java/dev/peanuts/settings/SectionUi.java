@@ -131,7 +131,7 @@ public final class SectionUi {
             col.addView(v);
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
             if (toggle) { Switch sw = new Switch(c); sw.setChecked(on); sw.setOnCheckedChangeListener(tl); row.addView(sw); }
-            else if (l != null) { TextView ch = new TextView(c); ch.setText("›"); ch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20); row.addView(ch); }
+            else if (l != null) { TextView ch = new TextView(c); ch.setText(dev.peanuts.ui.UiZh.text("›")); ch.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20); row.addView(ch); }
             return row;
         }
     }

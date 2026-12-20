@@ -294,7 +294,7 @@ public final class TouchPage extends Activity {
                 super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(gameH * s), MeasureSpec.EXACTLY));
             }
         };
-        box.setContentDescription("Preview of the on-screen controller");
+        box.setContentDescription(dev.peanuts.ui.UiZh.text("Preview of the on-screen controller"));
         box.setBackground(PUi.round(Color.BLACK, PUi.dp(a, 12), 0, 0));
         box.setClipToOutline(true);
         box.addView(preview, new FrameLayout.LayoutParams(gameW, gameH));

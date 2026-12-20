@@ -120,7 +120,7 @@ public final class Rail {
         b.setFocusable(true);
         b.setClickable(true);
         b.setDefaultFocusHighlightEnabled(false);   // the panel's yellow frame alone shows the focus (no grey veil over the button)
-        b.setContentDescription("Back");
+        b.setContentDescription(dev.peanuts.ui.UiZh.text("Back"));
         b.setOnClickListener(v -> back.run());
         head.addView(b, new LinearLayout.LayoutParams(Look.dp(c, 36), Look.dp(c, 32)));
         title = new TextView(c);
@@ -269,7 +269,7 @@ public final class Rail {
         gameFoot.setVisibility(View.VISIBLE);
         gameRows.scrollTo(0, 0);
         head.setVisibility(View.GONE);   // Game's own header (the cover, the name) is the top, as in the game menu: its first row goes back to the game
-        title.setText("Game");
+        title.setText(dev.peanuts.ui.UiZh.text("Game"));
         paintIcons();
         if (!focused()) focusable(false);
         moveBlock(gameItem, placed);

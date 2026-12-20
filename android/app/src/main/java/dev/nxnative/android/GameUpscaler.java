@@ -121,13 +121,13 @@ final class GameUpscaler {
     static void rows(Context c, String titleId, LinearLayout box) {
         if (Prefs.dlssGame(titleId)) { dlssRows(c, titleId, box); return; }
         TextView head = new TextView(c);
-        head.setText("Upscaler");
+        head.setText(dev.peanuts.ui.UiZh.text("Upscaler"));
         head.setPadding(0, 24, 0, 0);
         box.addView(head);
         RadioGroup g = new RadioGroup(c);
         for (int i = 0; i < MODES.length; i++) { RadioButton b = new RadioButton(c); b.setText(MODES[i]); b.setId(3100 + i); g.addView(b); if (i == mode(c, titleId)) b.setChecked(true); }
         box.addView(g);
-        TextView l = new TextView(c); l.setText("FSR sharpness"); box.addView(l);
+        TextView l = new TextView(c); l.setText(dev.peanuts.ui.UiZh.text("FSR sharpness")); box.addView(l);
         RadioGroup s = new RadioGroup(c);
         s.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < SHARPS.length; i++) { RadioButton b = new RadioButton(c); b.setText(SHARP_NAMES[i]); b.setId(3200 + i); s.addView(b); if (SHARPS[i] == sharp(c, titleId)) b.setChecked(true); }
@@ -141,7 +141,7 @@ final class GameUpscaler {
     /** A game on the DLSS stand-in: "Upscaler" (the stand-in's mode) with Motion clarity and Temporal sharpness under GSR 2, the sharpness alone ("FSR sharpness") under FSR 1. Each applied at once */
     private static void dlssRows(Context c, String titleId, LinearLayout box) {
         TextView head = new TextView(c);
-        head.setText("Upscaler");
+        head.setText(dev.peanuts.ui.UiZh.text("Upscaler"));
         head.setPadding(0, 24, 0, 0);
         box.addView(head);
         RadioGroup g = new RadioGroup(c);

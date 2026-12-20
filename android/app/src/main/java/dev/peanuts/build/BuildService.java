@@ -115,7 +115,7 @@ public final class BuildService extends Service {
         super.onCreate();
         alive = true;
         nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Building games", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, dev.peanuts.ui.UiZh.text("Building games").toString(), NotificationManager.IMPORTANCE_LOW));
         pm = getSystemService(PowerManager.class);
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "peanuts:build");
         wake.setReferenceCounted(false);
@@ -1353,6 +1353,9 @@ public final class BuildService extends Service {
     }
 
     private Notification.Builder builder(String title, String text, String sub) {
+        title = dev.peanuts.ui.UiZh.text(title).toString();
+        text = dev.peanuts.ui.UiZh.text(text).toString();
+        sub = dev.peanuts.ui.UiZh.text(sub).toString();
         Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(title)
                 .setContentText(text).setOnlyAlertOnce(true).setOngoing(true);
         if (!sub.isEmpty()) b.setSubText(sub);
@@ -1362,7 +1365,7 @@ public final class BuildService extends Service {
 
     private Notification.Action action(String label, String what, int request) {
         Intent i = new Intent(this, BuildService.class).setAction(what);
-        return new Notification.Action.Builder(null, label, PendingIntent.getService(this, request, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
+        return new Notification.Action.Builder(null, dev.peanuts.ui.UiZh.text(label), PendingIntent.getService(this, request, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
     }
 
     /** The queue paused (silent): which game goes on first, and where Resume is */
@@ -1370,7 +1373,8 @@ public final class BuildService extends Service {
         BuildQueue.Item next = q.next();
         int n = q.waiting().size();
         String text = (next == null ? "" : next.name() + (n > 1 ? " and " + (n - 1) + " more " + (n == 2 ? "game wait." : "games wait.") : " waits.")) + " Open the app and tap Resume to go on.";
-        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("The build queue is paused")
+        text = dev.peanuts.ui.UiZh.text(text).toString();
+        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(dev.peanuts.ui.UiZh.text("The build queue is paused"))
                 .setContentText(text).setStyle(new Notification.BigTextStyle().bigText(text)).setAutoCancel(true);
         b.setContentIntent(openBuilds("now"));
         return b.build();
@@ -1378,8 +1382,9 @@ public final class BuildService extends Service {
 
     /** One game's end (a queue of one, as before the queue) */
     private Notification done(boolean ok, String message, boolean stoppedByUser) {
+        String body = dev.peanuts.ui.UiZh.text(firstLine(message)).toString();
         Notification.Builder b = new Notification.Builder(this, BuildPipeline.endChannel(nm, CHANNEL, stoppedByUser)).setSmallIcon(ok ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
-                .setContentTitle(ok ? name + " is ready to play" : "Building " + name + " stopped").setContentText(firstLine(message)).setStyle(new Notification.BigTextStyle().bigText(firstLine(message))).setAutoCancel(true);
+                .setContentTitle(dev.peanuts.ui.UiZh.text(ok ? name + " is ready to play" : "Building " + name + " stopped")).setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body)).setAutoCancel(true);
         b.setContentIntent(openBuilds("history"));
         return b.build();
     }
@@ -1404,8 +1409,8 @@ public final class BuildService extends Service {
     private Notification queueDone(boolean allReady, String summary, boolean stoppedByUser) {
         Notification.Builder b = new Notification.Builder(this, BuildPipeline.endChannel(nm, CHANNEL, stoppedByUser))
                 .setSmallIcon(allReady ? android.R.drawable.stat_sys_download_done : android.R.drawable.stat_notify_error)
-                .setContentTitle(allReady ? "Your games are ready to play" : stoppedByUser ? "The build queue was stopped" : "The build queue has finished")
-                .setContentText(summary).setStyle(new Notification.BigTextStyle().bigText(summary)).setAutoCancel(true);
+                .setContentTitle(dev.peanuts.ui.UiZh.text(allReady ? "Your games are ready to play" : stoppedByUser ? "The build queue was stopped" : "The build queue has finished"))
+                .setContentText(dev.peanuts.ui.UiZh.text(summary)).setStyle(new Notification.BigTextStyle().bigText(dev.peanuts.ui.UiZh.text(summary))).setAutoCancel(true);
         b.setContentIntent(openBuilds("history"));
         return b.build();
     }

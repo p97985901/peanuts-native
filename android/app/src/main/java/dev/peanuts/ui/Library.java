@@ -254,8 +254,8 @@ public final class Library {
                 if (inFront && Motion.on() && tile != null && seen) {
                     // the building cover is on screen: its pill shrinks back to the green check and the cover pops, and the rescan that moves it among the
                     // Ready games waits until that was seen
-                    if (coverWords != null) { coverWords.setText("Ready"); coverWords.setTextColor(PUi.col(a, R.color.bn_leaf)); }
-                    if (factsBuild != null) { factsBuild.setText("Ready"); factsBuild.setTextColor(PUi.col(a, R.color.bn_leaf)); }
+                    if (coverWords != null) { coverWords.setText(dev.peanuts.ui.UiZh.text("Ready")); coverWords.setTextColor(PUi.col(a, R.color.bn_leaf)); }
+                    if (factsBuild != null) { factsBuild.setText(dev.peanuts.ui.UiZh.text("Ready")); factsBuild.setTextColor(PUi.col(a, R.color.bn_leaf)); }
                     if (pill != null) { pill.percent(100); pill.finish(() -> Motion.pop(tile)); } else Motion.pop(tile);
                     UI.postDelayed(() -> { if (build == b) build = null; companions.clear(); if (current == Library.this) scan(); }, 400);
                 } else {
@@ -1763,7 +1763,7 @@ public final class Library {
         c.setBackground(PUi.ripple(a, PUi.round(PUi.col(a, R.color.bn_warn_tint), PUi.dp(a, 20), 0, 0)));
         c.setFocusable(true);
         c.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> LibrarySettings.openAccessSettings(a)));
-        c.setContentDescription("Allow file access: dump folders need it, .nup files do not. Opens Android's settings");
+        c.setContentDescription(dev.peanuts.ui.UiZh.text("Allow file access: dump folders need it, .nup files do not. Opens Android's settings"));
         focusRing(c, PUi.col(a, R.color.bn_warn_tint));
         track(c, "access", null);
         Drawable icon = Icons.get(a, "lock", Icons.Ink.NORMAL);   // null in a build without the Peanuts icons
@@ -2025,7 +2025,7 @@ public final class Library {
         }
         wrap.group(g);
         android.widget.Switch apart = new android.widget.Switch(a);
-        apart.setText("Keep Ready, Build needed and Not supported yet apart");
+        apart.setText(dev.peanuts.ui.UiZh.text("Keep Ready, Build needed and Not supported yet apart"));
         apart.setChecked(PeanutsPrefs.librarySortGrouped(a));
         apart.setMinHeight(PUi.dp(a, 48));
         wrap.group(apart);
@@ -2042,7 +2042,7 @@ public final class Library {
 
     private void findDialog() {
         EditText e = new EditText(a);
-        e.setHint("A game's name");
+        e.setHint(dev.peanuts.ui.UiZh.text("A game's name"));
         e.setText(find);
         e.setSingleLine(true);
         e.setSelection(find.length());

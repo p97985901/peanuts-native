@@ -115,7 +115,7 @@ public final class PeanutsTab extends LinearLayout {
         // Save guard (beta)
         addView(head(a, "Save guard", "Beta"));
         CheckBox guard = new CheckBox(a);
-        guard.setText("Back up each time the game saves");
+        guard.setText(dev.peanuts.ui.UiZh.text("Back up each time the game saves"));
         guard.setChecked(h.guardOn());
         addView(guard);
         TextView guardLine = note(a, guardText(h));
@@ -127,7 +127,7 @@ public final class PeanutsTab extends LinearLayout {
         // Smoother next start (experimental)
         addView(head(a, "Smoother next start", "Experimental"));
         CheckBox learn = new CheckBox(a);
-        learn.setText("Learn shaders while playing");
+        learn.setText(dev.peanuts.ui.UiZh.text("Learn shaders while playing"));
         learn.setChecked(ShaderWatch.on(a, tid));
         addView(learn);
         TextView learnLine = note(a, learnText(a, tid));

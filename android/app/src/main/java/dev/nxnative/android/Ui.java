@@ -25,6 +25,7 @@ import android.widget.Switch;
 import android.widget.TextView;
 
 import dev.peanuts.ui.ThemeParts;
+import dev.peanuts.ui.UiZh;
 
 /**
  * The launcher's building blocks, in code like the rest of the launcher (no layouts, no AndroidX), in the banana palette (res/values/colors.xml, values-night for dark
@@ -77,7 +78,7 @@ final class Ui {
 
     static TextView text(Context c, CharSequence s, float sp, int colorRes, int weight) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(col(c, colorRes));
         t.setTypeface(face(weight));
@@ -122,8 +123,9 @@ final class Ui {
     }
 
     static void status(TextView t, CharSequence s, int colorRes) {
-        t.setText("●  " + s);
-        t.setContentDescription(s);   // the dot is decoration: a screen reader says the state only
+        CharSequence localized = UiZh.text(s);
+        t.setText("●  " + localized);
+        t.setContentDescription(localized);   // the dot is decoration: a screen reader says the state only
         t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);   // the state changes while the screen shows (Checking… → Ready): said when it does
         t.setTextColor(col(t.getContext(), colorRes));
     }
@@ -150,7 +152,7 @@ final class Ui {
             copy = button(c, "Copy details", Kind.QUIET, v -> {
                 android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
                 if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Peanuts Native details", text.getText()));   // PEANUTS: rebrand
-                android.widget.Toast.makeText(c, "Details copied", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(c, dev.peanuts.ui.UiZh.text("Details copied"), android.widget.Toast.LENGTH_SHORT).show();
             });
             copy.setPadding(dp(c, 4), 0, dp(c, 4), 0);
             copy.setVisibility(GONE);
@@ -425,7 +427,7 @@ final class Ui {
         Button b = new Button(c) {
             @Override public void setEnabled(boolean on) { super.setEnabled(on); setAlpha(on ? 1f : 0.42f); }
         };
-        b.setText(s);
+        b.setText(UiZh.text(s));
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTypeface(face(k == Kind.PRIMARY ? 700 : 600));
@@ -477,7 +479,7 @@ final class Ui {
             setOnClickListener(l);
         }
 
-        void setText(CharSequence s) { label.setText(s); setContentDescription(s); }
+        void setText(CharSequence s) { CharSequence localized = UiZh.text(s); label.setText(localized); setContentDescription(localized); }
 
         void setIcon(int drawable) {
             icon.setImageDrawable(drawable == 0 ? null : Ui.icon(getContext(), drawable, textColor(kind)));
@@ -630,25 +632,25 @@ final class Ui {
             return this;
         }
 
-        Setting value(CharSequence s) { value.setText(s); value.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE); return this; }
+        Setting value(CharSequence s) { value.setText(UiZh.text(s)); value.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE); return this; }
         /** What the setting needs before it works, in a short line of its own under the value (null: none), so the value still says what the setting does */
-        Setting status(CharSequence s) { status.setText(s); status.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE); return this; }
+        Setting status(CharSequence s) { status.setText(UiZh.text(s)); status.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE); return this; }
         /** The tag on the tags' line (null: none); warn picks the warning tint (Ui.tag) */
         Setting tag(Context c, CharSequence s, boolean warn) {
             if (s == null || s.length() == 0) { tag.setVisibility(View.GONE); line(); return this; }
-            tag.setText(s); styleTag(c, tag, warn); tag.setVisibility(View.VISIBLE);
+            tag.setText(UiZh.text(s)); styleTag(c, tag, warn); tag.setVisibility(View.VISIBLE);
             line();
             return this;
         }
         /** A fixed label before the tag (Experimental), in the warning tint (null: none) */
         Setting badge(CharSequence s) {
-            badge.setText(s == null ? "" : s);
+            badge.setText(s == null ? "" : UiZh.text(s));
             badge.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE);
             line();
             return this;
         }
         /** The muted line under the value (null: none) */
-        Setting note(CharSequence s) { note.setText(s); note.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE); return this; }
+        Setting note(CharSequence s) { note.setText(UiZh.text(s)); note.setVisibility(s == null || s.length() == 0 ? View.GONE : View.VISIBLE); return this; }
 
         private CharSequence onText, offText;
         /** A switch row's value line in words for each state (what On does, what Off does): it follows the switch, so it never contradicts it */

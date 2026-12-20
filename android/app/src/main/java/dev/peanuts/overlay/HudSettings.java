@@ -197,7 +197,7 @@ public final class HudSettings {
         TextView name = new TextView(c), val = new TextView(c);
         for (TextView t : new TextView[] {name, val}) { t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textPx); t.setSingleLine(true); }
         name.setTextColor(textColor);
-        name.setText("Items");
+        name.setText(dev.peanuts.ui.UiZh.text("Items"));
         val.setTextColor(0xFFFFD54F);   // the panel's accent (SidePanel.FOCUS)
         row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(val, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));

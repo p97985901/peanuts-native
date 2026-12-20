@@ -410,7 +410,7 @@ public final class GameCatalogPage extends Activity {
         Button reports = PUi.button(this, "Reports on GitHub", PUi.Kind.QUIET, Haptics.on(Haptics.Word.TICK, v -> AboutPage.open(this, AboutData.REPO + "/issues?q=" + game.titleId)));
         reports.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, Icons.get(this, "external", Icons.Ink.NORMAL), null);
         reports.setCompoundDrawablePadding(PUi.dp(this, 6));
-        reports.setContentDescription("Reports on GitHub, opens the browser");
+        reports.setContentDescription(dev.peanuts.ui.UiZh.text("Reports on GitHub, opens the browser"));
         reports.setOnFocusChangeListener((v, has) -> { if (has) explain(s, "Reports on GitHub"); });
         PUi.add(column, reports, 4, PUi.wrap());
         sections.add(s);

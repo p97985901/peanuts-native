@@ -183,7 +183,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) downX[0] = -1;
             return true;
         });
-        handle.setContentDescription("Open the in-game panel");
+        handle.setContentDescription(dev.peanuts.ui.UiZh.text("Open the in-game panel"));
         handle.setOnClickListener(v -> panel.open());   // TalkBack's double tap
         root.addView(handle, root.indexOfChild(panel), new FrameLayout.LayoutParams(Math.round(20 * dp), Math.round(140 * dp), Gravity.END | Gravity.TOP));
         // Auto with a gamepad connected, or Off: the handle goes with the controls (Back or a gamepad's Home button opens the panel)
@@ -194,7 +194,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         // Paused (pause(): the in-game panel's Pause, or the screen coming back with pause-on-return on): the game is suspended until a tap, or A / Start on a gamepad.
         // Under the panel and its handle, so Stop stays reachable
         pausedView = new TextView(this);
-        pausedView.setText("Paused\n\nTap to continue  (A or Start on a gamepad)");
+        pausedView.setText(dev.peanuts.ui.UiZh.text("Paused\n\nTap to continue  (A or Start on a gamepad)"));
         pausedView.setTextColor(Color.WHITE);
         pausedView.setTextSize(22);
         pausedView.setGravity(Gravity.CENTER);
@@ -960,7 +960,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         else {
             dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(this);   // Sheet scrolls it: a short screen with several warnings still reaches the box
             box.text(msg + "\n\nDetails are also in Settings › Readiness check.");
-            again.setText("Don't show this again");
+            again.setText(dev.peanuts.ui.UiZh.text("Don't show this again"));
             box.group(again);
             b.setView(box);
         }

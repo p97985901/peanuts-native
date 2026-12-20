@@ -1149,7 +1149,7 @@ public final class SettingsPage {
         if (search != null && search.isShowing()) return;
         Sheet.Body box = new Sheet.Body(a);
         android.widget.EditText q = new android.widget.EditText(a);
-        q.setHint("Search every setting");
+        q.setHint(dev.peanuts.ui.UiZh.text("Search every setting"));
         q.setTextSize(15);
         q.setSingleLine(true);
         q.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);

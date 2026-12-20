@@ -227,7 +227,7 @@ public final class UsersPage {
         }
         if (users.size() < UsersPort.MAX) {
             PUi.Setting add = new PUi.Setting(a, "", "Add a user", Feel.button(v -> addUser())).value("Up to " + UsersPort.MAX + ", each with saves of their own");
-            add.view.setContentDescription("Add a user");
+            add.view.setContentDescription(dev.peanuts.ui.UiZh.text("Add a user"));
             UserFace.rowIcon(a, add.view, "add");
             card.addView(add.view);
         }
@@ -446,8 +446,8 @@ public final class UsersPage {
         f.setImeOptions(EditorInfo.IME_ACTION_DONE);
         f.setText(initial);
         f.setSelection(f.getText().length());
-        f.setHint("Name");
-        f.setContentDescription("Name");
+        f.setHint(dev.peanuts.ui.UiZh.text("Name"));
+        f.setContentDescription(dev.peanuts.ui.UiZh.text("Name"));
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         TextView label = PUi.section(a, "Name");
         label.setTextColor(PUi.col(a, R.color.bn_accent));

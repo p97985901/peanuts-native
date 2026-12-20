@@ -109,8 +109,8 @@ public final class ReadinessActivity extends Activity {
     private void run() {
         if (running) return;
         running = true;
-        verdict.setText("Checking…");
-        summary.setText("");
+        verdict.setText(dev.peanuts.ui.UiZh.text("Checking…"));
+        summary.setText(dev.peanuts.ui.UiZh.text(""));
         setMark(-1);
         Context app = getApplicationContext();
         new Thread(() -> {

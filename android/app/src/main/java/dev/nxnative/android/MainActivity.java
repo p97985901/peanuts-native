@@ -871,19 +871,19 @@ public final class MainActivity extends Activity {
                 }
                 // an untested build: the tile opens the page; Play there asks first (launch)
                 if (problem != null && problem.saveGone != null) {
-                    play.setText("Fix the save folder");
+                    play.setText(dev.peanuts.ui.UiZh.text("Fix the save folder"));
                     play.setOnClickListener(v -> Folders.saveGoneDialog(this, g, problem.saveGone));
                     st.setOnClickListener(v -> play.performClick());   // the state chip does what the state needs
                     st.setContentDescription(play.label.getText() + ": " + st.getText());
                 }
                 if (problem != null && problem.savesFolder != null) {   // PEANUTS: the saves folder out of reach (Settings › Library)
-                    play.setText("Fix the saves folder");
+                    play.setText(dev.peanuts.ui.UiZh.text("Fix the saves folder"));
                     play.setOnClickListener(v -> Folders.savesFolderDialog(this, g, problem.savesFolder));
                     st.setOnClickListener(v -> play.performClick());
                     st.setContentDescription(play.label.getText() + ": " + st.getText());
                 }
                 if (problem != null && problem.repick) {
-                    play.setText("Pick it again");
+                    play.setText(dev.peanuts.ui.UiZh.text("Pick it again"));
                     play.setIcon(R.drawable.ic_add);
                     play.setOnClickListener(v -> relink(g));
                     st.setOnClickListener(v -> play.performClick());   // the state chip does what the state needs

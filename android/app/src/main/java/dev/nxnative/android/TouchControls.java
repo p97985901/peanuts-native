@@ -684,7 +684,7 @@ final class TouchControls extends View {
     private void saveAsDialog() {
         android.widget.EditText name = new android.widget.EditText(getContext());
         name.setSingleLine();
-        name.setHint("For example Racing");
+        name.setHint(dev.peanuts.ui.UiZh.text("For example Racing"));
         new dev.peanuts.ui.Sheet(getContext()).setTitle("Save this game's layout as").setView(name)
                 .setPositiveButton("Save", (d, w) -> {
                     Presets.Set s = presets();
@@ -796,7 +796,7 @@ final class TouchControls extends View {
     /** The picture's position on this screen (the in-game panel's Picture rows): Top / Centre / Bottom of the free space */
     void positionRows(Context ctx, LinearLayout box) {
         TextView t = new TextView(ctx);
-        t.setText("Position (this screen)");
+        t.setText(dev.peanuts.ui.UiZh.text("Position (this screen)"));
         android.widget.RadioGroup rg = new android.widget.RadioGroup(ctx);
         rg.setOrientation(LinearLayout.HORIZONTAL);
         String[] names = {"Top", "Centre", "Bottom"};
@@ -1415,7 +1415,7 @@ final class TouchControls extends View {
         mg.setOnCheckedChangeListener((g, id) -> { prefs().edit().putInt(ControllerSettings.gameKey("mode", titleId), id - 4000).commit(); setMode(id - 4000); });
         if (titleId != null) {   // in a game the rows are this game's own; the page in Settings has them for every game
             TextView hint = new TextView(ctx);
-            hint.setText("For this game. Settings › Controls › On-screen controller sets them for every game.");
+            hint.setText(dev.peanuts.ui.UiZh.text("For this game. Settings › Controls › On-screen controller sets them for every game."));
             box.addView(hint);
         }
         box.addView(mg);
@@ -1425,7 +1425,7 @@ final class TouchControls extends View {
         os.setMax(90); os.setProgress(Math.round(opacity * 100) - 10);   // 10..100 %
         ss.setMax(90); ss.setProgress(Math.round(scale * 100) - 60);     // 60..150 %
         os.setKeyProgressIncrement(5); ss.setKeyProgressIncrement(5);   // the D-pad's left / right: 5 % a press
-        lb.setText("Show the log over the game"); lb.setChecked(showLog(ctx));
+        lb.setText(dev.peanuts.ui.UiZh.text("Show the log over the game")); lb.setChecked(showLog(ctx));
         Runnable labels = () -> { ol.setText("Opacity " + (os.getProgress() + 10) + " %"); sl.setText("Size " + (ss.getProgress() + 60) + " %"); };
         labels.run();
         SeekBar.OnSeekBarChangeListener live = new SeekBar.OnSeekBarChangeListener() {
@@ -1445,7 +1445,7 @@ final class TouchControls extends View {
         lb.setOnCheckedChangeListener((b, v) -> prefs().edit().putBoolean("log", v).commit());
         box.addView(ol); box.addView(os); box.addView(sl); box.addView(ss);
         android.widget.Button ed = new android.widget.Button(ctx);   // the layout editor (runs onEditStart); the picture's position is in the panel's Picture rows (positionRows)
-        ed.setText("Edit layout");
+        ed.setText(dev.peanuts.ui.UiZh.text("Edit layout"));
         ed.setOnClickListener(v -> startEditLayout());
         box.addView(ed);
         box.addView(lb);

@@ -61,12 +61,12 @@ final class LinkPlay {
         EditText addr = new EditText(a);
         addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         addr.setSingleLine(true);
-        addr.setHint("Host IPv4 address (optional :port)");
+        addr.setHint(dev.peanuts.ui.UiZh.text("Host IPv4 address (optional :port)"));
         addr.setText(get(a, "addr", id));
         box.group(addr);
 
         CheckBox inet = new CheckBox(a);
-        inet.setText("Internet / Tailscale");
+        inet.setText(dev.peanuts.ui.UiZh.text("Internet / Tailscale"));
         inet.setChecked(internet(a, id));
         box.group(inet);
         box.note("Use the same Internet setting as the PC host. A room code is required when this is on.");
@@ -74,7 +74,7 @@ final class LinkPlay {
         code.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setSingleLine(true);
         code.setTypeface(android.graphics.Typeface.MONOSPACE);
-        code.setHint("Host room code: XXXX-XXXX-XXXX-XXXX");
+        code.setHint(dev.peanuts.ui.UiZh.text("Host room code: XXXX-XXXX-XXXX-XXXX"));
         code.setText(room(a, id));
         code.setEnabled(inet.isChecked());
         inet.setOnCheckedChangeListener((v, on) -> { code.setEnabled(on); code.setError(null); addr.setError(null); });

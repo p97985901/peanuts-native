@@ -381,7 +381,7 @@ public final class ModsSection {
         }
         if (row instanceof LinearLayout) {
             TextView bin = new TextView(a);
-            bin.setText("🗑");
+            bin.setText(dev.peanuts.ui.UiZh.text("🗑"));
             bin.setTextSize(17);
             bin.setGravity(Gravity.CENTER);
             bin.setContentDescription("Delete " + m.name);

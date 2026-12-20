@@ -58,7 +58,7 @@ final class CrtFilter {
         box.addView(g);
         if (dev.peanuts.CompanionCrt.supported()) {   // the bottom screen's companion page, live (dev.peanuts.CompanionPage follows it)
             android.widget.CheckBox b = new android.widget.CheckBox(c);
-            b.setText("Also on the bottom screen (the companion)");
+            b.setText(dev.peanuts.ui.UiZh.text("Also on the bottom screen (the companion)"));
             b.setChecked(bottom(c));
             b.setOnCheckedChangeListener((v, on) -> bottom(c, on));
             box.addView(b);

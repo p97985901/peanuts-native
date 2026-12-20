@@ -42,7 +42,7 @@ final class AdvancedPage {
         Ui.add(content, Ui.small(a, titleId == null ? "Every switch starts at Auto: nothing is written and the app decides. A change applies at the next start; a line in env.txt or Extra environment wins."
                 : "For " + name + " only; these win over Settings > Advanced. Auto writes nothing. A change applies at the next start."), 6);
         EditText q = new EditText(a);
-        q.setHint("Search a name, a symptom or DM_...");
+        q.setHint(dev.peanuts.ui.UiZh.text("Search a name, a symptom or DM_..."));
         q.setTextSize(15);
         q.setSingleLine(true);
         q.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -50,8 +50,8 @@ final class AdvancedPage {
         LinearLayout sw = new LinearLayout(a);
         sw.setOrientation(LinearLayout.HORIZONTAL);
         Switch exp = new Switch(a), dv = new Switch(a);
-        exp.setText("Experimental  ");
-        dv.setText("Developer  ");
+        exp.setText(dev.peanuts.ui.UiZh.text("Experimental  "));
+        dv.setText(dev.peanuts.ui.UiZh.text("Developer  "));
         exp.setChecked(experimental);
         dv.setChecked(dev);
         sw.addView(exp, Ui.wrap());
@@ -255,7 +255,7 @@ final class AdvancedPage {
             String v = t.getText().toString().trim();
             if (v.isEmpty()) AdvancedSettings.set(a, r.name, titleId, null);
             else if (r.accepts(v)) AdvancedSettings.set(a, r.name, titleId, v);
-            else android.widget.Toast.makeText(a, "Not a value this row takes", android.widget.Toast.LENGTH_SHORT).show();
+            else android.widget.Toast.makeText(a, dev.peanuts.ui.UiZh.text("Not a value this row takes"), android.widget.Toast.LENGTH_SHORT).show();
             after.run();
         }).setNeutralButton("Auto", (x, w) -> { AdvancedSettings.set(a, r.name, titleId, null); after.run(); }).setNegativeButton("Cancel", null).show();
     }

@@ -380,7 +380,7 @@ public final class Updates {
 
     private static void open(Activity a, Intent i) {
         try { a.startActivity(i); }
-        catch (RuntimeException e) { android.widget.Toast.makeText(a, "This device has no app for that.", android.widget.Toast.LENGTH_LONG).show(); }
+        catch (RuntimeException e) { android.widget.Toast.makeText(a, dev.peanuts.ui.UiZh.text("This device has no app for that."), android.widget.Toast.LENGTH_LONG).show(); }
     }
 
     // ---- What's new in the version in hand

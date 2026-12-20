@@ -46,7 +46,7 @@ final class UsersUi {
     private static void name(Activity a, String title, String initial, java.util.function.Consumer<String> done) {
         EditText f = new EditText(a);
         f.setSingleLine(true); f.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        f.setText(initial); f.setSelection(f.getText().length()); f.setHint("Name");
+        f.setText(initial); f.setSelection(f.getText().length()); f.setHint(dev.peanuts.ui.UiZh.text("Name"));
         FrameLayout box = new FrameLayout(a);
         box.addView(f);
         new dev.peanuts.ui.Sheet(a).setTitle(title).setView(box).setPositiveButton("OK", (d, w) -> {

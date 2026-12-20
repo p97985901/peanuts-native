@@ -365,7 +365,7 @@ public final class StatsView extends FrameLayout {
             graphNote.setTextColor(labelCol);
             PUi.add(gbox, graphNote, 3, PUi.wrap());
             gbox.setOnClickListener(v -> { Haptics.play(v, Haptics.Word.TICK); graph.toggle(); frameStats(); });
-            gbox.setContentDescription("Frame-time graph. Tap to switch between Live and Last 30 s.");
+            gbox.setContentDescription(dev.peanuts.ui.UiZh.text("Frame-time graph. Tap to switch between Live and Last 30 s."));
         } else graphNote = new TextView(c);   // not shown: the tick writes to a view that is not on the page
 
         // the tiles: every one made, the shown ones (StatsConfig.tiles) laid out in rows of four at most, or two (Simple's 2 x 2)
@@ -705,7 +705,7 @@ public final class StatsView extends FrameLayout {
         vLow.setText(Float.isNaN(low) ? "—" : String.format(Locale.ROOT, "%.0f", low));
         vRun.setText(GameStats.clock(SystemClock.elapsedRealtime() - startedAt));
         graph.aim(tgt, Float.isNaN(low) ? Float.NaN : 1000f / low);
-        if (graph.longView) graphNote.setText("Last 30 s");
+        if (graph.longView) graphNote.setText(dev.peanuts.ui.UiZh.text("Last 30 s"));
         else {
             int shownBars = Math.min(BARS, n);
             float span = 0f;
@@ -820,7 +820,7 @@ public final class StatsView extends FrameLayout {
             mv = b.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
             charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL || b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
         }
-        if (level < 0) { watts.set(Float.NaN); lab.setText("Battery"); mBat.set(0f, good); iconTint(StatsConfig.BAT, good); return; }
+        if (level < 0) { watts.set(Float.NaN); lab.setText(dev.peanuts.ui.UiZh.text("Battery")); mBat.set(0f, good); iconTint(StatsConfig.BAT, good); return; }
         BatteryManager bm = (BatteryManager) c.getSystemService(Context.BATTERY_SERVICE);
         float amps = bm == null ? Float.NaN : GameStats.amps(bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW));
         long charge = bm == null ? -1 : bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER);
@@ -850,7 +850,7 @@ public final class StatsView extends FrameLayout {
         if (am == null) return;
         ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
         am.getMemoryInfo(mi);
-        if (mi.totalMem <= 0) { vRam.setText("—"); return; }
+        if (mi.totalMem <= 0) { vRam.setText(dev.peanuts.ui.UiZh.text("—")); return; }
         long used = mi.totalMem - mi.availMem;
         // the game's own: its CPU side and its GPU side (DeviceStats); the phone's RAM in use behind it on the meter
         int pid = android.os.Process.myPid();   // this page runs in the game's process

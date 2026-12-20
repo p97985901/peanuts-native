@@ -113,7 +113,7 @@ public final class JoinScreen extends FrameLayout {
         if (againRow.getChildCount() > 1) againRow.removeViewAt(1);
         againRow.addView(pill(c, null, "Switch to Docked", true, v -> {
             docked.run();
-            againText.setText("Docked now.");
+            againText.setText(dev.peanuts.ui.UiZh.text("Docked now."));
             againRow.removeView(v);
         }));
         againRow.setVisibility(VISIBLE);

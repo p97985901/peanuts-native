@@ -1146,8 +1146,8 @@ public final class ControllersActivity extends Activity implements InputManager.
         wizardSkip.setVisibility(d == null ? View.GONE : View.VISIBLE);   // the layout step too: its A may be a face button that was skipped
         wizardBack.setVisibility(d == null ? View.GONE : View.VISIBLE);
         if (d == null) {   // it went away: the set-up waits where it was
-            wizardPrompt.setText("The controller went away");
-            wizardNote.setText("Connect it again to go on where you were.");
+            wizardPrompt.setText(dev.peanuts.ui.UiZh.text("The controller went away"));
+            wizardNote.setText(dev.peanuts.ui.UiZh.text("Connect it again to go on where you were."));
             return;
         }
         Map<Integer, String> parts = keys(PadSetup.parts(PadView.kind(PadPrefs.kind(d)), d.getVendorId(), d.getProductId(), wizard.parts()));   // the drawing's own places, then what the set-up found so far

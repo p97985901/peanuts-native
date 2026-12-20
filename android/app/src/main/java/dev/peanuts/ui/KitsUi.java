@@ -170,7 +170,7 @@ final class KitsUi {
         PUi.Setting check = new PUi.Setting(a, "", "Check now", null).chevron(a);
         Runnable show = () -> { boolean on = Kits.allowed(a); check.view.setEnabled(on); check.view.setAlpha(on ? 1f : 0.4f); };
         Runnable look = () -> {
-            state.setText("Checking.");
+            state.setText(dev.peanuts.ui.UiZh.text("Checking."));
             state.setVisibility(View.VISIBLE);
             android.content.Context app = a.getApplicationContext();
             new Thread(() -> {
@@ -223,7 +223,7 @@ final class KitsUi {
         }
         wrap.group(g);
         android.widget.Switch mobile = new android.widget.Switch(a);
-        mobile.setText("Use mobile data");
+        mobile.setText(dev.peanuts.ui.UiZh.text("Use mobile data"));
         mobile.setChecked(PeanutsPrefs.kitsMobile(a));
         mobile.setMinHeight(PUi.dp(a, 48));
         wrap.group(mobile);
@@ -401,7 +401,7 @@ final class KitsUi {
                         button(yes, "Go on", again); button(no, "Close", d::dismiss);
                         break;
                     case OFF:
-                        head.setText("Download build kits is off, so nothing is downloaded.");
+                        head.setText(dev.peanuts.ui.UiZh.text("Download build kits is off, so nothing is downloaded."));
                         button(yes, "Close", d::dismiss); button(no, null, null);
                         break;
                     default:

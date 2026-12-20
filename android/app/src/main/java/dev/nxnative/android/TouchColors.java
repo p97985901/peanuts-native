@@ -144,7 +144,7 @@ public final class TouchColors extends Activity {
     private void saveDesign() {
         EditText name = new EditText(this);
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        name.setHint("Name");
+        name.setHint(dev.peanuts.ui.UiZh.text("Name"));
         name.setSingleLine();
         new dev.peanuts.ui.Sheet(this).setTitle("Save these colors").setView(name)
                 .setPositiveButton("Save", (d, b) -> {
@@ -181,7 +181,7 @@ public final class TouchColors extends Activity {
         box.addView(grid);
         EditText hex = new EditText(ctx);
         hex.setSingleLine();
-        hex.setHint("#RRGGBB");
+        hex.setHint(dev.peanuts.ui.UiZh.text("#RRGGBB"));
         if (now != null) hex.setText(now);
         PUi.add(box, hex, 8);
         dlg[0] = new dev.peanuts.ui.Sheet(ctx).setTitle(title).setView(box)

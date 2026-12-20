@@ -159,10 +159,10 @@ public final class GameRows extends LinearLayout {
         ask.setOrientation(VERTICAL);
         ask.setPadding(Look.dp(c, 8), Look.dp(c, 2), Look.dp(c, 8), 0);
         TextView q = text(c, 15, Look.TEXT, true);
-        q.setText("Stop the game?");
+        q.setText(dev.peanuts.ui.UiZh.text("Stop the game?"));
         ask.addView(q);
         TextView w = text(c, 13, Look.QUIET, false);
-        w.setText("Unsaved progress is lost. The log stays for Share log.");
+        w.setText(dev.peanuts.ui.UiZh.text("Unsaved progress is lost. The log stays for Share log."));
         w.setPadding(0, Look.dp(c, 4), 0, Look.dp(c, 8));
         ask.addView(w);
         LinearLayout b = new LinearLayout(c);

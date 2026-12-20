@@ -30,7 +30,7 @@ final class UpdateHint {
         if (d != null) ((ImageView) b.getChildAt(0)).setImageDrawable(d);
         android.content.res.Configuration cf = a.getResources().getConfiguration();   // the page is built anew when the screen turns
         b.word.setVisibility(HomeViews.dock(cf.screenWidthDp, cf.screenHeightDp, cf.smallestScreenWidthDp) ? View.GONE : View.VISIBLE);   // a phone upright: the icon alone, Home's name keeps its room
-        b.word.setText("Update");
+        b.word.setText(dev.peanuts.ui.UiZh.text("Update"));
         follow(b, () -> {
             b.setVisibility(Updates.hint(a) ? View.VISIBLE : View.GONE);
             Offer o = Updates.offer();

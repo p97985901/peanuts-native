@@ -425,7 +425,7 @@ public final class BuildsPage {
             if (t == null) continue;
             if (s < n.stage) t.setText(BuildSteps.took(n.times[s]));
             else if (s == n.stage) t.setText(n.stagePercent >= 0 ? n.stagePercent + " %" : "");
-            else t.setText("");
+            else t.setText(dev.peanuts.ui.UiZh.text(""));
         }
         boolean hot = BuildPipeline.goOnOffered(n.titleId);
         String paused = hot ? "Waiting: the phone is hot. It goes on from where it stopped when it has cooled down. If it does not feel hot, tap Go on anyway." : null;

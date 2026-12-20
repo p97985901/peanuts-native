@@ -551,7 +551,7 @@ final class Ondevice {
         /** anyBuild: Try anyway for a dump of a build this app does not list (asked first: untested); a job beside the dump that was tried anyway keeps it */
         void picked(File dump, boolean start, File packOverride, boolean again, boolean card, boolean anyBuild) {
             if (a.needAccess(dump)) return;
-            android.widget.Toast.makeText(a, "Checking the game files…", android.widget.Toast.LENGTH_SHORT).show();   // PEANUTS: build text in the player's words (0.1.8)
+            android.widget.Toast.makeText(a, dev.peanuts.ui.UiZh.text("Checking the game files…"), android.widget.Toast.LENGTH_SHORT).show();   // PEANUTS: build text in the player's words (0.1.8)
             new Thread(() -> {
                 Found f = new Found();
                 boolean any = anyBuild;
@@ -872,7 +872,7 @@ final class Ondevice {
                         job = null;
                         show();
                         a.refresh();
-                        android.widget.Toast.makeText(a, "Deleted. Your game files and saves are untouched.", android.widget.Toast.LENGTH_LONG).show();   // PEANUTS: build text in the player's words (0.1.8)
+                        android.widget.Toast.makeText(a, dev.peanuts.ui.UiZh.text("Deleted. Your game files and saves are untouched."), android.widget.Toast.LENGTH_LONG).show();   // PEANUTS: build text in the player's words (0.1.8)
                     });
                 }, "nxpack-delete").start();
             });

@@ -134,7 +134,7 @@ public final class PackService extends Service {
         super.onCreate();
         nm = getSystemService(NotificationManager.class);
         pm = getSystemService(PowerManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Building a game", NotificationManager.IMPORTANCE_LOW);   // PEANUTS: build text in the player's words (0.1.8)
+        NotificationChannel ch = new NotificationChannel(CHANNEL, dev.peanuts.ui.UiZh.text("Building a game").toString(), NotificationManager.IMPORTANCE_LOW);   // PEANUTS: build text in the player's words (0.1.8)
         ch.setDescription("Progress while the app builds a game from your game files");
         nm.createNotificationChannel(ch);
         wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nxnative:pack");
@@ -925,8 +925,8 @@ public final class PackService extends Service {
                 if (next != null) {   // the job that started during the check: started again now, while this service is still in the foreground
                     try { startForegroundService(next); } catch (RuntimeException e) { Log.w(TAG, "check: the job that waited could not start: " + e); }
                 } else stopForeground(STOP_FOREGROUND_REMOVE);
-                if (note != null) nm.notify(NOTE + 7, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_banana_mono).setContentTitle(j.name() + ": shaders made again from the start")
-                        .setContentText(note).setStyle(new Notification.BigTextStyle().bigText(note)).setAutoCancel(true).build());
+                if (note != null) nm.notify(NOTE + 7, new Notification.Builder(this, CHANNEL).setSmallIcon(R.drawable.ic_banana_mono).setContentTitle(dev.peanuts.ui.UiZh.text(j.name() + ": shaders made again from the start"))
+                        .setContentText(dev.peanuts.ui.UiZh.text(note)).setStyle(new Notification.BigTextStyle().bigText(dev.peanuts.ui.UiZh.text(note))).setAutoCancel(true).build());
                 if (next == null) stopSelf();
             });
         }
@@ -1960,28 +1960,28 @@ public final class PackService extends Service {
                 .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         String name = j == null ? "a game" : j.name();
         String sim = engine.simulated() ? ", simulated" : "";
-        if (j == null) return b.setContentTitle("Building " + name + sim).setContentText("Starting…").build();
-        if ((checking || checkRunning) && j == job) return b.setContentTitle("Checking " + name + "'s shaders").setContentText(dev.peanuts.build.ReuseCheck.NOTE).setOngoing(true).build();   // PEANUTS: checkKept
+        if (j == null) return b.setContentTitle(dev.peanuts.ui.UiZh.text("Building " + name + sim)).setContentText(dev.peanuts.ui.UiZh.text("Starting…")).build();
+        if ((checking || checkRunning) && j == job) return b.setContentTitle(dev.peanuts.ui.UiZh.text("Checking " + name + "'s shaders")).setContentText(dev.peanuts.ui.UiZh.text(dev.peanuts.build.ReuseCheck.NOTE)).setOngoing(true).build();   // PEANUTS: checkKept
         String state = j.state();
         int pct = (int) Math.round(j.overall() * 100);
         int i = j.current();
-        if (state.equals("done")) return b.setContentTitle(name + " is ready to play" + sim).setContentText("Open " + getString(R.string.app_name) + " and tap Play.")   /* PEANUTS: the app's own name */.setAutoCancel(true).build();
+        if (state.equals("done")) return b.setContentTitle(dev.peanuts.ui.UiZh.text(name + " is ready to play" + sim)).setContentText(dev.peanuts.ui.UiZh.text("Open " + getString(R.string.app_name) + " and tap Play."))   /* PEANUTS: the app's own name */.setAutoCancel(true).build();
         boolean running = state.equals("running") && worker != null;
         boolean waiting = state.equals("paused") && worker != null;   // the policy's pause: it goes on by itself
-        b.setContentTitle((running ? "Building " + name : waiting ? "Waiting to build " + name : state.equals("failed") ? "Building " + name + " stopped" : "Paused: " + name) + sim);
+        b.setContentTitle(dev.peanuts.ui.UiZh.text((running ? "Building " + name : waiting ? "Waiting to build " + name : state.equals("failed") ? "Building " + name + " stopped" : "Paused: " + name) + sim));
         Intent pause = new Intent(this, PackService.class).setAction(ACTION_PAUSE).putExtra(EXTRA_FROM, "notification");
-        Notification.Action pauseAction = new Notification.Action.Builder(null, "Pause",
+        Notification.Action pauseAction = new Notification.Action.Builder(null, dev.peanuts.ui.UiZh.text("Pause"),
                 PendingIntent.getService(this, 1, pause, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
         if (waiting) {
             String why = PrepareText.capital(Job.reasonText(j.reason())) + "." + (j.reasonDetail().isEmpty() ? "" : "\n" + PrepareText.capital(j.reasonDetail()) + ".");   // PEANUTS: build text in the player's words (0.1.8)
             boolean again = j.canGoOn() && j.hotAgain();   // PEANUTS: repeated heat pauses: Go on anyway first, and why (#803)
             if (again) why += "\n" + PackPolicy.HOT_AGAIN;   // PEANUTS
-            b.setContentText(again ? PackPolicy.HOT_AGAIN : PrepareText.capital(Job.reasonText(j.reason())) + ".").setStyle(new Notification.BigTextStyle().bigText(j.stepText() + ", " + pct + " %\n" + why))   // PEANUTS: again
-                    .setSubText("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %").setOngoing(true);   // PEANUTS: the Pause action after Go on anyway when it comes first
+            b.setContentText(dev.peanuts.ui.UiZh.text(again ? PackPolicy.HOT_AGAIN : PrepareText.capital(Job.reasonText(j.reason())) + ".")).setStyle(new Notification.BigTextStyle().bigText(dev.peanuts.ui.UiZh.text(j.stepText() + ", " + pct + " %\n" + why)))   // PEANUTS: again
+                    .setSubText(dev.peanuts.ui.UiZh.text("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %")).setOngoing(true);   // PEANUTS: the Pause action after Go on anyway when it comes first
             Notification.Action goOnAction = null;   // PEANUTS
             if (j.canGoOn()) {
                 Intent goOn = new Intent(this, PackService.class).setAction(ACTION_GO_ON).putExtra(EXTRA_FROM, "notification");
-                goOnAction = new Notification.Action.Builder(null, "Go on anyway",   // PEANUTS: goOnAction
+                goOnAction = new Notification.Action.Builder(null, dev.peanuts.ui.UiZh.text("Go on anyway"),   // PEANUTS: goOnAction
                         PendingIntent.getService(this, 3, goOn, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
             }
             // PEANUTS begin: #803
@@ -1994,12 +1994,12 @@ public final class PackService extends Service {
             long d = j.stepDone(i), t = j.stepTotal(i);
             if (t > 1) b.setProgress((int) Math.min(t, Integer.MAX_VALUE), (int) Math.min(d, t), false);
             else b.setProgress(100, pct, false);
-            b.setContentText(j.stepText() + j.quietText()).setSubText("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %").setOngoing(true).addAction(pauseAction);   // PEANUTS: build text in the player's words (0.1.8)
+            b.setContentText(dev.peanuts.ui.UiZh.text(j.stepText() + j.quietText())).setSubText(dev.peanuts.ui.UiZh.text("Step " + (i + 1) + " of " + Job.STEPS.length + ", " + pct + " %")).setOngoing(true).addAction(pauseAction);   // PEANUTS: build text in the player's words (0.1.8)
         } else {
             String why = state.equals("failed") ? j.failureSummary() : "Paused: " + Job.reasonText(j.reason()) + ".";
-            b.setContentText(j.stepText() + ", " + pct + " %").setStyle(new Notification.BigTextStyle().bigText(j.stepText() + ", " + pct + " %\n" + why)).setOngoing(false);
+            b.setContentText(dev.peanuts.ui.UiZh.text(j.stepText() + ", " + pct + " %")).setStyle(new Notification.BigTextStyle().bigText(dev.peanuts.ui.UiZh.text(j.stepText() + ", " + pct + " %\n" + why))).setOngoing(false);
             Intent resume = new Intent(this, PackService.class).setAction(ACTION_START).putExtra(EXTRA_JOB, j.file.getPath());
-            b.addAction(new Notification.Action.Builder(null, state.equals("failed") ? "Retry" : "Resume",
+            b.addAction(new Notification.Action.Builder(null, dev.peanuts.ui.UiZh.text(state.equals("failed") ? "Retry" : "Resume"),
                     PendingIntent.getForegroundService(this, 2, resume, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
         }
         return b.build();

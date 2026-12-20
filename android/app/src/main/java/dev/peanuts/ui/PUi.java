@@ -79,7 +79,7 @@ public final class PUi {
 
     public static TextView text(Context c, CharSequence s, float sp, int colorRes, int weight) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(col(c, colorRes));
         t.setTypeface(face(weight));
@@ -189,7 +189,7 @@ public final class PUi {
             copy = button(c, "Copy details", Kind.QUIET, v -> {
                 android.content.ClipboardManager cm = c.getSystemService(android.content.ClipboardManager.class);
                 if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Peanuts Native details", text.getText()));   // PEANUTS: rebrand
-                android.widget.Toast.makeText(c, "Details copied", android.widget.Toast.LENGTH_SHORT).show();
+                android.widget.Toast.makeText(c, dev.peanuts.ui.UiZh.text("Details copied"), android.widget.Toast.LENGTH_SHORT).show();
             });
             copy.setPadding(dp(c, 4), 0, dp(c, 4), 0);
             copy.setVisibility(GONE);
@@ -431,7 +431,7 @@ public final class PUi {
         Button b = new Button(c) {
             @Override public void setEnabled(boolean on) { super.setEnabled(on); setAlpha(on ? 1f : 0.42f); }
         };
-        b.setText(s);
+        b.setText(UiZh.text(s));
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTypeface(face(k == Kind.PRIMARY ? 700 : 600));
@@ -483,7 +483,7 @@ public final class PUi {
             setOnClickListener(l);
         }
 
-        public void setText(CharSequence s) { label.setText(s); setContentDescription(s); }
+        public void setText(CharSequence s) { CharSequence localized = UiZh.text(s); label.setText(localized); setContentDescription(localized); }
 
         public void setIcon(int drawable) {
             icon.setImageDrawable(drawable == 0 ? null : PUi.icon(getContext(), drawable, textColor(kind)));

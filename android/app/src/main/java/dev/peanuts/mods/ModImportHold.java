@@ -46,9 +46,9 @@ public final class ModImportHold extends Service {
     @Override public int onStartCommand(Intent i, int flags, int startId) {
         pending = false;
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Adding mods", NotificationManager.IMPORTANCE_LOW));
-        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle("Adding a mod")
-                .setContentText("It shows in the game's Mods & Cheats when it is done.").setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, dev.peanuts.ui.UiZh.text("Adding mods").toString(), NotificationManager.IMPORTANCE_LOW));
+        Notification.Builder b = new Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.stat_sys_download).setContentTitle(dev.peanuts.ui.UiZh.text("Adding a mod"))
+                .setContentText(dev.peanuts.ui.UiZh.text("It shows in the game's Mods & Cheats when it is done.")).setOngoing(true).setOnlyAlertOnce(true).setProgress(0, 0, true);
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         try {

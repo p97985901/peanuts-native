@@ -298,7 +298,7 @@ public final class PanelPolish {
         row.addView(value, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         Runnable split = () -> {
             java.util.regex.Matcher x = VALUED.matcher(String.valueOf(label.getText()));
-            if (x.matches()) { name.setText(x.group(1)); value.setText(x.group(2)); } else { name.setText(label.getText()); value.setText(""); }
+            if (x.matches()) { name.setText(x.group(1)); value.setText(x.group(2)); } else { name.setText(label.getText()); value.setText(dev.peanuts.ui.UiZh.text("")); }
         };
         split.run();
         label.addTextChangedListener(new android.text.TextWatcher() {

@@ -84,7 +84,7 @@ public final class BuildLogUi {
                     text.setText(fm == null ? "The build log could not be made: " + sentence(fe) : "No build log of " + shown + " yet. A log is written from the next build on.");
                     share.setVisibility(View.GONE);
                     save.setVisibility(View.GONE);
-                    d.getButton(AlertDialog.BUTTON_NEGATIVE).setText("OK");
+                    d.getButton(AlertDialog.BUTTON_NEGATIVE).setText(dev.peanuts.ui.UiZh.text("OK"));
                     return;
                 }
                 text.setText(contents(fm));

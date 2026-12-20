@@ -84,7 +84,7 @@ final class HomeDock extends FrameLayout {
         glass.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         field.addView(glass, new LinearLayout.LayoutParams(PUi.dp(c, 24), PUi.dp(c, 24)));
         edit = new EditText(c);
-        edit.setHint("A game's name");
+        edit.setHint(dev.peanuts.ui.UiZh.text("A game's name"));
         edit.setSingleLine(true);
         edit.setBackground(null);
         edit.setTextSize(17);
@@ -98,11 +98,11 @@ final class HomeDock extends FrameLayout {
         x.setImageDrawable(CoverMarks.icon(c, "close", PUi.col(c, R.color.bn_text)));
         x.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         x.setPadding(PUi.dp(c, 11), PUi.dp(c, 11), PUi.dp(c, 11), PUi.dp(c, 11));
-        x.setContentDescription("Clear");
+        x.setContentDescription(dev.peanuts.ui.UiZh.text("Clear"));
         x.setClickable(true);
         x.setFocusable(true);
         x.setBackground(ThemeParts.pressable(c, ThemeParts.Part.BUTTON, PUi.col(c, R.color.bn_tint), PUi.dp(c, 999), 0, 0));
-        x.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> { if (edit.getText().length() > 0) edit.setText(""); else close(); }));
+        x.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> { if (edit.getText().length() > 0) edit.setText(dev.peanuts.ui.UiZh.text("")); else close(); }));
         field.addView(x, new LinearLayout.LayoutParams(PUi.dp(c, 44), PUi.dp(c, 44)));
         field.setVisibility(GONE);
         FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);

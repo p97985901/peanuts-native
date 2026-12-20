@@ -64,7 +64,7 @@ public final class Icons {
         if (d == null) return false;
         int size = tile.getLayoutParams() != null && tile.getLayoutParams().width > 0 ? tile.getLayoutParams().width : PUi.dp(c, 36);
         int inset = Math.max(0, (size - PUi.dp(c, size >= PUi.dp(c, 32) ? 22 : 18)) / 2);
-        tile.setText("");
+        tile.setText(dev.peanuts.ui.UiZh.text(""));
         tile.setForeground(new InsetDrawable(d, inset));
         return true;
     }
