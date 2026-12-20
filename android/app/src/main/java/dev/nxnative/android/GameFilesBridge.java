@@ -2,7 +2,10 @@ package dev.nxnative.android;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -12,6 +15,40 @@ import java.util.function.BooleanSupplier;
  */
 public final class GameFilesBridge {
     private GameFilesBridge() {}
+
+    /**
+     * Whether a completed mod variant was built from different source module IDs than the game's current pack. The variant records unchanged modules as
+     * {@code build} and mod-replaced modules as {@code mod_build}; compare both with the current game build so an old variant is rebuilt after a game update.
+     */
+    public static String variantStale(android.content.Context c, String titleId, File normalPack, File variantPack) {
+        if (normalPack == null || variantPack == null) return null;
+        try {
+            Map<String, String> current = packBuildIds(normalPack, false);
+            Map<String, String> built = packBuildIds(variantPack, true);
+            if (current.isEmpty() || built.isEmpty()) return null;
+            for (Map.Entry<String, String> e : built.entrySet()) {
+                String now = current.get(e.getKey());
+                if (now != null && !now.equalsIgnoreCase(e.getValue())) return "此含模组构建基于其他游戏版本，请重新构建。";
+            }
+        } catch (IOException | RuntimeException e) {
+            // An unreadable optional comparison must not make an otherwise playable variant fail to launch.
+        }
+        return null;
+    }
+
+    private static Map<String, String> packBuildIds(File pack, boolean includeModBuild) throws IOException {
+        Map<String, String> out = new LinkedHashMap<>();
+        File listing = new File(pack, "pack.tsv");
+        if (!listing.isFile()) return out;
+        for (String line : Files.readAllLines(listing.toPath(), StandardCharsets.UTF_8)) {
+            String[] cells = line.split("\\t", 2);
+            if (cells.length != 2 || !(cells[0].equals("build") || includeModBuild && cells[0].equals("mod_build"))) continue;
+            int eq = cells[1].indexOf('=');
+            if (eq <= 0 || eq == cells[1].length() - 1) continue;
+            out.put(cells[1].substring(0, eq).trim(), cells[1].substring(eq + 1).trim());
+        }
+        return out;
+    }
 
     /** The most one read of a game played from its NSP or XCI files gives (the importer's one-shot read caps it, nximport_jni.c readRomfsFile) */
     static final int DIRECT_MAX = 16 << 20;

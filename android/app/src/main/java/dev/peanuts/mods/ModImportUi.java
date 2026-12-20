@@ -38,7 +38,7 @@ public final class ModImportUi {
     public static void pick(Activity a, String titleId, Runnable onFolder, Runnable onZip) {
         dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(a);
         android.app.AlertDialog[] d = new android.app.AlertDialog[1];
-        box.addView(textBody(a, "请选择模组文件夹（包含 romfs/exefs，或采用 Atmosphère 目录结构）、ZIP 压缩包或 TKCL 模组包。"
+        box.addView(dev.peanuts.ui.PUi.body(a, "请选择模组文件夹（包含 romfs/exefs，或采用 Atmosphère 目录结构）、ZIP 压缩包或 TKCL 模组包。"
                 + "ZIP 内的 TKCL 会被检测；多份 TKCL 或包内选项需要你明确选择。暂不支持 7z、RAR 等格式，也不会调用外部解压工具。"
                 + "这里只添加设备上已有的文件，不会下载模组或查询在线目录。"));
         box.addView(row(a, "📁", "文件夹", v -> { d[0].dismiss(); onFolder.run(); }));
