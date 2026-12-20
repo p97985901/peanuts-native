@@ -92,16 +92,23 @@ jobs:
 
       - name: Assemble installable debug APK
         run: |
-          set -euxo pipefail
+          set -uo pipefail
           cd android/app
-          ./gradlew \
+          set +e
+          ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
             -PnxVersion=0.2.2.1-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
-            assembleDebug
+            assembleDebug 2>&1 | tee "$RUNNER_TEMP/gradle-build.log"
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            details="$(grep -E -A 8 -B 3 'What went wrong|Could not |error:|FAILURE:|Execution failed|Exception|failed' "$RUNNER_TEMP/gradle-build.log" | tail -n 60 | tr '\n' ' ' | cut -c1-60000)"
+            echo "::error title=Gradle build diagnostics::${details:-No matching Gradle diagnostics; see full runner log.}"
+            exit "$result"
+          fi
 
       - name: Verify APK and report size
         run: |
