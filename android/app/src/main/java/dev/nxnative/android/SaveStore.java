@@ -750,7 +750,7 @@ final class SaveStore {
         }
     }
 
-    private static void writeSynced(File f, byte[] data) throws IOException {
+    static void writeSynced(File f, byte[] data) throws IOException {
         try (FileOutputStream out = new FileOutputStream(f)) {
             out.write(data);
             out.getFD().sync();
