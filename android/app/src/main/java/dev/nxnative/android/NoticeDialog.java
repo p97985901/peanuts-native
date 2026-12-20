@@ -34,7 +34,7 @@ final class NoticeDialog {
         boolean force = kind == 2 && cfg.updateForce;
         boolean block = kind == 1 && cfg.maintBlock;
 
-        PadFocus.Builder b = new PadFocus.Builder(a);
+        dev.peanuts.ui.Sheet b = new dev.peanuts.ui.Sheet(a);
         b.setTitle(title(a, cfg, kind));
 
         LinearLayout box = new LinearLayout(a);
@@ -90,6 +90,7 @@ final class NoticeDialog {
             return false;
         });
         d.show();
+        if (d.getWindow() != null) PadFocus.watch(d.getWindow());
         if (kind == 2 && !force) d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> openUpdate(a, cfg));
     }
 

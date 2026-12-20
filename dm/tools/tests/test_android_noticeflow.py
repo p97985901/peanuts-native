@@ -36,7 +36,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('setJavaScriptEnabled(false)', dialog)
         self.assertIn('maintBlock', dialog)
         self.assertIn('finishAffinity', dialog)
-        self.assertIn('PadFocus.Builder', dialog)
+        self.assertIn('new dev.peanuts.ui.Sheet(a)', dialog)
+        self.assertIn('PadFocus.watch(d.getWindow())', dialog)
 
     def test_example_config_is_disabled_and_runtime_data_is_not_checked_in(self):
         sample = json.loads((REPO / 'peanuts/server/notice.example.json').read_text(encoding='utf-8'))
