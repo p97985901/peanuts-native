@@ -31,8 +31,18 @@ class F04Wiring(unittest.TestCase):
         self.assertIn('nxin_touch_event(nxin_touch *t, int action, int id, float x, float y, uint64_t now_ms)', h)
         api = (ROOT / 'dm/host/android/input_android.h').read_text(encoding='utf-8')
         for token in ('nxhost_touch_controls_floating(bool on)', 'nxhost_touch_controls_look_sens(float sensitivity)',
-                      'nxhost_touch_controls_gestures(const uint64_t keys[16])'):
+                      'nxhost_touch_controls_gestures(const uint64_t keys[16])', 'nxhost_touch_controls_set(const nxhost_touch_control *c, int n)',
+                      'nxhost_input_touch(int action, int id, float x, float y, uint64_t now_ms)'):
             self.assertIn(token, api)
+        host = (ROOT / 'dm/host/android/input_android.c').read_text(encoding='utf-8')
+        for token in ('void nxhost_touch_controls_floating(', 'void nxhost_touch_controls_look_sens(',
+                      'void nxhost_touch_controls_gestures(', 'void nxhost_touch_controls_enable(',
+                      'void nxhost_touch_layout(', 'int nxhost_touch_controls_set('):
+            self.assertIn(token, host)
+        jni = (ROOT / 'dm/host/android/jni_android.c').read_text(encoding='utf-8')
+        for token in ('{"touchControlsFloating", "(Z)V"', '{"touchControlsLookSens", "(F)V"',
+                      '{"touchControlsGestures", "([J)V"'):
+            self.assertIn(token, jni)
 
     def test_combo_codec_and_game_name_map(self):
         javac, java = shutil.which('javac'), shutil.which('java')

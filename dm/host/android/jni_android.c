@@ -39,11 +39,22 @@ static jboolean j_axes(JNIEnv *env, jclass c, jint dev, jintArray axes, jfloatAr
     return nxhost_input_axes(dev, (const int *)a, v, n);
 }
 static void j_deadzone(JNIEnv *env, jclass c, jfloat dz) { (void)env; (void)c; nxhost_input_deadzone(dz); }
-static void j_touch(JNIEnv *env, jclass c, jint action, jint id, jfloat x, jfloat y) { (void)env; (void)c; nxhost_input_touch(action, id, x, y); }
-static void j_touch2(JNIEnv *env, jclass c, jint action, jint id, jfloat x, jfloat y, jfloat size) { (void)env; (void)c; nxhost_input_touch2(action, id, x, y, size); }
-static void j_touch_tune(JNIEnv *env, jclass c, jint pair, jint diagonal, jboolean slide, jint method, jint contact) { (void)env; (void)c; nxhost_touch_tune(pair, diagonal, slide, method, contact); }
+static void j_touch(JNIEnv *env, jclass c, jint action, jint id, jfloat x, jfloat y) { (void)env; (void)c; nxhost_input_touch(action, id, x, y, 0); }
+static void j_touch2(JNIEnv *env, jclass c, jint action, jint id, jfloat x, jfloat y, jfloat size) { (void)env; (void)c; (void)size; nxhost_input_touch(action, id, x, y, 0); }
+static void j_touch_tune(JNIEnv *env, jclass c, jint pair, jint diagonal, jboolean slide, jint method, jint contact) { (void)env; (void)c; (void)pair; (void)diagonal; (void)slide; (void)method; (void)contact; }
 static void j_touch_layout(JNIEnv *env, jclass c, jfloat vw, jfloat vh, jfloat px, jfloat py, jfloat pw, jfloat ph) { (void)env; (void)c; nxhost_touch_layout(vw, vh, px, py, pw, ph); }
 static void j_touch_enable(JNIEnv *env, jclass c, jboolean on) { (void)env; (void)c; nxhost_touch_controls_enable(on); }
+static void j_touch_floating(JNIEnv *env, jclass c, jboolean on) { (void)env; (void)c; nxhost_touch_controls_floating(on); }
+static void j_touch_look_sens(JNIEnv *env, jclass c, jfloat sensitivity) { (void)env; (void)c; nxhost_touch_controls_look_sens(sensitivity); }
+static void j_touch_gestures(JNIEnv *env, jclass c, jlongArray values) {
+    uint64_t keys[16] = {0};
+    if (values) {
+        jsize n = (*env)->GetArrayLength(env, values); if (n > 16) n = 16;
+        jlong tmp[16] = {0}; (*env)->GetLongArrayRegion(env, values, 0, n, tmp);
+        for (jsize i = 0; i < n; i++) keys[i] = (uint64_t)tmp[i] & 0xffffu;
+    }
+    (void)c; nxhost_touch_controls_gestures(keys);
+}
 // Six floats per control: kind, buttons (DM_BTN_* bits, at most bit 15: exact in a float), stick, x, y, r
 static jfloatArray j_touch_controls(JNIEnv *env, jclass c) {
     (void)c; nxhost_touch_control t[NXT_MAX]; int n = nxhost_touch_controls(t, NXT_MAX); if (n > NXT_MAX) n = NXT_MAX;
@@ -67,10 +78,10 @@ static jobjectArray j_touch_labels(JNIEnv *env, jclass c) {
     return a;
 }
 static void j_touch_state(JNIEnv *env, jclass c, jlongArray pressed, jfloatArray stick) {
-    (void)c; uint64_t p[NXT_MAX] = {0}; float s[4];
+    (void)c; uint64_t p[NXT_MAX] = {0}; float s[8] = {0};
     nxhost_touch_controls_state(p, NXT_MAX, s);
     if (pressed) { int n = (*env)->GetArrayLength(env, pressed); if (n > NXT_MAX) n = NXT_MAX; (*env)->SetLongArrayRegion(env, pressed, 0, n, (const jlong *)p); }
-    if (stick && (*env)->GetArrayLength(env, stick) >= 4) (*env)->SetFloatArrayRegion(env, stick, 0, 4, s);
+    if (stick) { int n = (*env)->GetArrayLength(env, stick); if (n > 8) n = 8; if (n > 0) (*env)->SetFloatArrayRegion(env, stick, 0, n, s); }
 }
 static jboolean j_motion_start(JNIEnv *env, jclass c) { (void)env; (void)c; return nxhost_motion_start(); }
 static void j_motion_stop(JNIEnv *env, jclass c) { (void)env; (void)c; nxhost_motion_stop(); }
@@ -115,6 +126,9 @@ static const JNINativeMethod k_methods[] = {
     {"touchTune", "(IIZII)V", (void *)j_touch_tune},
     {"touchLayout", "(FFFFFF)V", (void *)j_touch_layout},
     {"touchControlsEnable", "(Z)V", (void *)j_touch_enable},
+    {"touchControlsFloating", "(Z)V", (void *)j_touch_floating},
+    {"touchControlsLookSens", "(F)V", (void *)j_touch_look_sens},
+    {"touchControlsGestures", "([J)V", (void *)j_touch_gestures},
     {"touchControls", "()[F", (void *)j_touch_controls},
     {"touchControlLabels", "()[Ljava/lang/String;", (void *)j_touch_labels},
     {"touchControlsSet", "([F)I", (void *)j_touch_set},
