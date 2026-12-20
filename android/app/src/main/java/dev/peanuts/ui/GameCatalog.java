@@ -22,7 +22,7 @@ final class GameCatalog {
 
     /** A game of the catalog */
     static final class Entry {
-        String titleId = "", name = "", since = "";
+        String titleId = "", name = "", english = "", since = "";
         boolean companion, isNew;
         final List<String> versions = new ArrayList<>();   // the versions this app builds, as players read them, newest first ("" for a base game without one)
         final List<Long> numbers = new ArrayList<>();      // the same builds' version numbers (0: the base game alone)
@@ -72,7 +72,8 @@ final class GameCatalog {
                 JSONObject g = games.getJSONObject(i);
                 Entry x = new Entry();
                 x.titleId = g.optString("title_id", "").toUpperCase(Locale.ROOT);
-                x.name = g.optString("name", x.titleId);
+                x.english = g.optString("name", x.titleId);
+                x.name = dev.peanuts.GameNames.display(x.titleId, g.optString("name_zh", "").isEmpty() ? x.english : g.optString("name_zh", x.english));
                 JSONArray b = g.optJSONArray("builds");
                 if (b != null) for (int k = 0; k < b.length(); k++) {
                     JSONObject o = b.getJSONObject(k);
@@ -90,7 +91,9 @@ final class GameCatalog {
                 strings(g.optJSONArray("aka"), x.aka);
                 long[] v = new long[x.numbers.size()];
                 for (int k = 0; k < v.length; k++) v[k] = x.numbers.get(k);
-                x.search = new GameSearch.Game(x.titleId, x.name, x.aka, v);
+                List<String> searchAliases = new ArrayList<>(x.aka);
+                if (!x.english.equalsIgnoreCase(x.name)) searchAliases.add(0, x.english);
+                x.search = new GameSearch.Game(x.titleId, x.name, searchAliases, v);
                 out.add(x);
             }
         } catch (Exception e) {

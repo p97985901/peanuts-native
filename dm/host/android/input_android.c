@@ -274,19 +274,17 @@ void nxhost_input_device_setup(int device, const char *map, float dz_left, float
 // race the readiness thread's setenv. Then read once and kept
 static int g_env_ready, g_touch_log = -1;   // under g_mu
 static int touch_log(void) { if (!g_env_ready) return 0; if (g_touch_log < 0) g_touch_log = getenv("DM_TOUCH_LOG") != NULL; return g_touch_log; }
-static int g_feel_said, g_layout_said;   // under g_mu: logged since the last change
+static int g_layout_said;   // under g_mu: logged since the last change
 void nxhost_input_env_changed(void) { pthread_mutex_lock(&g_mu); g_env_ready = 1; g_touch_log = -1; g_layout_said = 0; pthread_mutex_unlock(&g_mu); }
 static void log_said(void) {   // under g_mu
-    static const char *const how[3] = {"finger point", "contact area", "both"};
     const nxin_touch *t = &g_touch;
-    if (!g_feel_said) LOG("input: on-screen controls feel: two buttons at once %d %%, D-pad diagonals %d %%, D-pad slide %s, %s, contact size %d %%",
-                          t->pair, t->diagonal, t->dpad_slide ? "on" : "off", how[t->method], t->contact);
-    g_feel_said = 1;
     if (g_layout_said || !touch_log()) return;
     g_layout_said = 1;
-    for (int i = 0; i < t->n; i++) {   // centres in the view (0..1), radius in view heights
+    for (int i = 0; i < t->n; i++) {
         const nxhost_touch_control *k = &t->c[i];
-        LOG("input: on-screen control %d: %s %#llx at %.4f %.4f radius %.4f", i, k->kind == NXT_STICK ? "stick" : k->kind == NXT_DPAD ? "D-pad" : "button", (unsigned long long)k->buttons, k->x, k->y, k->r);
+        LOG("input: on-screen control %d: %s %#llx at %.4f %.4f radius %.4f", i,
+            k->kind == NXT_STICK ? "stick" : k->kind == NXT_DPAD ? "D-pad" : "button",
+            (unsigned long long)k->buttons, k->x, k->y, k->r);
     }
 }
 static void log_hold(void) {   // under g_mu
@@ -297,50 +295,33 @@ static void log_hold(void) {   // under g_mu
     for (int i = 0; i < 16; i++) if (b >> i & 1) { if (*s) strcat(s, "+"); strcat(s, nxin_switch_names[i]); }
     LOG("input: on-screen controls hold %s", *s ? s : "nothing");
 }
-void nxhost_input_touch2(int action, int id, float x, float y, float size) {
+void nxhost_input_touch(int action, int id, float x, float y, uint64_t now) {
     pthread_mutex_lock(&g_mu); touch_once();
     if (g_held) { pthread_mutex_unlock(&g_mu); return; }
     log_said();
-    int r = nxin_touch_event2(&g_touch, action, id, x, y, size);
+    int r = nxin_touch_event(&g_touch, action, id, x, y, now);
     if (r & 1) publish_touch_pad();
     if (r & 2) publish_fingers();
     if ((r & 1) && touch_log()) log_hold();
     pthread_mutex_unlock(&g_mu);
 }
-void nxhost_input_touch(int action, int id, float x, float y) { nxhost_input_touch2(action, id, x, y, 0); }
-void nxhost_touch_tune(int pair, int diagonal, bool dpad_slide, int method, int contact) {
+void nxhost_touch_controls_floating(bool on) {
     pthread_mutex_lock(&g_mu); touch_once();
-    const nxin_touch *t = &g_touch;
-    int was[5] = {t->pair, t->diagonal, t->dpad_slide, t->method, t->contact};
-    nxin_touch_tune(&g_touch, pair, diagonal, dpad_slide, method, contact);
-    int now[5] = {t->pair, t->diagonal, t->dpad_slide, t->method, t->contact};
-    if (memcmp(was, now, sizeof was)) g_feel_said = 0;
+    int was = g_touch.floating;
+    nxin_touch_floating(&g_touch, on);
+    if (was != g_touch.floating) { publish_touch_pad(); publish_fingers(); }
     pthread_mutex_unlock(&g_mu);
 }
-void nxhost_touch_layout(float vw, float vh, float px, float py, float pw, float ph) {
+void nxhost_touch_controls_look_sens(float sensitivity) {
     pthread_mutex_lock(&g_mu); touch_once();
-    if (vw > 0 && vh > 0) { g_touch.sw = vw; g_touch.sh = vh; }
-    if (pw > 0 && ph > 0) { g_touch.gx = px; g_touch.gy = py; g_touch.gw = pw; g_touch.gh = ph; }
+    g_touch.look_sens = sensitivity >= 0.5f && sensitivity <= 100.0f ? sensitivity : 1.0f;
     pthread_mutex_unlock(&g_mu);
 }
-static void touch_release_all(void) {   // under g_mu
-    if (!g_touch_init) return;
-    nxin_touch_event(&g_touch, AM_CANCEL, 0, 0, 0); publish_touch_pad(); publish_fingers();
-}
-void nxhost_touch_controls_enable(bool on) {
+void nxhost_touch_controls_gestures(const uint64_t keys[16]) {
     pthread_mutex_lock(&g_mu); touch_once();
-    if (g_touch.enabled != on) { touch_release_all(); g_touch.enabled = on; }
+    memset(g_touch.ges, 0, sizeof g_touch.ges);
+    if (keys) for (int i = 0; i < 16; i++) g_touch.ges[i / 4][i % 4] = keys[i] & 0xffffu;
     pthread_mutex_unlock(&g_mu);
-}
-int nxhost_touch_controls_set(const nxhost_touch_control *c, int n) {
-    pthread_mutex_lock(&g_mu); touch_once();
-    int kept = 0, r = nxin_touch_set_layout(&g_touch, c, n, &kept);
-    if (r & 1) publish_touch_pad();
-    if (r & 2) publish_fingers();
-    g_layout_said = 0;
-    pthread_mutex_unlock(&g_mu);
-    LOG("input: on-screen controls: %d, %s layout", kept, c && n > 0 ? "the launcher's" : "the default");
-    return kept;
 }
 int nxhost_touch_controls(nxhost_touch_control *out, int max) {
     pthread_mutex_lock(&g_mu); touch_once();
@@ -349,10 +330,10 @@ int nxhost_touch_controls(nxhost_touch_control *out, int max) {
     pthread_mutex_unlock(&g_mu);
     return all;
 }
-void nxhost_touch_controls_state(uint64_t *pressed, int max, float stick[4]) {
+void nxhost_touch_controls_state(uint64_t *pressed, int max, float stick[8]) {
     pthread_mutex_lock(&g_mu); touch_once();
     for (int i = 0; pressed && i < max && i < g_touch.n; i++) pressed[i] = g_touch.pressed[i];
-    if (stick) { stick[0] = g_touch.sx[0]; stick[1] = g_touch.sy[0]; stick[2] = g_touch.sx[1]; stick[3] = g_touch.sy[1]; }
+    if (stick) { stick[0] = g_touch.sx[0]; stick[1] = g_touch.sy[0]; stick[2] = g_touch.sx[1]; stick[3] = g_touch.sy[1]; stick[4] = g_touch.fx; stick[5] = g_touch.fy; stick[6] = (float)g_touch.factive; stick[7] = 0; }
     pthread_mutex_unlock(&g_mu);
 }
 

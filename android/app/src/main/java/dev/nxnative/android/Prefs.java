@@ -261,6 +261,7 @@ final class Prefs {
             for (Profile.Option opt : p.options) e.remove(gameKey("opt_" + opt.env, titleId));
         }
         e.commit();
+        TouchControlsF04.resetGame(c, titleId);
     }
 
     // ---- Recommended settings per phone (game.tsv recommend rows: Recommend). Computed at each read, never stored: a release that changes a recommendation reaches every

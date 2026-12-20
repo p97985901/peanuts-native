@@ -219,6 +219,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "十三机兵防卫圈",
       "aka": [],
       "profile": "dm/games/01003FC01670C000/game.tsv",
       "note": "dm/games/01003FC01670C000/README.md"
@@ -241,6 +242,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "高级战争1+2：重启营地",
       "aka": [],
       "profile": "dm/games/0100300012F2A000/game.tsv",
       "note": "dm/games/0100300012F2A000/README.md"
@@ -261,6 +263,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "AI：梦境档案 涅槃计划",
       "aka": [],
       "profile": "dm/games/0100713016CCC000/game.tsv",
       "note": "dm/games/0100713016CCC000/README.md"
@@ -281,6 +284,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "集合啦！动物森友会",
       "aka": [],
       "profile": "dm/games/01006F8002326000/game.tsv",
       "note": "dm/games/01006F8002326000/README.md"
@@ -303,6 +307,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010047000E9AA000/game.tsv",
       "note": "dm/games/010047000E9AA000/README.md"
@@ -325,6 +330,7 @@
       "contributors": [
         "ydorb-design"
       ],
+      "name_zh": "阿斯特利布拉 Revision",
       "aka": [],
       "profile": "dm/games/0100F8D01A06E000/game.tsv",
       "note": "dm/games/0100F8D01A06E000/README.md"
@@ -345,6 +351,7 @@
       "companion": false,
       "since": null,
       "contributors": [],
+      "name_zh": "异界锁链",
       "aka": [],
       "profile": "dm/games/01007300020FA000/game.tsv",
       "note": "dm/games/01007300020FA000/README.md"
@@ -372,6 +379,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "球与深坑",
       "aka": [],
       "profile": "dm/games/010086A022444000/game.tsv",
       "note": "dm/games/010086A022444000/README.md"
@@ -394,6 +402,7 @@
       "contributors": [
         "murizada1"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100E870163CA000/game.tsv",
       "note": "dm/games/0100E870163CA000/README.md"
@@ -416,6 +425,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "蝙蝠侠：阿卡姆骑士",
       "aka": [],
       "profile": "dm/games/0100ACD0163D0000/game.tsv",
       "note": "dm/games/0100ACD0163D0000/README.md"
@@ -438,6 +448,7 @@
       "contributors": [
         "marojiro"
       ],
+      "name_zh": "战场兄弟",
       "aka": [],
       "profile": "dm/games/0100C5000F294000/game.tsv",
       "note": "dm/games/0100C5000F294000/README.md"
@@ -458,6 +469,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "猎天使魔女",
       "aka": [],
       "profile": "dm/games/010076F0049A2000/game.tsv",
       "note": "dm/games/010076F0049A2000/README.md"
@@ -478,6 +490,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "猎天使魔女2",
       "aka": [],
       "profile": "dm/games/01007960049A0000/game.tsv",
       "note": "dm/games/01007960049A0000/README.md"
@@ -498,6 +511,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "猎天使魔女3",
       "aka": [],
       "profile": "dm/games/01004A4010FEA000/game.tsv",
       "note": "dm/games/01004A4010FEA000/README.md"
@@ -518,6 +532,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100D560102C8000/game.tsv",
       "note": "dm/games/0100D560102C8000/README.md"
@@ -540,6 +555,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "布鲁伊：电子游戏",
       "aka": [],
       "profile": "dm/games/01008C2019598000/game.tsv",
       "note": "dm/games/01008C2019598000/README.md"
@@ -560,6 +576,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01009970122E4000/game.tsv",
       "note": "dm/games/01009970122E4000/README.md"
@@ -582,6 +599,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "武装原型",
       "aka": [],
       "profile": "dm/games/010060A00B53C000/game.tsv",
       "note": "dm/games/010060A00B53C000/README.md"
@@ -604,6 +622,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01002EF01A316000/game.tsv",
       "note": "dm/games/01002EF01A316000/README.md"
@@ -626,6 +645,7 @@
       "contributors": [
         "murizada1"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100DBF01000A000/game.tsv",
       "note": "dm/games/0100DBF01000A000/README.md"
@@ -648,6 +668,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "前进！奇诺比奥队长",
       "aka": [],
       "profile": "dm/games/01009BF0072D4000/game.tsv",
       "note": "dm/games/01009BF0072D4000/README.md"
@@ -668,6 +689,7 @@
       "companion": false,
       "since": null,
       "contributors": [],
+      "name_zh": "队长小翼2：世界斗士",
       "aka": [],
       "profile": "dm/games/01009720213B0000/game.tsv",
       "note": "dm/games/01009720213B0000/README.md"
@@ -688,6 +710,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "队长小翼：新秀崛起",
       "aka": [],
       "profile": "dm/games/0100EAE010560000/game.tsv",
       "note": "dm/games/0100EAE010560000/README.md"
@@ -708,6 +731,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "恶魔城：贝尔蒙特的诅咒",
       "aka": [],
       "profile": "dm/games/0100BA4026E94000/game.tsv",
       "note": "dm/games/0100BA4026E94000/README.md"
@@ -728,6 +752,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "锁链回声",
       "aka": [],
       "profile": "dm/games/0100C510166F0000/game.tsv",
       "note": "dm/games/0100C510166F0000/README.md"
@@ -750,6 +775,7 @@
       "contributors": [
         "aaron4567891-prog"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010073401175E000/game.tsv",
       "note": "dm/games/010073401175E000/README.md"
@@ -772,6 +798,7 @@
       "contributors": [
         "Sed-El"
       ],
+      "name_zh": "古惑狼 疯狂三部曲",
       "aka": [],
       "profile": "dm/games/0100D1B006744000/game.tsv",
       "note": "dm/games/0100D1B006744000/README.md"
@@ -792,6 +819,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "古惑狼赛车：氮气加速",
       "aka": [],
       "profile": "dm/games/0100F9F00C696000/game.tsv",
       "note": "dm/games/0100F9F00C696000/README.md"
@@ -814,6 +842,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "最终幻想VII：核心危机 Reunion",
       "aka": [],
       "profile": "dm/games/01004BC0166CC000/game.tsv",
       "note": "dm/games/01004BC0166CC000/README.md"
@@ -836,6 +865,7 @@
       "contributors": [
         "bryan-era24"
       ],
+      "name_zh": "咩咩启示录",
       "aka": [],
       "profile": "dm/games/01002E7016C46000/game.tsv",
       "note": "dm/games/01002E7016C46000/README.md"
@@ -856,6 +886,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "潜水员戴夫",
       "aka": [],
       "profile": "dm/games/010097F018538000/game.tsv",
       "note": "dm/games/010097F018538000/README.md"
@@ -878,6 +909,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "重生细胞",
       "aka": [],
       "profile": "dm/games/0100646009FBE000/game.tsv",
       "note": "dm/games/0100646009FBE000/README.md"
@@ -900,6 +932,7 @@
       "contributors": [
         "marojiro"
       ],
+      "name_zh": "生死格斗：沙滩排球3 Scarlet",
       "aka": [],
       "profile": "dm/games/01009CC00C97C000/game.tsv",
       "note": "dm/games/01009CC00C97C000/README.md"
@@ -920,6 +953,7 @@
       "companion": false,
       "since": null,
       "contributors": [],
+      "name_zh": "鬼灭之刃 火之神血风谭2",
       "aka": [],
       "profile": "dm/games/0100AD80208A8000/game.tsv",
       "note": "dm/games/0100AD80208A8000/README.md"
@@ -940,6 +974,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "暗黑破坏神III 永恒之战版",
       "aka": [],
       "profile": "dm/games/01001B300B9BE000/game.tsv",
       "note": "dm/games/01001B300B9BE000/README.md"
@@ -962,6 +997,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "数码宝贝物语 时空异客",
       "aka": [],
       "profile": "dm/games/010062E01FE0C000/game.tsv",
       "note": "dm/games/010062E01FE0C000/README.md"
@@ -984,6 +1020,7 @@
       "contributors": [
         "delusional-png"
       ],
+      "name_zh": "派遣",
       "aka": [],
       "profile": "dm/games/01008BA02525A000/game.tsv",
       "note": "dm/games/01008BA02525A000/README.md"
@@ -1006,6 +1043,7 @@
       "contributors": [
         "aaron4567891-prog"
       ],
+      "name_zh": "大金刚国度：回归 HD",
       "aka": [],
       "profile": "dm/games/01009D901BC56000/game.tsv",
       "note": "dm/games/01009D901BC56000/README.md"
@@ -1028,6 +1066,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100C1F0051B6000/game.tsv",
       "note": "dm/games/0100C1F0051B6000/README.md"
@@ -1050,6 +1089,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010073700E412000/game.tsv",
       "note": "dm/games/010073700E412000/README.md"
@@ -1072,6 +1112,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01009B50139A8000/game.tsv",
       "note": "dm/games/01009B50139A8000/README.md"
@@ -1099,6 +1140,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "双截龙再临",
       "aka": [],
       "profile": "dm/games/01006AE02236C000/game.tsv",
       "note": "dm/games/01006AE02236C000/README.md"
@@ -1126,6 +1168,7 @@
       "contributors": [
         "dnyan007"
       ],
+      "name_zh": "龙珠斗士Z",
       "aka": [],
       "profile": "dm/games/0100A250097F0000/game.tsv",
       "note": "dm/games/0100A250097F0000/README.md"
@@ -1146,6 +1189,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "龙珠Z 卡卡罗特 + 新觉醒篇",
       "aka": [],
       "profile": "dm/games/010051C0134F8000/game.tsv",
       "note": "dm/games/010051C0134F8000/README.md"
@@ -1173,6 +1217,7 @@
       "contributors": [
         "dnyan007"
       ],
+      "name_zh": "龙珠 电光炸裂！ZERO",
       "aka": [],
       "profile": "dm/games/010035F022078000/game.tsv",
       "note": "dm/games/010035F022078000/README.md"
@@ -1196,6 +1241,7 @@
         "KylerN45",
         "giftederic"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100D7C01F254000/game.tsv",
       "note": "dm/games/0100D7C01F254000/README.md"
@@ -1216,6 +1262,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "勇者斗恶龙III HD-2D重制版",
       "aka": [],
       "profile": "dm/games/01003E601E324000/game.tsv",
       "note": "dm/games/01003E601E324000/README.md"
@@ -1248,6 +1295,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "勇者斗恶龙VII 重制版",
       "aka": [],
       "profile": "dm/games/0100A9D01C446000/game.tsv",
       "note": "dm/games/0100A9D01C446000/README.md"
@@ -1268,6 +1316,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "勇者斗恶龙XI S：寻觅逝去的时光",
       "aka": [],
       "profile": "dm/games/01006C300E9F0000/game.tsv",
       "note": "dm/games/01006C300E9F0000/README.md"
@@ -1290,6 +1339,7 @@
       "contributors": [
         "ridhanwara"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010032B01C6F2000/game.tsv",
       "note": "dm/games/010032B01C6F2000/README.md"
@@ -1322,6 +1372,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "EA SPORTS FC 27",
       "aka": [],
       "profile": "dm/games/0100C49025D3E000/game.tsv",
       "note": "dm/games/0100C49025D3E000/README.md"
@@ -1342,6 +1393,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "欧罗巴",
       "aka": [],
       "profile": "dm/games/0100C8E01DD16000/game.tsv",
       "note": "dm/games/0100C8E01DD16000/README.md"
@@ -1369,6 +1421,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "FANTASIAN 新次元",
       "aka": [],
       "profile": "dm/games/01001BB01E8E2000/game.tsv",
       "note": "dm/games/01001BB01E8E2000/README.md"
@@ -1396,6 +1449,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "幻想生活i：偷走时间的少女",
       "aka": [],
       "profile": "dm/games/0100755017EE0000/game.tsv",
       "note": "dm/games/0100755017EE0000/README.md"
@@ -1418,6 +1472,7 @@
       "contributors": [
         "shamonj03"
       ],
+      "name_zh": "最终幻想 像素复刻版",
       "aka": [],
       "profile": "dm/games/01000EA014150000/game.tsv",
       "note": "dm/games/01000EA014150000/README.md"
@@ -1438,6 +1493,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "最终幻想：共鸣",
       "aka": [],
       "profile": "dm/games/0100606026F12000/game.tsv",
       "note": "dm/games/0100606026F12000/README.md"
@@ -1460,6 +1516,7 @@
       "contributors": [
         "joonhyuk"
       ],
+      "name_zh": "最终幻想：共鸣（亚洲版）",
       "aka": [],
       "profile": "dm/games/0100B8A026F14000/game.tsv",
       "note": "dm/games/0100B8A026F14000/README.md"
@@ -1490,6 +1547,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010038B015560000/game.tsv",
       "note": "dm/games/010038B015560000/README.md"
@@ -1512,6 +1570,7 @@
       "contributors": [
         "shamonj03"
       ],
+      "name_zh": "最终幻想XII：黄道年代",
       "aka": [],
       "profile": "dm/games/0100EB100AB42000/game.tsv",
       "note": "dm/games/0100EB100AB42000/README.md"
@@ -1532,6 +1591,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "火焰纹章 Engage",
       "aka": [],
       "profile": "dm/games/0100A6301214E000/game.tsv",
       "note": "dm/games/0100A6301214E000/README.md"
@@ -1552,6 +1612,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "火焰纹章 风花雪月",
       "aka": [
         "FE3H"
       ],
@@ -1576,6 +1637,7 @@
       "contributors": [
         "ydorb-design"
       ],
+      "name_zh": "格林魔书 OnceMore",
       "aka": [],
       "profile": "dm/games/0100189018E56000/game.tsv",
       "note": "dm/games/0100189018E56000/README.md"
@@ -1596,6 +1658,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "哈迪斯",
       "aka": [],
       "profile": "dm/games/0100535012974000/game.tsv",
       "note": "dm/games/0100535012974000/README.md"
@@ -1621,6 +1684,7 @@
       "companion": true,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "哈迪斯II",
       "aka": [],
       "profile": "dm/games/0100A00019DE0000/game.tsv",
       "note": "dm/games/0100A00019DE0000/README.md"
@@ -1643,6 +1707,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "霍格沃茨之遗",
       "aka": [],
       "profile": "dm/games/0100F7E00C70E000/game.tsv",
       "note": "dm/games/0100F7E00C70E000/README.md"
@@ -1665,6 +1730,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "空洞骑士",
       "aka": [],
       "profile": "dm/games/0100633007D48000/game.tsv",
       "note": "dm/games/0100633007D48000/README.md"
@@ -1697,6 +1763,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "空洞骑士：丝之歌",
       "aka": [],
       "profile": "dm/games/010013C00E930000/game.tsv",
       "note": "dm/games/010013C00E930000/README.md"
@@ -1722,6 +1789,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "塞尔达无双 灾厄启示录",
       "aka": [],
       "profile": "dm/games/01002B00111A2000/game.tsv",
       "note": "dm/games/01002B00111A2000/README.md"
@@ -1744,6 +1812,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100BC60099FE000/game.tsv",
       "note": "dm/games/0100BC60099FE000/README.md"
@@ -1764,6 +1833,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100B36008F90000/game.tsv",
       "note": "dm/games/0100B36008F90000/README.md"
@@ -1786,6 +1856,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010027F017B12000/game.tsv",
       "note": "dm/games/010027F017B12000/README.md"
@@ -1813,6 +1884,7 @@
       "contributors": [
         "trustworthytroi"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100D2D009028000/game.tsv",
       "note": "dm/games/0100D2D009028000/README.md"
@@ -1835,6 +1907,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100B1F023E08000/game.tsv",
       "note": "dm/games/0100B1F023E08000/README.md"
@@ -1857,6 +1930,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "K-Pop Rising：梦想闪耀",
       "aka": [],
       "profile": "dm/games/0100C9302832C000/game.tsv",
       "note": "dm/games/0100C9302832C000/README.md"
@@ -1879,6 +1953,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100D7000C2C6000/game.tsv",
       "note": "dm/games/0100D7000C2C6000/README.md"
@@ -1899,6 +1974,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010090C022978001/game.tsv",
       "note": "dm/games/010090C022978001/README.md"
@@ -1919,6 +1995,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010090C022978003/game.tsv",
       "note": "dm/games/010090C022978003/README.md"
@@ -1941,6 +2018,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "星之卡比 探索发现",
       "aka": [],
       "profile": "dm/games/01004D300C5AE000/game.tsv",
       "note": "dm/games/01004D300C5AE000/README.md"
@@ -1963,6 +2041,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "星之卡比 新星同盟",
       "aka": [],
       "profile": "dm/games/01007E3006DDA000/game.tsv",
       "note": "dm/games/01007E3006DDA000/README.md"
@@ -1985,6 +2064,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "星之卡比 Wii 豪华版",
       "aka": [],
       "profile": "dm/games/01006B601380E000/game.tsv",
       "note": "dm/games/01006B601380E000/README.md"
@@ -2007,6 +2087,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "乐高2K竞速",
       "aka": [],
       "profile": "dm/games/0100739018020000/game.tsv",
       "note": "dm/games/0100739018020000/README.md"
@@ -2029,6 +2110,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "乐高城市：卧底",
       "aka": [],
       "profile": "dm/games/010085500130A000/game.tsv",
       "note": "dm/games/010085500130A000/README.md"
@@ -2051,6 +2133,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "乐高漫威超级英雄",
       "aka": [],
       "profile": "dm/games/01006F600FFC8000/game.tsv",
       "note": "dm/games/01006F600FFC8000/README.md"
@@ -2071,6 +2154,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "路易吉洋馆3",
       "aka": [],
       "profile": "dm/games/0100DCA0064A6000/game.tsv",
       "note": "dm/games/0100DCA0064A6000/README.md"
@@ -2093,6 +2177,7 @@
       "contributors": [
         "aaron4567891-prog"
       ],
+      "name_zh": "马力欧＆路易吉RPG 兄弟齐航",
       "aka": [],
       "profile": "dm/games/01006D0017F7A000/game.tsv",
       "note": "dm/games/01006D0017F7A000/README.md"
@@ -2115,6 +2200,7 @@
       "contributors": [
         "jhuerta27"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010067300059A000/game.tsv",
       "note": "dm/games/010067300059A000/README.md"
@@ -2142,6 +2228,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "马力欧卡丁车8 豪华版",
       "aka": [],
       "profile": "dm/games/0100152000022000/game.tsv",
       "note": "dm/games/0100152000022000/README.md"
@@ -2164,6 +2251,7 @@
       "contributors": [
         "virizar"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100BDE00862A000/game.tsv",
       "note": "dm/games/0100BDE00862A000/README.md"
@@ -2192,6 +2280,7 @@
         "Filip722",
         "Kyss007"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100B99019412000/game.tsv",
       "note": "dm/games/0100B99019412000/README.md"
@@ -2212,6 +2301,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "超侦探事件簿 雾雨谜宫",
       "aka": [],
       "profile": "dm/games/0100149019460000/game.tsv",
       "note": "dm/games/0100149019460000/README.md"
@@ -2232,6 +2322,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "洛克人11",
       "aka": [],
       "profile": "dm/games/0100B0C0086B0000/game.tsv",
       "note": "dm/games/0100B0C0086B0000/README.md"
@@ -2254,6 +2345,7 @@
       "contributors": [
         "ddagent"
       ],
+      "name_zh": "洛克人 流星合集",
       "aka": [],
       "profile": "dm/games/0100C99024EDE000/game.tsv",
       "note": "dm/games/0100C99024EDE000/README.md"
@@ -2276,6 +2368,7 @@
       "contributors": [
         "pd-phuc"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010012301932A000/game.tsv",
       "note": "dm/games/010012301932A000/README.md"
@@ -2296,6 +2389,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "密特罗德 生存恐惧",
       "aka": [],
       "profile": "dm/games/010093801237C000/game.tsv",
       "note": "dm/games/010093801237C000/README.md"
@@ -2318,6 +2412,7 @@
       "contributors": [
         "raptaml"
       ],
+      "name_zh": "密特罗德 Prime 复刻版",
       "aka": [],
       "profile": "dm/games/010012101468C000/game.tsv",
       "note": "dm/games/010012101468C000/README.md"
@@ -2340,6 +2435,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "恐龙战队：丽达的倒带",
       "aka": [],
       "profile": "dm/games/0100CAC01C2E4000/game.tsv",
       "note": "dm/games/0100CAC01C2E4000/README.md"
@@ -2360,6 +2456,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "掘地米娜",
       "aka": [],
       "profile": "dm/games/0100DCD01F306000/game.tsv",
       "note": "dm/games/0100DCD01F306000/README.md"
@@ -2382,6 +2479,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "我的世界：地下城II",
       "aka": [],
       "profile": "dm/games/0100A7C01B792000/game.tsv",
       "note": "dm/games/0100A7C01B792000/README.md"
@@ -2405,6 +2503,7 @@
         "bombastompa",
         "stiben7"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100B04011742000/game.tsv",
       "note": "dm/games/0100B04011742000/README.md"
@@ -2432,6 +2531,7 @@
       "contributors": [
         "Alliance-Sky"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100E21011446000/game.tsv",
       "note": "dm/games/0100E21011446000/README.md"
@@ -2452,6 +2552,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "怪物圣所",
       "aka": [],
       "profile": "dm/games/0100A0F00DA68000/game.tsv",
       "note": "dm/games/0100A0F00DA68000/README.md"
@@ -2474,6 +2575,7 @@
       "contributors": [
         "ridhanwara"
       ],
+      "name_zh": "MotoGP 25",
       "aka": [],
       "profile": "dm/games/01006C7021024000/game.tsv",
       "note": "dm/games/01006C7021024000/README.md"
@@ -2494,6 +2596,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "沙石镇时光",
       "aka": [],
       "profile": "dm/games/0100B63016916000/game.tsv",
       "note": "dm/games/0100B63016916000/README.md"
@@ -2516,6 +2619,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "火影忍者×博人传 终极风暴羁绊",
       "aka": [],
       "profile": "dm/games/01005A20190A6000/game.tsv",
       "note": "dm/games/01005A20190A6000/README.md"
@@ -2538,6 +2642,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "火影忍者×博人传 终极风暴羁绊（美版）",
       "aka": [],
       "profile": "dm/games/0100D2D0190A4000/game.tsv",
       "note": "dm/games/0100D2D0190A4000/README.md"
@@ -2563,6 +2668,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100CBF022E18000/game.tsv",
       "note": "dm/games/0100CBF022E18000/README.md"
@@ -2585,6 +2691,7 @@
       "contributors": [
         "ssv0225"
       ],
+      "name_zh": "宝可梦随乐拍",
       "aka": [],
       "profile": "dm/games/0100F4300BF2C000/game.tsv",
       "note": "dm/games/0100F4300BF2C000/README.md"
@@ -2605,6 +2712,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "尼尔：机械纪元",
       "aka": [],
       "profile": "dm/games/0100B8E016F76000/game.tsv",
       "note": "dm/games/0100B8E016F76000/README.md"
@@ -2625,6 +2733,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "英雄不再3",
       "aka": [],
       "profile": "dm/games/01007C600EB42000/game.tsv",
       "note": "dm/games/01007C600EB42000/README.md"
@@ -2647,6 +2756,7 @@
       "contributors": [
         "Alliance-Sky"
       ],
+      "name_zh": "歧路旅人",
       "aka": [],
       "profile": "dm/games/010057D006492000/game.tsv",
       "note": "dm/games/010057D006492000/README.md"
@@ -2667,6 +2777,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "歧路旅人0",
       "aka": [],
       "profile": "dm/games/01005270232F2000/game.tsv",
       "note": "dm/games/01005270232F2000/README.md"
@@ -2689,6 +2800,7 @@
       "contributors": [
         "zelkibuilds"
       ],
+      "name_zh": "歧路旅人II",
       "aka": [],
       "profile": "dm/games/0100A3501946E000/game.tsv",
       "note": "dm/games/0100A3501946E000/README.md"
@@ -2711,6 +2823,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100BDF0197C8000/game.tsv",
       "note": "dm/games/0100BDF0197C8000/README.md"
@@ -2731,6 +2844,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "海贼王：奥德赛 豪华版",
       "aka": [],
       "profile": "dm/games/0100D9601A994000/game.tsv",
       "note": "dm/games/0100D9601A994000/README.md"
@@ -2756,6 +2870,7 @@
       "companion": false,
       "since": "0.1.9",
       "contributors": [],
+      "name_zh": "海贼无双4",
       "aka": [],
       "profile": "dm/games/01008FE00E2F6000/game.tsv",
       "note": "dm/games/01008FE00E2F6000/README.md"
@@ -2778,6 +2893,7 @@
       "contributors": [
         "ltkien0105"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010061D00DB74000/game.tsv",
       "note": "dm/games/010061D00DB74000/README.md"
@@ -2798,6 +2914,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "精灵与萤火意志",
       "aka": [],
       "profile": "dm/games/01008DD013200000/game.tsv",
       "note": "dm/games/01008DD013200000/README.md"
@@ -2825,6 +2942,7 @@
       "contributors": [
         "murizada1"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01003DC0144B6000/game.tsv",
       "note": "dm/games/01003DC0144B6000/README.md"
@@ -2847,6 +2965,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "纸片马力欧：千年之门",
       "aka": [],
       "profile": "dm/games/0100ECD018EBE000/game.tsv",
       "note": "dm/games/0100ECD018EBE000/README.md"
@@ -2869,6 +2988,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "胡椒研磨机",
       "aka": [],
       "profile": "dm/games/0100B98019068000/game.tsv",
       "note": "dm/games/0100B98019068000/README.md"
@@ -2891,6 +3011,7 @@
       "contributors": [
         "Alliance-Sky"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010062B01525C000/game.tsv",
       "note": "dm/games/010062B01525C000/README.md"
@@ -2911,6 +3032,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "女神异闻录5 皇家版",
       "aka": [],
       "profile": "dm/games/01005CA01580E000/game.tsv",
       "note": "dm/games/01005CA01580E000/README.md"
@@ -2933,6 +3055,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S",
       "aka": [],
       "profile": "dm/games/0100BA0003EEA000/game.tsv",
       "note": "dm/games/0100BA0003EEA000/README.md"
@@ -2955,6 +3078,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S 创世代与大师系统版",
       "aka": [],
       "profile": "dm/games/010089701567A000/game.tsv",
       "note": "dm/games/010089701567A000/README.md"
@@ -2977,6 +3101,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S2",
       "aka": [],
       "profile": "dm/games/0100C9600A88E000/game.tsv",
       "note": "dm/games/0100C9600A88E000/README.md"
@@ -2999,6 +3124,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S3",
       "aka": [],
       "profile": "dm/games/010079200D330000/game.tsv",
       "note": "dm/games/010079200D330000/README.md"
@@ -3021,6 +3147,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S4",
       "aka": [],
       "profile": "dm/games/0100C250115DC000/game.tsv",
       "note": "dm/games/0100C250115DC000/README.md"
@@ -3043,6 +3170,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S5",
       "aka": [],
       "profile": "dm/games/0100AC30133EC000/game.tsv",
       "note": "dm/games/0100AC30133EC000/README.md"
@@ -3065,6 +3193,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S6",
       "aka": [],
       "profile": "dm/games/010025901432A000/game.tsv",
       "note": "dm/games/010025901432A000/README.md"
@@ -3087,6 +3216,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S7",
       "aka": [],
       "profile": "dm/games/01009B2016104000/game.tsv",
       "note": "dm/games/01009B2016104000/README.md"
@@ -3109,6 +3239,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S8",
       "aka": [],
       "profile": "dm/games/01002CE017D26000/game.tsv",
       "note": "dm/games/01002CE017D26000/README.md"
@@ -3131,6 +3262,7 @@
       "contributors": [
         "zeedif"
       ],
+      "name_zh": "数织 S9",
       "aka": [],
       "profile": "dm/games/010021A0197BA000/game.tsv",
       "note": "dm/games/010021A0197BA000/README.md"
@@ -3151,6 +3283,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "宝可梦 晶灿钻石",
       "aka": [
         "BDSP"
       ],
@@ -3173,6 +3306,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "宝可梦传说 阿尔宙斯",
       "aka": [],
       "profile": "dm/games/01001F5010DFA000/game.tsv",
       "note": "dm/games/01001F5010DFA000/README.md"
@@ -3193,6 +3327,7 @@
       "companion": true,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "宝可梦传说 Z-A",
       "aka": [],
       "profile": "dm/games/0100F43008C44000/game.tsv",
       "note": "dm/games/0100F43008C44000/README.md"
@@ -3215,6 +3350,7 @@
       "contributors": [
         "shamonj03"
       ],
+      "name_zh": "宝可梦不可思议迷宫 救助队DX",
       "aka": [],
       "profile": "dm/games/01003D200BAA2000/game.tsv",
       "note": "dm/games/01003D200BAA2000/README.md"
@@ -3235,6 +3371,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "宝可梦 朱",
       "aka": [
         "SV"
       ],
@@ -3257,6 +3394,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "宝可梦 盾",
       "aka": [
         "SwSh"
       ],
@@ -3279,6 +3417,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "宝可梦 明亮珍珠",
       "aka": [
         "BDSP"
       ],
@@ -3301,6 +3440,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "宝可梦 剑",
       "aka": [
         "SwSh"
       ],
@@ -3323,6 +3463,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "宝可梦 紫",
       "aka": [
         "SV"
       ],
@@ -3347,6 +3488,7 @@
       "contributors": [
         "fireworksordie"
       ],
+      "name_zh": "宝可梦 Let's Go！伊布",
       "aka": [
         "LGPE"
       ],
@@ -3371,6 +3513,7 @@
       "contributors": [
         "fireworksordie"
       ],
+      "name_zh": "宝可梦 Let's Go！皮卡丘",
       "aka": [
         "LGPE"
       ],
@@ -3393,6 +3536,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01007E301AA90000/game.tsv",
       "note": "dm/games/01007E301AA90000/README.md"
@@ -3413,6 +3557,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01007820196A6000/game.tsv",
       "note": "dm/games/01007820196A6000/README.md"
@@ -3433,6 +3578,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "生化危机4",
       "aka": [],
       "profile": "dm/games/010099A00BC1E000/game.tsv",
       "note": "dm/games/010099A00BC1E000/README.md"
@@ -3455,6 +3601,7 @@
       "contributors": [
         "aldotms89"
       ],
+      "name_zh": "生化危机6",
       "aka": [],
       "profile": "dm/games/01002A000CD48000/game.tsv",
       "note": "dm/games/01002A000CD48000/README.md"
@@ -3477,6 +3624,7 @@
       "contributors": [
         "Coolaaron88"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100D9F01D474000/game.tsv",
       "note": "dm/games/0100D9F01D474000/README.md"
@@ -3509,6 +3657,7 @@
       "contributors": [
         "Alliance-Sky"
       ],
+      "name_zh": "星之海",
       "aka": [],
       "profile": "dm/games/01008C0016544000/game.tsv",
       "note": "dm/games/01008C0016544000/README.md"
@@ -3529,6 +3678,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "真·女神转生V Vengeance",
       "aka": [],
       "profile": "dm/games/010069C01AB82000/game.tsv",
       "note": "dm/games/010069C01AB82000/README.md"
@@ -3549,6 +3699,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01005EA01C0FC000/game.tsv",
       "note": "dm/games/01005EA01C0FC000/README.md"
@@ -3571,6 +3722,7 @@
       "contributors": [
         "nomnomab"
       ],
+      "name_zh": "间谍过家家 日记大作战",
       "aka": [
         "SPY x ANYA"
       ],
@@ -3593,6 +3745,7 @@
       "companion": true,
       "since": "0.1.7",
       "contributors": [],
+      "name_zh": "星之海洋 第二个故事R",
       "aka": [],
       "profile": "dm/games/010065301A2E0000/game.tsv",
       "note": "dm/games/010065301A2E0000/README.md"
@@ -3620,6 +3773,7 @@
       "contributors": [
         "skyhong2002"
       ],
+      "name_zh": "命运石之门 Re:Boot",
       "aka": [],
       "profile": "dm/games/01008BC024FDE000/game.tsv",
       "note": "dm/games/01008BC024FDE000/README.md"
@@ -3642,6 +3796,7 @@
       "contributors": [
         "JosiahHumphrey"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010008C00B2F2000/game.tsv",
       "note": "dm/games/010008C00B2F2000/README.md"
@@ -3664,6 +3819,7 @@
       "contributors": [
         "JosiahHumphrey"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100599012F08000/game.tsv",
       "note": "dm/games/0100599012F08000/README.md"
@@ -3686,6 +3842,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010076801929A000/game.tsv",
       "note": "dm/games/010076801929A000/README.md"
@@ -3708,6 +3865,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100ED400EEC2000/game.tsv",
       "note": "dm/games/0100ED400EEC2000/README.md"
@@ -3730,6 +3888,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "牧场物语 来吧！风之繁华集市",
       "aka": [],
       "profile": "dm/games/0100DAE01E4C8000/game.tsv",
       "note": "dm/games/0100DAE01E4C8000/README.md"
@@ -3752,6 +3911,7 @@
       "contributors": [
         "dnyan007"
       ],
+      "name_zh": "流浪",
       "aka": [],
       "profile": "dm/games/010075101EF84000/game.tsv",
       "note": "dm/games/010075101EF84000/README.md"
@@ -3774,6 +3934,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "超级马力欧 3D世界 + 狂怒世界",
       "aka": [],
       "profile": "dm/games/010028600EBDA000/game.tsv",
       "note": "dm/games/010028600EBDA000/README.md"
@@ -3799,6 +3960,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "超级马力欧兄弟 惊奇",
       "aka": [],
       "profile": "dm/games/010015100B514000/game.tsv",
       "note": "dm/games/010015100B514000/README.md"
@@ -3824,6 +3986,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "超级马力欧 奥德赛",
       "aka": [],
       "profile": "dm/games/0100000000010000/game.tsv",
       "note": "dm/games/0100000000010000/README.md"
@@ -3846,6 +4009,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "超级马力欧 RPG",
       "aka": [],
       "profile": "dm/games/0100BC0018138000/game.tsv",
       "note": "dm/games/0100BC0018138000/README.md"
@@ -3868,6 +4032,7 @@
       "contributors": [
         "bryan-era24"
       ],
+      "name_zh": "任天堂明星大乱斗 特别版",
       "aka": [],
       "profile": "dm/games/01006A800016E000/game.tsv",
       "note": "dm/games/01006A800016E000/README.md"
@@ -3888,6 +4053,7 @@
       "companion": false,
       "since": "0.2.0",
       "contributors": [],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010006E0230AC000/game.tsv",
       "note": "dm/games/010006E0230AC000/README.md"
@@ -3910,6 +4076,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "俄罗斯方块效应：连线",
       "aka": [],
       "profile": "dm/games/0100DE501433A000/game.tsv",
       "note": "dm/games/0100DE501433A000/README.md"
@@ -3930,6 +4097,7 @@
       "companion": true,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "以撒的结合：胎衣+",
       "aka": [],
       "profile": "dm/games/010021C000B6A000/game.tsv",
       "note": "dm/games/010021C000B6A000/README.md"
@@ -3957,6 +4125,7 @@
       "contributors": [
         "Sed-El"
       ],
+      "name_zh": "死亡之屋2 重制版",
       "aka": [],
       "profile": "dm/games/01007A3024D10000/game.tsv",
       "note": "dm/games/01007A3024D10000/README.md"
@@ -3984,6 +4153,7 @@
       "contributors": [
         "Sed-El"
       ],
+      "name_zh": "死亡之屋 重制版",
       "aka": [],
       "profile": "dm/games/010088401495E000/game.tsv",
       "note": "dm/games/010088401495E000/README.md"
@@ -4006,6 +4176,7 @@
       "contributors": [
         "buinghia98"
       ],
+      "name_zh": "百日战纪 -最终防卫学园-",
       "aka": [],
       "profile": "dm/games/010093C0215B4000/game.tsv",
       "note": "dm/games/010093C0215B4000/README.md"
@@ -4028,6 +4199,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/01007B102141A000/game.tsv",
       "note": "dm/games/01007B102141A000/README.md"
@@ -4050,6 +4222,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "英雄传说 黎之轨迹II",
       "aka": [
         "Kuro no Kiseki II"
       ],
@@ -4077,6 +4250,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "塞尔达传说 旷野之息",
       "aka": [],
       "profile": "dm/games/01007EF00011E000/game.tsv",
       "note": "dm/games/01007EF00011E000/README.md"
@@ -4097,6 +4271,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "塞尔达传说 智慧的再现",
       "aka": [],
       "profile": "dm/games/01008CF01BAAC000/game.tsv",
       "note": "dm/games/01008CF01BAAC000/README.md"
@@ -4117,6 +4292,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "塞尔达传说 织梦岛",
       "aka": [],
       "profile": "dm/games/01006BB00C6F0000/game.tsv",
       "note": "dm/games/01006BB00C6F0000/README.md"
@@ -4137,6 +4313,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "塞尔达传说 天空之剑 HD",
       "aka": [],
       "profile": "dm/games/01002DA013484000/game.tsv",
       "note": "dm/games/01002DA013484000/README.md"
@@ -4157,6 +4334,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "塞尔达传说 王国之泪",
       "aka": [],
       "profile": "dm/games/0100F2C0115B6000/game.tsv",
       "note": "dm/games/0100F2C0115B6000/README.md"
@@ -4177,6 +4355,7 @@
       "companion": false,
       "since": "0.1.8",
       "contributors": [],
+      "name_zh": "巫师3：狂猎 完全版",
       "aka": [],
       "profile": "dm/games/01003D100E9C6000/game.tsv",
       "note": "dm/games/01003D100E9C6000/README.md"
@@ -4197,6 +4376,7 @@
       "companion": false,
       "since": "0.1.10",
       "contributors": [],
+      "name_zh": "网球王牌：ATP与WTA官方游戏",
       "aka": [],
       "profile": "dm/games/010008301AA96000/game.tsv",
       "note": "dm/games/010008301AA96000/README.md"
@@ -4220,6 +4400,7 @@
         "intermission88",
         "davdxpx"
       ],
+      "name_zh": "朋友聚会：梦想生活",
       "aka": [],
       "profile": "dm/games/010051F0207B2000/game.tsv",
       "note": "dm/games/010051F0207B2000/README.md"
@@ -4247,6 +4428,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "英雄传说：空之轨迹 the 1st",
       "aka": [],
       "profile": "dm/games/01002C9022770000/game.tsv",
       "note": "dm/games/01002C9022770000/README.md"
@@ -4269,6 +4451,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "英雄传说：空之轨迹 the 2nd",
       "aka": [],
       "profile": "dm/games/01007A2027548000/game.tsv",
       "note": "dm/games/01007A2027548000/README.md"
@@ -4291,6 +4474,7 @@
       "contributors": [
         "zelkibuilds"
       ],
+      "name_zh": "三角战略",
       "aka": [],
       "profile": "dm/games/0100CC80140F8000/game.tsv",
       "note": "dm/games/0100CC80140F8000/README.md"
@@ -4313,6 +4497,7 @@
       "contributors": [
         "rossmessing"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/0100DA801624E000/game.tsv",
       "note": "dm/games/0100DA801624E000/README.md"
@@ -4333,6 +4518,7 @@
       "companion": false,
       "since": "0.1.6",
       "contributors": [],
+      "name_zh": "圣兽之王",
       "aka": [],
       "profile": "dm/games/010069401ADB8000/game.tsv",
       "note": "dm/games/010069401ADB8000/README.md"
@@ -4355,6 +4541,7 @@
       "contributors": [
         "Alliance-Sky"
       ],
+      "name_zh": "无题大鹅",
       "aka": [],
       "profile": "dm/games/010082400BCC6000/game.tsv",
       "note": "dm/games/010082400BCC6000/README.md"
@@ -4377,6 +4564,7 @@
       "contributors": [
         "dnyan007"
       ],
+      "name_zh": "观景窗",
       "aka": [],
       "profile": "dm/games/0100F9D023176000/game.tsv",
       "note": "dm/games/0100F9D023176000/README.md"
@@ -4399,6 +4587,7 @@
       "contributors": [
         "intermission88"
       ],
+      "name_zh": "分享同乐！瓦力欧制造",
       "aka": [],
       "profile": "dm/games/0100563010E0C000/game.tsv",
       "note": "dm/games/0100563010E0C000/README.md"
@@ -4426,6 +4615,7 @@
       "contributors": [
         "Filip722"
       ],
+      "name_zh": "",
       "aka": [],
       "profile": "dm/games/010089D018D18000/game.tsv",
       "note": "dm/games/010089D018D18000/README.md"
@@ -4448,6 +4638,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "异度之刃2",
       "aka": [],
       "profile": "dm/games/0100E95004038000/game.tsv",
       "note": "dm/games/0100E95004038000/README.md"
@@ -4470,6 +4661,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "异度之刃3",
       "aka": [],
       "profile": "dm/games/010074F013262000/game.tsv",
       "note": "dm/games/010074F013262000/README.md"
@@ -4490,6 +4682,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "异度之刃X 终极版",
       "aka": [],
       "profile": "dm/games/0100453019AA8000/game.tsv",
       "note": "dm/games/0100453019AA8000/README.md"
@@ -4512,6 +4705,7 @@
       "contributors": [
         "tapionallanaire"
       ],
+      "name_zh": "异度之刃 终极版",
       "aka": [
         "XC1"
       ],
@@ -4534,6 +4728,7 @@
       "companion": true,
       "since": null,
       "contributors": [],
+      "name_zh": "夜、灯火",
       "aka": [],
       "profile": "dm/games/0100C2901153C000/game.tsv",
       "note": "dm/games/0100C2901153C000/README.md"
@@ -4556,6 +4751,7 @@
       "contributors": [
         "999sian"
       ],
+      "name_zh": "耀西的手工世界",
       "aka": [],
       "profile": "dm/games/01006000040C2000/game.tsv",
       "note": "dm/games/01006000040C2000/README.md"
@@ -4578,6 +4774,7 @@
       "contributors": [
         "darth0n3"
       ],
+      "name_zh": "大神 绝景版",
       "aka": [],
       "profile": "dm/games/0100276009872000/game.tsv",
       "note": "dm/games/0100276009872000/README.md"

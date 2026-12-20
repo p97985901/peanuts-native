@@ -41,6 +41,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import dev.nxnative.android.R;
+import dev.peanuts.GameNames;
 import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.build.BuildListener;
 import dev.peanuts.build.BuildPipeline;
@@ -929,7 +930,8 @@ public final class Library {
         final Object game; final Upstream.Entry entry; final LibraryScanner.Title title;
         Row(Object game, Upstream.Entry entry, LibraryScanner.Title title) { this.game = game; this.entry = entry; this.title = title; }
         String id() { return title != null ? title.titleId : entry.titleId; }
-        String name() { return title != null ? title.name : entry.name; }
+        String sourceName() { return title != null ? title.name : entry.name; }
+        String name() { return GameNames.display(id(), sourceName()); }
         boolean directMissing() {
             if (title != null && title.base != null && title.base.isDirect())
                 return !dev.peanuts.build.NspDirect.missingFiles(title.base.file).isEmpty();
@@ -1392,7 +1394,7 @@ public final class Library {
         int all = rows.size(), ready = 0, toBuild = 0, noProfile = 0;
         List<Row> bl = new ArrayList<>(), rd = new ArrayList<>(), bd = new ArrayList<>(), np = new ArrayList<>();
         for (Row r : rows) {
-            boolean shown = find.isEmpty() || r.name().toLowerCase(Locale.ROOT).contains(find.toLowerCase(Locale.ROOT));
+            boolean shown = GameNames.matches(r.id(), r.sourceName(), find);
             if (isBuilding(r)) { if (shown) bl.add(r); continue; }   // the other filters never show it
             switch (r.status()) {
                 case READY: ready++; if (shown) rd.add(r); break;

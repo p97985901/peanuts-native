@@ -15,7 +15,7 @@ final class AboutData {
 
     /** The makers: name, project, page */
     static final String[][] MADE_BY = {
-            {"igawa6", "Peanuts Native", "https://github.com/igawa6"},
+            {"igawa6", "星战花生", "https://github.com/igawa6"},
             {"moceure", "Banana Native", "https://git.eden-emu.dev/moceure"},
             {"seedds", "nxnative", "https://github.com/seedds"},
     };

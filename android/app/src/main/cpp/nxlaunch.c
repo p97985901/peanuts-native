@@ -44,8 +44,9 @@ void nxhost_prewarm_skip(void);
 #pragma weak nxhost_input_axes
 #pragma weak nxhost_input_motion
 #pragma weak nxhost_input_touch
-#pragma weak nxhost_input_touch2
-#pragma weak nxhost_touch_tune
+#pragma weak nxhost_touch_controls_floating
+#pragma weak nxhost_touch_controls_look_sens
+#pragma weak nxhost_touch_controls_gestures
 #pragma weak nxhost_touch_layout
 #pragma weak nxhost_touch_controls_enable
 #pragma weak nxhost_touch_controls_set
@@ -467,18 +468,15 @@ JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_axes(JNIEnv *env, jc
     (*env)->GetIntArrayRegion(env, axes, 0, n, a); (*env)->GetFloatArrayRegion(env, values, 0, n, v);
     return nxhost_input_axes(device, (const int *)a, v, n);
 }
-JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touch(JNIEnv *env, jclass cls, jint action, jint pointer, jfloat x, jfloat y) {
-    (void)env; (void)cls; if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y);
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touch(JNIEnv *env, jclass cls, jint action, jint pointer, jfloat x, jfloat y, jlong now) {
+    (void)env; (void)cls; if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y, (uint64_t)now);
 }
-// With the contact's size (getTouchMajor / the view's height); an older host takes the touch without it
+// Legacy touch clients are kept source-compatible; contact size is not used by the floating-stick engine.
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touch2(JNIEnv *env, jclass cls, jint action, jint pointer, jfloat x, jfloat y, jfloat size) {
-    (void)env; (void)cls;
-    if (nxhost_input_touch2) nxhost_input_touch2(action, pointer, x, y, size);
-    else if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y);
+    (void)env; (void)cls; (void)size; if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y, 0);
 }
-// How the on-screen controls feel (input_android.h); an older host keeps its own
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchTune(JNIEnv *env, jclass cls, jint pair, jint diagonal, jboolean dpadSlide, jint method, jint contact) {
-    (void)env; (void)cls; if (nxhost_touch_tune) nxhost_touch_tune(pair, diagonal, dpadSlide, method, contact);
+    (void)env; (void)cls; (void)pair; (void)diagonal; (void)dpadSlide; (void)method; (void)contact;
 }
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchLayout(JNIEnv *env, jclass cls, jfloat vw, jfloat vh, jfloat px, jfloat py, jfloat pw, jfloat ph) {
     (void)env; (void)cls; if (nxhost_touch_layout) nxhost_touch_layout(vw, vh, px, py, pw, ph);
@@ -488,6 +486,19 @@ JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_picturePlace(JNIEnv *env
 }
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchControlsEnable(JNIEnv *env, jclass cls, jboolean on) {
     (void)env; (void)cls; if (nxhost_touch_controls_enable) nxhost_touch_controls_enable(on);
+}
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchControlsFloating(JNIEnv *env, jclass cls, jboolean on) {
+    (void)env; (void)cls; if (nxhost_touch_controls_floating) nxhost_touch_controls_floating(on);
+}
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchControlsLookSens(JNIEnv *env, jclass cls, jfloat sensitivity) {
+    (void)env; (void)cls; if (nxhost_touch_controls_look_sens) nxhost_touch_controls_look_sens(sensitivity);
+}
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchControlsGestures(JNIEnv *env, jclass cls, jlongArray values) {
+    (void)cls; if (!nxhost_touch_controls_gestures) return;
+    uint64_t keys[16] = {0};
+    if (values) { jsize n = (*env)->GetArrayLength(env, values); if (n > 16) n = 16; jlong tmp[16] = {0};
+        (*env)->GetLongArrayRegion(env, values, 0, n, tmp); for (jsize i = 0; i < n; i++) keys[i] = (uint64_t)tmp[i] & 0xffffu; }
+    nxhost_touch_controls_gestures(keys);
 }
 // The launcher's layout (TouchControlsView): six floats per control, kind, buttons, stick, x, y, r (input_android.h). The number the host kept; -1 = this host draws none
 JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_touchControlsSet(JNIEnv *env, jclass cls, jfloatArray a) {
@@ -501,10 +512,10 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_touchControlsSet(JNIEnv 
 // What each control holds now (pressed[i]) and the sticks' deflection (lx, ly, rx, ry; -1..1, y up), for drawing and the haptic tick
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchControlsState(JNIEnv *env, jclass cls, jlongArray pressed, jfloatArray stick) {
     (void)cls; if (!nxhost_touch_controls_state) return;
-    uint64_t p[NXT_MAX] = {0}; float s[4] = {0};
+    uint64_t p[NXT_MAX] = {0}; float s[8] = {0};
     nxhost_touch_controls_state(p, NXT_MAX, s);
     if (pressed) { int n = (*env)->GetArrayLength(env, pressed); if (n > NXT_MAX) n = NXT_MAX; (*env)->SetLongArrayRegion(env, pressed, 0, n, (const jlong *)p); }
-    if (stick && (*env)->GetArrayLength(env, stick) >= 4) (*env)->SetFloatArrayRegion(env, stick, 0, 4, s);
+    if (stick && (*env)->GetArrayLength(env, stick) >= 8) (*env)->SetFloatArrayRegion(env, stick, 0, 8, s);
 }
 // A gamepad's own accelerometer (m/s²) and gyroscope (rad/s), PadMotion.java. False: the host takes no controller motion (switched off, or an older host): the launcher stops reading
 JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_padMotion(JNIEnv *env, jclass cls, jint device, jfloat ax, jfloat ay, jfloat az, jfloat gx, jfloat gy, jfloat gz) {

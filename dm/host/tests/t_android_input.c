@@ -32,23 +32,6 @@ static void t_anti_dz(void) {
     nxin_stick_ex(1.0f, 0, 0.02f, 0.30f, &ax, &ay); CHECK(ax == DM_STICK_MAX && ay == 0, "anti-dz full tilt: %d %d", ax, ay);
 }
 // PEANUTS(upstream-candidate) end
-// each stick its own dead zone and range (the Controllers page): a worn stick that stops at 0.9 reaches full tilt with range 0.9
-static void t_sticks(void) {
-    nxin_pad p = {0}; uint64_t b; int32_t lx, ly, rx, ry;
-    nxin_pad_axis(&p, AA_X, 0.15f); nxin_pad_axis(&p, AA_Z, 0.15f);
-    nxin_sticks k = {{0.2f, 0.1f}, {0, 0}, {1, 1}};
-    nxin_pad_out_sticks(&p, &k, &b, &lx, &ly, &rx, &ry);
-    CHECK(lx == 0 && rx > 0, "left dead zone 0.2 holds 0.15, right 0.1 lets it through: %d %d", lx, rx);
-    nxin_pad_axis(&p, AA_X, 0.9f); nxin_pad_axis(&p, AA_Z, 0.9f);
-    k.range[0] = 0.9f;
-    nxin_pad_out_sticks(&p, &k, &b, &lx, &ly, &rx, &ry);
-    CHECK(lx == DM_STICK_MAX && rx < DM_STICK_MAX, "range 0.9 reaches full tilt at 0.9, range 1 does not: %d %d", lx, rx);
-    k.range[1] = 3; nxin_pad_axis(&p, AA_Z, 1);
-    nxin_pad_out_sticks(&p, &k, &b, &lx, &ly, &rx, &ry);
-    CHECK(rx < DM_STICK_MAX * 0.7 && rx > DM_STICK_MAX * 0.6, "range is at most 1.5: %d", rx);
-    nxin_stick_range(0.5f, 0, 0, 0, 0, &lx, &ly); nxin_stick_ex(0.5f, 0, 0, 0, &rx, &ry);
-    CHECK(lx == rx, "range 0 (unset) is Android's own: %d %d", lx, rx);
-}
 static void t_pad(void) {
     nxin_pad p = {0}; uint64_t b; int32_t lx, ly, rx, ry;
     nxin_pad_key(&p, AK_BUTTON_B, 1, 0); nxin_pad_key(&p, AK_BUTTON_R1, 1, 0);
@@ -98,220 +81,245 @@ static void t_touch(void) {
     CHECK(stick(&t, 0) >= 0 && stick(&t, 1) >= 0, "two sticks");
     // press A, hold the left stick to the right, touch the picture with a third finger
     const nxhost_touch_control *A = &t.c[ctl(&t, DM_BTN_A)], *L = &t.c[stick(&t, 0)];
-    CHECK(nxin_touch_event(&t, AM_DOWN, 7, A->x, A->y) == 1, "A down drives the pad");
+    CHECK(nxin_touch_event(&t, AM_DOWN, 7, A->x, A->y, 0) == 1, "A down drives the pad");
     float a = t.sw / t.sh;
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 3, L->x + L->r * 0.3f / a, L->y) == 1, "stick grabbed");
-    nxin_touch_event(&t, AM_MOVE, 3, L->x + L->r * 2 / a, L->y);   // dragged past the ring: full tilt
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 3, L->x + L->r * 0.3f / a, L->y, 0) == 1, "stick grabbed");
+    nxin_touch_event(&t, AM_MOVE, 3, L->x + L->r * 2 / a, L->y, 0);   // dragged past the ring: full tilt
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
     CHECK(b == DM_BTN_A && lx == DM_STICK_MAX && ly == 0 && rx == 0, "A + stick right: %#llx %d %d", (unsigned long long)b, lx, ly);
-    nxin_touch_event(&t, AM_MOVE, 3, L->x, L->y - L->r * 0.4f);   // up, half of full tilt (full at 0.8 r)
+    nxin_touch_event(&t, AM_MOVE, 3, L->x, L->y - L->r * 0.4f, 0);   // up, half of full tilt (full at 0.8 r)
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
     CHECK(lx == 0 && ly > DM_STICK_MAX * 0.45 && ly < DM_STICK_MAX * 0.55, "stick up half: %d %d", lx, ly);
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 9, 0.5f, 0.45f) == 2, "a touch in the open is the touchscreen");
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 9, 0.5f, 0.45f, 0) == 2, "a touch in the open is the touchscreen");
     int n = nxin_touch_fingers(&t, f, 16);
     CHECK(n == 1 && f[0].id == 0 && fabsf(f[0].x - 0.5f) < 1e-5f && fabsf(f[0].y - 0.45f) < 1e-5f, "one finger in slot 0: %d", n);
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 11, 0.55f, 0.5f) == 2 && nxin_touch_fingers(&t, f, 16) == 2 && f[1].id == 1, "the second finger takes slot 1");
-    nxin_touch_event(&t, AM_POINTER_UP, 9, 0.5f, 0.45f);
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 12, 0.4f, 0.5f) == 2 && nxin_touch_fingers(&t, f, 16) == 2 && (f[0].id == 0 || f[1].id == 0), "a freed slot is reused");
-    nxin_touch_event(&t, AM_POINTER_UP, 7, A->x, A->y);
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 11, 0.55f, 0.5f, 0) == 2 && nxin_touch_fingers(&t, f, 16) == 2 && f[1].id == 1, "the second finger takes slot 1");
+    nxin_touch_event(&t, AM_POINTER_UP, 9, 0.5f, 0.45f, 0);
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 12, 0.4f, 0.5f, 0) == 2 && nxin_touch_fingers(&t, f, 16) == 2 && (f[0].id == 0 || f[1].id == 0), "a freed slot is reused");
+    nxin_touch_event(&t, AM_POINTER_UP, 7, A->x, A->y, 0);
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == 0 && ly > 0, "A released, the stick still held");
-    nxin_touch_event(&t, AM_CANCEL, 0, 0, 0);
+    nxin_touch_event(&t, AM_CANCEL, 0, 0, 0, 0);
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
     CHECK(b == 0 && lx == 0 && ly == 0 && nxin_touch_fingers(&t, f, 16) == 0 && t.np == 0, "cancel lets everything go");
     // the D-pad by direction, with a dead spot in its centre
     int di = -1; for (int i = 0; i < t.n; i++) if (t.c[i].kind == NXT_DPAD) di = i;
     const nxhost_touch_control *D = &t.c[di];
-    nxin_touch_event(&t, AM_DOWN, 1, D->x, D->y); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == 0, "D-pad centre is nothing");
-    nxin_touch_event(&t, AM_MOVE, 1, D->x + D->r * 0.7f / a, D->y + D->r * 0.7f); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    nxin_touch_event(&t, AM_DOWN, 1, D->x, D->y, 0); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == 0, "D-pad centre is nothing");
+    nxin_touch_event(&t, AM_MOVE, 1, D->x + D->r * 0.7f / a, D->y + D->r * 0.7f, 0); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
     CHECK(b == (DM_BTN_RIGHT | DM_BTN_DOWN), "D-pad down-right: %#llx", (unsigned long long)b);
-    nxin_touch_event(&t, AM_MOVE, 1, D->x, D->y - D->r * 0.8f); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == DM_BTN_UP, "slides to up: %#llx", (unsigned long long)b);
-    nxin_touch_event(&t, AM_UP, 1, 0, 0);
+    nxin_touch_event(&t, AM_MOVE, 1, D->x, D->y - D->r * 0.8f, 0); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == DM_BTN_UP, "slides to up: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_UP, 1, 0, 0, 0);
     // a letterboxed picture: touches map into it, touches in the bars outside any control are dropped
     t.gx = 0.125f; t.gw = 0.75f;
-    nxin_touch_event(&t, AM_DOWN, 2, 0.5f, 0.3f); n = nxin_touch_fingers(&t, f, 16);
+    nxin_touch_event(&t, AM_DOWN, 2, 0.5f, 0.3f, 0); n = nxin_touch_fingers(&t, f, 16);
     CHECK(n == 1 && fabsf(f[0].x - 0.5f) < 1e-5f, "picture coordinates: %.3f", n ? f[0].x : -1);
-    nxin_touch_event(&t, AM_MOVE, 2, 0.05f, 0.3f); nxin_touch_fingers(&t, f, 16); CHECK(f[0].x == 0, "a finger that slides off stays on the edge");
-    nxin_touch_event(&t, AM_UP, 2, 0, 0);
-    CHECK(nxin_touch_event(&t, AM_DOWN, 4, 0.06f, 0.35f) == 0 && nxin_touch_fingers(&t, f, 16) == 0, "a touch in the bar is dropped");
-    nxin_touch_event(&t, AM_UP, 4, 0, 0);
+    nxin_touch_event(&t, AM_MOVE, 2, 0.05f, 0.3f, 0); nxin_touch_fingers(&t, f, 16); CHECK(f[0].x == 0, "a finger that slides off stays on the edge");
+    nxin_touch_event(&t, AM_UP, 2, 0, 0, 0);
+    CHECK(nxin_touch_event(&t, AM_DOWN, 4, 0.06f, 0.35f, 0) == 0 && nxin_touch_fingers(&t, f, 16) == 0, "a touch in the bar is dropped");
+    nxin_touch_event(&t, AM_UP, 4, 0, 0, 0);
     // controls off: a touch on A is a finger
     t.enabled = 0; t.gx = 0; t.gw = 1;
-    CHECK(nxin_touch_event(&t, AM_DOWN, 5, A->x, A->y) == 2, "controls off: touchscreen only");
-    nxin_touch_event(&t, AM_UP, 5, 0, 0);
+    CHECK(nxin_touch_event(&t, AM_DOWN, 5, A->x, A->y, 0) == 2, "controls off: touchscreen only");
+    nxin_touch_event(&t, AM_UP, 5, 0, 0, 0);
+}
+static void t_touch_r_zr(void) {
+    nxin_touch t; nxin_touch_init(&t);
+    uint64_t b; int32_t lx, ly, rx, ry;
+    int ri = ctl(&t, DM_BTN_R), zri = ctl(&t, DM_BTN_ZR);
+    CHECK(ri >= 0 && zri >= 0, "the original virtual R and ZR buttons remain in the default layout");
+    if (ri >= 0) {
+        nxhost_touch_control r = t.c[ri];
+        CHECK(nxin_touch_event(&t, AM_DOWN, 21, r.x, r.y, 0) == 1, "R presses as its original button");
+        nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+        CHECK((b & DM_BTN_R) && !(b & DM_BTN_ZR) && rx == 0 && ry == 0, "R does not alter the right stick");
+        CHECK(nxin_touch_event(&t, AM_MOVE, 21, r.x - 0.06f, r.y + 0.12f, 0) == 1, "moving the held R finger keeps the button captured");
+        nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+        CHECK((b & DM_BTN_R) && rx == 0 && ry == 0, "R remains a digital button, with no drag-to-stick behavior");
+        CHECK(nxin_touch_event(&t, AM_UP, 21, r.x - 0.06f, r.y + 0.12f, 0) == 1, "lifting the R finger releases it");
+        nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+        CHECK(!(b & DM_BTN_R) && rx == 0 && ry == 0, "R release leaves the right stick centered");
+    }
+    if (zri >= 0) {
+        nxhost_touch_control zr = t.c[zri];
+        CHECK(nxin_touch_event(&t, AM_DOWN, 22, zr.x, zr.y, 0) == 1, "ZR presses as its original button");
+        nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+        CHECK((b & DM_BTN_ZR) && !(b & DM_BTN_R) && rx == 0 && ry == 0, "ZR does not alter the right stick");
+        CHECK(nxin_touch_event(&t, AM_MOVE, 22, zr.x - 0.06f, zr.y + 0.12f, 0) == 1, "moving the held ZR finger keeps the button captured");
+        nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+        CHECK((b & DM_BTN_ZR) && rx == 0 && ry == 0, "ZR remains a digital button, with no drag-to-stick behavior");
+        CHECK(nxin_touch_event(&t, AM_UP, 22, zr.x - 0.06f, zr.y + 0.12f, 0) == 1, "lifting the ZR finger releases it");
+        nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+        CHECK(!(b & DM_BTN_ZR) && rx == 0 && ry == 0, "ZR release leaves the right stick centered");
+    }
 }
 // The launcher's own layout: its controls drive the pad, a stick click is a button, a held touch is let go when the layout changes, n <= 0 brings the default back
 static void t_layout(void) {
     nxin_touch t; nxin_touch_init(&t); uint64_t b; int32_t lx, ly, rx, ry; int kept = -1;
-    CHECK(nxin_touch_event(&t, AM_DOWN, 1, t.c[ctl(&t, DM_BTN_A)].x, t.c[ctl(&t, DM_BTN_A)].y) == 1, "A held on the default layout");
+    CHECK(nxin_touch_event(&t, AM_DOWN, 1, t.c[ctl(&t, DM_BTN_A)].x, t.c[ctl(&t, DM_BTN_A)].y, 0) == 1, "A held on the default layout");
     nxhost_touch_control c[3] = {{NXT_STICK, 0, 1, 0.9f, 0.8f, 0.1f, "R"}, {NXT_BUTTON, DM_BTN_RS, 0, 0.8f, 0.6f, 0.04f, "R3"}, {NXT_BUTTON, DM_BTN_B, 7, 0.1f, 0.1f, 0.05f, "B"}};
     CHECK(nxin_touch_set_layout(&t, c, 3, &kept) == 1 && kept == 3 && t.np == 0, "the held A is let go: %d", kept);
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == 0, "nothing held after the change");
     CHECK(t.c[2].stick == 0, "a button's stick index is normalised");
-    CHECK(nxin_touch_event(&t, AM_DOWN, 2, 0.8f, 0.6f) == 1, "R3 pressed");
-    nxin_touch_event(&t, AM_POINTER_DOWN, 3, 0.9f, 0.8f - 0.1f);   // right stick, pushed up past full tilt
+    CHECK(nxin_touch_event(&t, AM_DOWN, 2, 0.8f, 0.6f, 0) == 1, "R3 pressed");
+    nxin_touch_event(&t, AM_POINTER_DOWN, 3, 0.9f, 0.8f - 0.1f, 0);   // right stick, pushed up past full tilt
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
     CHECK(b == DM_BTN_RS && rx == 0 && ry == DM_STICK_MAX && lx == 0, "R3 + right stick up: %#llx %d %d", (unsigned long long)b, rx, ry);
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 4, 0.5f, 0.5f) == 2, "the open picture is still the touchscreen");
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 4, 0.5f, 0.5f, 0) == 2, "the open picture is still the touchscreen");
     CHECK(nxin_touch_set_layout(&t, NULL, 0, &kept) == 3 && kept == 13 && ctl(&t, DM_BTN_A) >= 0, "the default layout back: %d", kept);
     nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == 0 && rx == 0 && ry == 0, "and nothing held");
-}
-// The feel (nxin_touch_tune): hold, slide, two buttons at once, D-pad diagonals, D-pad slide off, the contact area, an older launcher
-static uint64_t held(const nxin_touch *t) { uint64_t b; int32_t lx, ly, rx, ry; nxin_touch_pad(t, &b, &lx, &ly, &rx, &ry); return b; }
-static void around(const nxin_touch *t, const nxhost_touch_control *c, float deg, float radii, float *x, float *y) {   // deg counter-clockwise from the right, screen up
-    float w = deg * 0.017453292f; *x = c->x + cosf(w) * radii * c->r * t->sh / t->sw; *y = c->y - sinf(w) * radii * c->r;
-}
-static void between(const nxhost_touch_control *a, const nxhost_touch_control *b, float f, float *x, float *y) { *x = a->x + (b->x - a->x) * f; *y = a->y + (b->y - a->y) * f; }
-static uint64_t tap(nxin_touch *t, float x, float y, float size) { nxin_touch_event2(t, AM_DOWN, 1, x, y, size); uint64_t b = held(t); nxin_touch_event(t, AM_UP, 1, x, y); return b; }
-static uint64_t tap_at(nxin_touch *t, const nxhost_touch_control *c, float deg, float radii) { float x, y; around(t, c, deg, radii, &x, &y); return tap(t, x, y, 0); }
-static uint64_t tap_between(nxin_touch *t, const nxhost_touch_control *a, const nxhost_touch_control *b, float f) { float x, y; between(a, b, f, &x, &y); return tap(t, x, y, 0); }
-#define RT DM_BTN_RIGHT
-#define UP DM_BTN_UP
-// Which buttons may press together (chordable) and the pair share's boundary, on buttons 2 radii apart so the 1.5 radius reach does not decide it
-static void t_chord(void) {
-    nxin_touch t; nxin_touch_init(&t); float x, y; const float a = 16.f / 9, r = 0.05f, d = 2 * r / a;
-    const nxhost_touch_control c[] = {
-        {NXT_BUTTON, DM_BTN_A, 0, 0.5f, 0.5f, r, "A"}, {NXT_BUTTON, DM_BTN_B, 0, 0.5f + d, 0.5f, r, "B"},   // face: chordable
-        {NXT_BUTTON, DM_BTN_ZL, 0, 0.5f, 0.5f + 2.4f * r, r, "ZL"},   // 2.4 radii under A: the middle is 1.2 radii from each, in the ring, but not chordable with A
-        {NXT_BUTTON, DM_BTN_UP, 0, 0.2f, 0.3f, r, "U"}, {NXT_BUTTON, DM_BTN_LEFT, 0, 0.2f - d, 0.3f, r, "L"}, {NXT_BUTTON, DM_BTN_DOWN, 0, 0.2f, 0.3f + 2.4f * r, r, "D"},
-    };
-    nxin_touch_set_layout(&t, c, 6, NULL); t.gx = 0; t.gy = 0; t.gw = 1; t.gh = 1;
-    const nxhost_touch_control *A = &t.c[0], *B = &t.c[1], *Z = &t.c[2], *U = &t.c[3], *Lf = &t.c[4], *Dn = &t.c[5];
-    nxin_touch_tune(&t, 100, 80, 1, NXT_FINGER_POINT, 100);
-    CHECK(tap_between(&t, A, B, 0.27f) == DM_BTN_A && tap_between(&t, A, B, 0.32f) == (DM_BTN_A | DM_BTN_B), "100 %%: A alone below 29 %% of the way, both above");
-    CHECK(tap_between(&t, B, A, 0.32f) == (DM_BTN_A | DM_BTN_B) && tap_between(&t, B, A, 0.27f) == DM_BTN_B, "100 %%: and from B's side");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_FINGER_POINT, 100);
-    CHECK(tap_between(&t, A, B, 0.34f) == DM_BTN_A && tap_between(&t, A, B, 0.39f) == (DM_BTN_A | DM_BTN_B), "50 %%: both from 37 %% of the way");
-    CHECK(tap_between(&t, A, Z, 0.5f) == 0, "A and ZL, 1.2 radii from each: the ring is for buttons that press together, so this is the game's");
-    CHECK(tap_between(&t, A, Z, 0.3f) == DM_BTN_A && tap_between(&t, A, Z, 0.7f) == DM_BTN_ZL, "A and ZL: one each inside their own radius, never both");
-    CHECK(tap_between(&t, U, Lf, 0.5f) == (DM_BTN_UP | DM_BTN_LEFT), "D-pad neighbours up and left press together");
-    CHECK(tap_between(&t, U, Dn, 0.5f) == 0, "opposite D-pad directions do not, and the ring between them is the game's");
-    around(&t, A, 90, 1.3f, &x, &y); CHECK(tap(&t, x, y, 0) == 0, "a lone button's ring: nothing");
-}
-static void t_feel(void) {
-    nxin_touch t; nxin_touch_init(&t); float x, y; int32_t lx, ly, rx, ry; uint64_t b; nxin_finger f[16];
-    const float a = 16.f / 9, r = 0.05f, off = 1.65f * r;   // the launcher's face buttons: 1.65 radii from the diamond's centre
-    const nxhost_touch_control c[] = {
-        {NXT_DPAD, DM_BTN_UP | DM_BTN_DOWN | DM_BTN_LEFT | DM_BTN_RIGHT, 0, 0.2f, 0.7f, 0.1f, ""},
-        {NXT_BUTTON, DM_BTN_A, 0, 0.8f + off / a, 0.45f, r, "A"}, {NXT_BUTTON, DM_BTN_B, 0, 0.8f, 0.45f + off, r, "B"},
-        {NXT_BUTTON, DM_BTN_X, 0, 0.8f, 0.45f - off, r, "X"}, {NXT_BUTTON, DM_BTN_Y, 0, 0.8f - off / a, 0.45f, r, "Y"},
-        {NXT_BUTTON, DM_BTN_L, 0, 0.45f, 0.2f, r, "L"}, {NXT_BUTTON, DM_BTN_R, 0, 0.45f + 2 * r / a, 0.2f, r, "R"},   // L and R touch: no gap between them
-        {NXT_STICK, 0, 0, 0.2f, 0.3f, 0.1f, ""}, {NXT_BUTTON, DM_BTN_MINUS, 0, 0.2f + 0.25f / a, 0.7f, 0.03f, "-"},
-    };
-    nxin_touch_set_layout(&t, c, 9, NULL);
-    const nxhost_touch_control *D = &t.c[0], *A = &t.c[1], *B = &t.c[2], *L = &t.c[5], *R = &t.c[6], *S = &t.c[7], *M = &t.c[8];
-    CHECK(t.pair == 50 && t.diagonal == 80 && t.dpad_slide == 1 && t.method == NXT_FINGER_POINT && t.contact == 100, "the default feel");
 
-    // hold: a finger on A keeps it past its reach (1 radius) inside its hold (1.5 × 1.5 radii); a new finger there gets the tight box; past the hold A lets go and the
-    // finger holds nothing (it never turns into a touchscreen finger), and back in reach it presses A again
-    nxin_touch_event(&t, AM_DOWN, 1, A->x, A->y); CHECK(held(&t) == DM_BTN_A, "A down");
-    around(&t, A, 0, 2.0f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == DM_BTN_A, "A held 2 radii out: %#llx", (unsigned long long)held(&t));
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 2, x, y) == 2, "a new finger there is a touchscreen finger"); nxin_touch_event(&t, AM_POINTER_UP, 2, x, y);
-    around(&t, A, 0, 2.4f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y);
-    CHECK(held(&t) == 0 && nxin_touch_fingers(&t, f, 16) == 0, "let go past the hold: %#llx", (unsigned long long)held(&t));
-    around(&t, A, 0, 0.9f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == DM_BTN_A, "back in reach: A again");
-    nxin_touch_event(&t, AM_UP, 1, x, y); CHECK(held(&t) == 0, "A up");
-    // the D-pad's hold is its reach (1.3 radii) × 1.4
-    CHECK(tap_at(&t, D, 180, 1.6f) == 0, "a new finger 1.6 radii left of the D-pad: nothing");
-    around(&t, D, 180, 0.7f, &x, &y); nxin_touch_event(&t, AM_DOWN, 1, x, y);
-    around(&t, D, 180, 1.7f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == DM_BTN_LEFT, "D-pad left held 1.7 radii out");
-    around(&t, D, 180, 1.9f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == 0, "let go past 1.82 radii");
-    nxin_touch_event(&t, AM_UP, 1, x, y);
+    nxhost_touch_control many[NXT_MAX]; memset(many, 0, sizeof many);
+    for (int i = 0; i < NXT_MAX; i++) many[i] = (nxhost_touch_control){NXT_BUTTON, DM_BTN_A, 0, 0.5f, 0.5f, 0.05f, "A"};
+    many[0].kind = -1; many[0].buttons = DM_BTN_B;
+    CHECK(nxin_touch_set_layout(&t, many, NXT_MAX, &kept) == 0 && kept == 32, "all 32 launcher control slots are accepted");
+    CHECK(nxin_touch_event(&t, AM_DOWN, 9, 0.5f, 0.5f, 0) == 1, "a visible chord-control slot is hit");
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == DM_BTN_A, "hidden slot is ignored while visible slots still respond: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_UP, 9, 0.5f, 0.5f, 0);
 
-    // slide (two at once off): A to B, over a little past the middle (the held button counts 1.5 times its size), and back the same way
-    nxin_touch_tune(&t, 0, 80, 1, NXT_FINGER_POINT, 100);
-    nxin_touch_event(&t, AM_DOWN, 1, A->x, A->y);
-    static const struct { float f; uint64_t want; } slide[] = {{0.55f, DM_BTN_A}, {0.65f, DM_BTN_B}, {1, DM_BTN_B}, {0.45f, DM_BTN_B}, {0.35f, DM_BTN_A}};
-    for (size_t i = 0; i < sizeof slide / sizeof *slide; i++) {
-        between(A, B, slide[i].f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y);
-        CHECK(held(&t) == slide[i].want, "slide at %.2f of the way from A to B: %#llx", slide[i].f, (unsigned long long)held(&t));
+    nxhost_touch_control chord = {NXT_BUTTON, DM_BTN_ZL | DM_BTN_X, 0, 0.5f, 0.5f, 0.08f, "ZL+X"};
+    CHECK(nxin_touch_set_layout(&t, &chord, 1, &kept) == 0 && kept == 1, "a single simultaneous chord button is accepted");
+    CHECK(nxin_touch_event(&t, AM_DOWN, 10, 0.5f, 0.5f, 0) == 1, "chord button press");
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == (DM_BTN_ZL | DM_BTN_X), "one touch presses every chord member together: %#llx", (unsigned long long)b);
+    CHECK(nxin_touch_event(&t, AM_UP, 10, 0.5f, 0.5f, 0) == 1, "chord button release");
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry); CHECK(b == 0, "one release releases every chord member: %#llx", (unsigned long long)b);
+}
+// PEANUTS: the floating sticks: the left half is the left stick where the finger lands, the right half is the look; buttons and the D-pad still hit as before
+// PEANUTS: 手游式 look: hold the right half, pan dy per event (8 events, 16 ms apart), return the stick's ry
+static int32_t look_pan(nxin_touch *t, float k, float dy, uint64_t t0) {
+    t->look_sens = k;
+    nxin_touch_event(t, AM_DOWN, 40, 0.75f, 0.5f, t0);
+    int32_t ry = 0;
+    for (int i = 1; i <= 8; i++) {
+        nxin_touch_event(t, AM_MOVE, 40, 0.75f, 0.5f + dy * (float)i, t0 + 16u * (unsigned)i);
+        uint64_t b; int32_t lx, ly, rx;
+        nxin_touch_pad(t, &b, &lx, &ly, &rx, &ry);
     }
-    nxin_touch_event(&t, AM_UP, 1, x, y);
-    // from the D-pad over the gap onto a button; never onto a stick
-    around(&t, D, 0, 0.7f, &x, &y); nxin_touch_event(&t, AM_DOWN, 1, x, y); CHECK(held(&t) == RT, "D-pad right");
-    nxin_touch_event(&t, AM_MOVE, 1, M->x, M->y); CHECK(held(&t) == DM_BTN_MINUS, "slid onto minus: %#llx", (unsigned long long)held(&t));
-    nxin_touch_event(&t, AM_MOVE, 1, S->x + 0.5f * S->r / a, S->y); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
-    CHECK(b == 0 && lx == 0 && ly == 0, "over the stick: nothing (%#llx %d %d)", (unsigned long long)b, lx, ly);
-    nxin_touch_event(&t, AM_UP, 1, x, y);
-    // a stick keeps its finger for its whole life, far past its 4× box; a second finger on it is dropped. Two fingers on one button: it stays down until both lift
-    nxin_touch_event(&t, AM_DOWN, 1, S->x, S->y); nxin_touch_event(&t, AM_MOVE, 1, A->x, A->y); nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
-    CHECK(b == 0 && lx > DM_STICK_MAX * 0.9, "the stick finger on A: stick right at full tilt, A not pressed (%#llx %d)", (unsigned long long)b, lx);
-    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 2, S->x, S->y) == 0, "a second finger on the stick is dropped");
-    nxin_touch_event(&t, AM_POINTER_UP, 2, S->x, S->y); nxin_touch_event(&t, AM_UP, 1, A->x, A->y);
-    nxin_touch_event(&t, AM_DOWN, 1, L->x, L->y); CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 2, L->x, L->y) == 1, "a second finger on L presses it too");
-    nxin_touch_event(&t, AM_POINTER_UP, 1, L->x, L->y); CHECK(held(&t) == DM_BTN_L, "L held by the second finger");
-    nxin_touch_event(&t, AM_UP, 2, L->x, L->y); CHECK(held(&t) == 0, "both up");
-
-    // two buttons at once: 50 % presses both in the middle, the one alone a quarter of the way; 0 % never two; 100 % a wider share. Any two buttons in reach, not only a diamond
-    nxin_touch_tune(&t, 50, 80, 1, NXT_FINGER_POINT, 100);
-    CHECK(tap_between(&t, A, B, 0.5f) == (DM_BTN_A | DM_BTN_B), "50 %%: midway between A and B presses both");
-    CHECK(tap_between(&t, A, B, 0.25f) == DM_BTN_A, "50 %%: a quarter of the way from A presses A");
-    CHECK(tap_between(&t, A, B, 0.6f) == (DM_BTN_A | DM_BTN_B) && tap_between(&t, A, B, 0.7f) == DM_BTN_B, "50 %%: the middle third presses both");
-    b = tap_between(&t, L, R, 0.5f); CHECK(b == DM_BTN_L || b == DM_BTN_R, "50 %%: L and R are never pressed together: %#llx", (unsigned long long)b);
-    CHECK(tap_between(&t, A, &t.c[4], 0.5f) == 0, "the diamond's centre is in reach of none");
-    nxin_touch_tune(&t, 0, 80, 1, NXT_FINGER_POINT, 100);
-    b = tap_between(&t, A, B, 0.5f); CHECK(b == DM_BTN_A || b == DM_BTN_B, "0 %%: one at a time: %#llx", (unsigned long long)b);
-    nxin_touch_tune(&t, 100, 80, 1, NXT_FINGER_POINT, 100);
-    CHECK(tap_between(&t, A, B, 0.5f) == (DM_BTN_A | DM_BTN_B), "100 %%: midway");
-
-    // reach: a button takes a touch out to 1 radius; the ring out to 1.5 radii is only the middle between two buttons that can be pressed together, anywhere else it is
-    // the game's touchscreen (a finger there is a touchscreen finger)
-    nxin_touch_tune(&t, 50, 80, 1, NXT_FINGER_POINT, 100); t.gx = 0; t.gy = 0; t.gw = 1; t.gh = 1;
-    CHECK(tap_at(&t, A, 0, 0.95f) == DM_BTN_A && tap_at(&t, A, 0, 1.3f) == 0, "alone: A reaches 1 radius, not 1.3");
-    around(&t, A, 0, 1.3f, &x, &y); CHECK(nxin_touch_event(&t, AM_DOWN, 1, x, y) == 2, "1.3 radii out: a touchscreen finger"); nxin_touch_event(&t, AM_UP, 1, x, y);
-    CHECK(tap_between(&t, A, B, 0.5f) == (DM_BTN_A | DM_BTN_B), "between A and B (1.17 radii from each): both");
-    around(&t, L, 90, 1.3f, &x, &y); CHECK(tap(&t, x, y, 0) == 0, "L alone: 1.3 radii out is the game's");
-    CHECK(tap_between(&t, &t.c[1], &t.c[5], 0.5f) == 0, "a button and an unrelated one: no ring");
-    // D-pad diagonals at 0.7 radii: 80 % straight to 25°, diagonal from there to 65°; 100 % diagonal from 22.5°; 0 % four ways. The dead centre stays 0.2 radii
-    static const struct { int pct; float deg; uint64_t want; } diag[] = {
-        {80, 24, RT}, {80, 26, RT | UP}, {80, 45, RT | UP}, {80, 64, RT | UP}, {80, 66, UP},
-        {100, 21, RT}, {100, 24, RT | UP}, {100, 66, RT | UP}, {100, 69, UP},
-        {0, 30, RT}, {0, 44, RT}, {0, 46, UP},
-    };
-    for (size_t i = 0; i < sizeof diag / sizeof *diag; i++) {
-        nxin_touch_tune(&t, 50, diag[i].pct, 1, NXT_FINGER_POINT, 100);
-        CHECK(tap_at(&t, D, diag[i].deg, 0.7f) == diag[i].want, "diagonals %d %% at %.0f°: %#llx", diag[i].pct, diag[i].deg, (unsigned long long)tap_at(&t, D, diag[i].deg, 0.7f));
-        CHECK(tap_at(&t, D, diag[i].deg, 0.15f) == 0, "dead centre at %d %%", diag[i].pct);
-    }
-    nxin_touch_tune(&t, 50, 100, 1, NXT_FINGER_POINT, 100); CHECK(tap_at(&t, D, 225, 0.7f) == (DM_BTN_LEFT | DM_BTN_DOWN), "100 %%: down-left");
-
-    // D-pad slide off: the first direction stays until the finger lifts, over other directions and onto a button alike; a touch in the dead centre takes the first it reaches
-    nxin_touch_tune(&t, 50, 80, 0, NXT_FINGER_POINT, 100);
-    around(&t, D, 0, 0.7f, &x, &y); nxin_touch_event(&t, AM_DOWN, 1, x, y);
-    around(&t, D, 90, 0.7f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == RT, "slide off: still right over up");
-    nxin_touch_event(&t, AM_MOVE, 1, M->x, M->y); CHECK(held(&t) == RT, "slide off: still right over minus");
-    nxin_touch_event(&t, AM_UP, 1, x, y); CHECK(held(&t) == 0, "lifted");
-    nxin_touch_event(&t, AM_DOWN, 1, D->x, D->y); CHECK(held(&t) == 0, "the dead centre");
-    around(&t, D, 90, 0.7f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y);
-    around(&t, D, 0, 0.7f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == UP, "the first direction reached stays: %#llx", (unsigned long long)held(&t));
-    nxin_touch_event(&t, AM_UP, 1, x, y);
-    nxin_touch_tune(&t, 50, 80, 1, NXT_FINGER_POINT, 100);
-    around(&t, D, 0, 0.7f, &x, &y); nxin_touch_event(&t, AM_DOWN, 1, x, y);
-    around(&t, D, 90, 0.7f, &x, &y); nxin_touch_event(&t, AM_MOVE, 1, x, y); CHECK(held(&t) == UP, "slide on: up");
-    nxin_touch_event(&t, AM_UP, 1, x, y);
-
-    // contact area: a fingertip whose tips reach into two directions or two buttons presses both. Size: the contact's diameter in screen heights, × contact %
-    around(&t, D, 15, 0.62f, &x, &y);
-    CHECK(tap(&t, x, y, 0.1f) == RT, "finger point: right");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_CONTACT_AREA, 100); CHECK(tap(&t, x, y, 0.1f) == (RT | UP), "contact: its top tip reaches up: %#llx", (unsigned long long)tap(&t, x, y, 0.1f));
-    nxin_touch_tune(&t, 50, 80, 1, NXT_CONTACT_AREA, 50); CHECK(tap(&t, x, y, 0.1f) == RT, "contact at 50 %%: right alone");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_CONTACT_AREA, 300); CHECK(tap(&t, x, y, 0.1f / 3) == (RT | UP), "contact at 300 %% of a third the size: right and up");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_CONTACT_AREA, 100); CHECK(tap(&t, x, y, 0) == RT, "contact without a size: the centre, four ways");
-    between(L, R, 0.25f, &x, &y);
-    CHECK(tap(&t, x, y, 1.2f * r) == (DM_BTN_L | DM_BTN_R), "contact: a fingertip over L and R presses both");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_FINGER_POINT, 100); CHECK(tap(&t, x, y, 1.2f * r) == DM_BTN_L, "finger point: L alone");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_BOTH, 100); CHECK(tap(&t, x, y, 1.2f * r) == (DM_BTN_L | DM_BTN_R), "both: the contact's");
-    around(&t, D, 30, 0.7f, &x, &y); CHECK(tap(&t, x, y, 0) == (RT | UP), "both: the finger point's diagonal");
-    nxin_touch_tune(&t, -5, 400, 7, 9, 1000); CHECK(t.pair == 0 && t.diagonal == 100 && t.dpad_slide == 1 && t.method == NXT_BOTH && t.contact == 300, "clamped");
-    nxin_touch_tune(&t, 50, 80, 1, NXT_FINGER_POINT, 10); CHECK(t.contact == 50, "contact at least 50 %%");
-
-    // an older launcher: no contact size (nxin_touch_event) and no tune, so the default feel; its contact sizes would read 0
-    nxin_touch u; nxin_touch_init(&u); nxin_touch_set_layout(&u, c, 9, NULL);
-    CHECK(tap_between(&u, A, B, 0.5f) == (DM_BTN_A | DM_BTN_B) && tap_at(&u, D, 30, 0.7f) == (RT | UP) && tap_at(&u, D, 24, 0.7f) == RT, "the default feel without a tune");
-    nxin_touch_event(&u, AM_DOWN, 1, A->x, A->y); CHECK(u.p[0].size == 0 && held(&u) == DM_BTN_A, "no size");
-    nxin_touch_event2(&u, AM_MOVE, 1, A->x, A->y, NAN); CHECK(u.p[0].size == 0, "a NaN size reads 0");
-    nxin_touch_event2(&u, AM_MOVE, 1, A->x, A->y, 5); CHECK(u.p[0].size == 1, "at most the screen's height");
-    nxin_touch_event(&u, AM_CANCEL, 0, 0, 0); CHECK(held(&u) == 0 && u.np == 0, "cancel");
+    nxin_touch_event(t, AM_POINTER_UP, 40, 0, 0, t0 + 200);
+    return ry;
 }
+static void t_floating(void) {
+    nxin_touch t; nxin_touch_init(&t);
+    uint64_t b; int32_t lx, ly, rx, ry;
+    const nxhost_touch_control *A = &t.c[ctl(&t, DM_BTN_A)], *L = &t.c[stick(&t, 0)];
+    float a = t.sw / t.sh;
+    nxin_touch_floating(&t, 1);
+    CHECK(t.floating == 1, "floating on");
+    CHECK(t.look_sens == 1, "the look sensitivity starts neutral: %g", t.look_sens);
+    // left half, open ground: the floating stick, not a finger and not the old stick's grab
+    CHECK(nxin_touch_event(&t, AM_DOWN, 21, 0.22f, 0.62f, 1000) == 1, "left half is the floating stick");
+    CHECK(t.p[0].zone == 1 && t.p[0].ctl == -2 && t.factive == 1, "zone 1 pointer, base live");
+    CHECK(t.fx == 0.22f && t.fy == 0.62f, "the base sits where the finger landed");
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(lx == 0 && ly == 0, "no move: no deflection");
+    // drag right: the deflection is distance from the press point (the layout's left stick radius, full at 0.8 r)
+    nxin_touch_event(&t, AM_MOVE, 21, 0.22f + L->r * 0.4f / a, 0.62f, 1016);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(lx > DM_STICK_MAX * 0.45f && lx < DM_STICK_MAX * 0.55f && ly == 0, "half tilt by distance: %d", lx);
+    // right half: the look, driven by speed (the low-pass needs a few events to reach the soft ceiling)
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 22, 0.75f, 0.5f, 1000) == 1 && t.p[1].zone == 2, "right half is the look");
+    nxin_touch_event(&t, AM_MOVE, 22, 0.75f, 0.4f, 1020);
+    nxin_touch_event(&t, AM_MOVE, 22, 0.75f, 0.3f, 1040);
+    nxin_touch_event(&t, AM_MOVE, 22, 0.75f, 0.2f, 1060);
+    nxin_touch_event(&t, AM_MOVE, 22, 0.75f, 0.1f, 1080);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(ry > DM_STICK_MAX * 19 / 20 && rx == 0, "look up at near full tilt: %d", ry);
+    CHECK(t.sx[0] != 0, "the left zone is untouched by the look");
+    // the heartbeat's zero-delta move (a still finger) stops the view
+    nxin_touch_event(&t, AM_MOVE, 22, 0.75f, 0.1f, 1090);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(rx == 0 && ry == 0, "a still finger stops the look");
+    // a button still hits with floating on, whatever half it lies in
+    CHECK(nxin_touch_event(&t, AM_POINTER_DOWN, 23, A->x, A->y, 1100) == 1 && t.p[2].ctl == ctl(&t, DM_BTN_A), "A still hits");
+    nxin_touch_event(&t, AM_POINTER_UP, 23, A->x, A->y, 1150);
+    CHECK(t.np == 2, "the two zones stay: %d", t.np);
+    // lifting the look finger stops only the look
+    nxin_touch_event(&t, AM_POINTER_UP, 22, 0.75f, 0.4f, 1200);
+    CHECK(t.sx[1] == 0 && t.sy[1] == 0 && t.np == 1, "look finger up: the look stops");
+    nxin_touch_event(&t, AM_POINTER_UP, 21, 0, 0, 1250);
+    CHECK(t.sx[0] == 0 && t.sy[0] == 0 && t.factive == 0 && t.np == 0, "stick finger up: the base goes");
+    // the cancel of the whole gesture
+    nxin_touch_event(&t, AM_DOWN, 24, 0.3f, 0.7f, 1300);
+    nxin_touch_event(&t, AM_POINTER_DOWN, 25, 0.8f, 0.3f, 1300);
+    nxin_touch_event(&t, AM_CANCEL, 0, 0, 0, 0);
+    CHECK(t.np == 0 && t.sx[0] == 0 && t.sx[1] == 0 && t.factive == 0, "cancel lets the zones go");
+    // the old stick's spot is the floating stick now, not a grab
+    CHECK(nxin_touch_event(&t, AM_DOWN, 26, L->x, L->y, 1400) == 1 && t.p[0].zone == 1 && t.p[0].ctl == -2, "the old stick's spot is the floating stick");
+    nxin_touch_event(&t, AM_POINTER_UP, 26, L->x, L->y, 1450);
+    // switching the mode off mid-hold lets everything go, and the old feel is back
+    nxin_touch_floating(&t, 0);
+    CHECK(t.floating == 0 && t.np == 0 && t.factive == 0, "off lets everything go");
+    CHECK(nxin_touch_event(&t, AM_DOWN, 27, L->x + L->r * 0.3f / a, L->y, 1500) == 1 && t.p[0].zone == 0, "the old stick grab is back");
+    nxin_touch_event(&t, AM_MOVE, 27, L->x + L->r * 2 / a, L->y, 1516);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(lx == DM_STICK_MAX, "old feel: full tilt past the ring: %d", lx);
+    nxin_touch_event(&t, AM_POINTER_UP, 27, 0, 0, 1550);
+    CHECK(nxin_touch_event(&t, AM_DOWN, 28, 0.5f, 0.3f, 1600) == 2, "floating off: the picture is the touchscreen");
+    nxin_touch_event(&t, AM_POINTER_UP, 28, 0, 0, 1650);
+    // PEANUTS: 右半屏视角灵敏度 (0.1.23.3 手游式): a slow drag pans at any gain, the output grows smoothly with
+    // speed (the old dead zone + hard clip made gain 15 a 0-or-full switch), and a gain outside 0.5..100 is neutral
+    nxin_touch_floating(&t, 1);
+    int32_t slow = look_pan(&t, 3, -0.0016f, 3000);   // 0.10 heights/s: below the old 0.15 dead zone
+    CHECK(slow > DM_STICK_MAX / 10 && slow < DM_STICK_MAX / 3, "a slow drag still pans at the default gain: %d", slow);
+    int32_t mid = look_pan(&t, 15, -0.0016f, 3200);   // the same slow drag at gain 15: partial, not full
+    CHECK(mid > DM_STICK_MAX / 2 && mid < DM_STICK_MAX * 3 / 4, "gain 15 is proportional, not a full-tilt switch: %d", mid);
+    int32_t fast = look_pan(&t, 15, -0.0026f, 3400);  // 0.1625 heights/s: just over the old dead zone
+    CHECK(fast > mid + DM_STICK_MAX / 8 && fast < DM_STICK_MAX * 19 / 20, "a faster drag turns more, still under full: %d", fast);
+    CHECK(fast - mid < DM_STICK_MAX * 7 / 20, "no 0-to-full jump across the old dead zone: %d", fast - mid);
+    int32_t top = look_pan(&t, 15, -0.0064f, 3600);   // 0.4 heights/s: a real flick is near full tilt
+    CHECK(top > DM_STICK_MAX * 9 / 10, "a flick reaches near full tilt: %d", top);
+    int32_t g1 = look_pan(&t, 1, -0.0016f, 3800), gbad = look_pan(&t, 900, -0.0016f, 4000);   // 900 is outside 0.5..100
+    CHECK(g1 > 0 && gbad < DM_STICK_MAX / 10 && (gbad > g1 ? gbad - g1 : g1 - gbad) < DM_STICK_MAX / 20,
+          "a gain outside 0.5..100 is neutral (gain 1): %d vs %d", g1, gbad);
+    nxin_touch_floating(&t, 0);
+}
+
+// PEANUTS: 按住肩键滑动触发: a held shoulder's swipe past 0.6 r, mostly vertical, presses its key until the finger returns to the centre or lifts
+static void t_gestures(void) {
+    nxin_touch t; nxin_touch_init(&t);
+    uint64_t b; int32_t lx, ly, rx, ry;
+    int zl = ctl(&t, DM_BTN_ZL), zr = ctl(&t, DM_BTN_ZR);
+    CHECK(zl >= 0 && zr >= 0, "the shoulders are on screen: %d %d", zl, zr);
+    // no configuration: the swipe changes nothing
+    CHECK(nxin_touch_event(&t, AM_DOWN, 40, t.c[zl].x, t.c[zl].y, 3000) == 1, "ZL down");
+    nxin_touch_event(&t, AM_MOVE, 40, t.c[zl].x, t.c[zl].y - t.c[zl].r, 3016);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == DM_BTN_ZL, "unconfigured: a swipe presses no key: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_POINTER_UP, 40, 0, 0, 3050);
+    // ZL: up = A, down = B, left = X, right = Y
+    t.ges[0][0] = DM_BTN_A; t.ges[0][1] = DM_BTN_B; t.ges[0][2] = DM_BTN_X; t.ges[0][3] = DM_BTN_Y;
+    CHECK(nxin_touch_event(&t, AM_DOWN, 41, t.c[zl].x, t.c[zl].y, 3100) == 1, "ZL down again");
+    nxin_touch_event(&t, AM_MOVE, 41, t.c[zl].x, t.c[zl].y - t.c[zl].r * 0.7f, 3116);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == (DM_BTN_ZL | DM_BTN_A), "up-swipe presses A with ZL held: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_MOVE, 41, t.c[zl].x, t.c[zl].y, 3132);   // back to the centre
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == DM_BTN_ZL, "back to the centre: A released, ZL still held: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_MOVE, 41, t.c[zl].x, t.c[zl].y + t.c[zl].r * 0.7f, 3148);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == (DM_BTN_ZL | DM_BTN_B), "down-swipe presses B: %#llx", (unsigned long long)b);
+    // horizontal-dominant past the threshold: the right key (45 deg gate sends it right, not up)
+    nxin_touch_event(&t, AM_MOVE, 41, t.c[zl].x + t.c[zl].r, t.c[zl].y - t.c[zl].r * 0.7f, 3164);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == (DM_BTN_ZL | DM_BTN_Y), "a right-dominant slide presses the right key: %#llx", (unsigned long long)b);
+    // both axes under the threshold: no key
+    nxin_touch_event(&t, AM_MOVE, 41, t.c[zl].x + t.c[zl].r * 0.3f, t.c[zl].y - t.c[zl].r * 0.3f, 3180);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == DM_BTN_ZL, "a small move near the centre presses no key: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_MOVE, 41, t.c[zl].x - t.c[zl].r, t.c[zl].y, 3196);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == (DM_BTN_ZL | DM_BTN_X), "a left slide presses X: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_POINTER_UP, 41, 0, 0, 3200);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == 0, "lift: everything released: %#llx", (unsigned long long)b);
+    // the other shoulder keeps its own mapping
+    t.ges[1][0] = DM_BTN_X;
+    CHECK(nxin_touch_event(&t, AM_DOWN, 42, t.c[zr].x, t.c[zr].y, 3300) == 1, "ZR down");
+    nxin_touch_event(&t, AM_MOVE, 42, t.c[zr].x, t.c[zr].y - t.c[zr].r * 0.7f, 3316);
+    nxin_touch_pad(&t, &b, &lx, &ly, &rx, &ry);
+    CHECK(b == (DM_BTN_ZR | DM_BTN_X), "ZR swipes up into X: %#llx", (unsigned long long)b);
+    nxin_touch_event(&t, AM_POINTER_UP, 42, 0, 0, 3350);
+}
+
 static void t_motion(void) {
     float acc[3], rot[3];
     // lying face up: +9.81 m/s² on z is gravity (0, 0, -1) in the Switch frame
@@ -334,21 +342,6 @@ static void t_shake(void) {
     CHECK(nxin_shake_feed(&s, (float[]){0, 0, -1}, t + 50000000), "still shaking 60 ms later");
     CHECK(!nxin_shake_feed(&s, (float[]){0, 0, -1}, t + 200000000), "over 120 ms after the last hit");
     CHECK(!nxin_shake_feed(&s, (float[]){0.8f, 0, -1}, t + 210000000), "0.8 G is no shake");
-}
-// a controller's own map (the Controllers page) over DM_PAD_MAP: its entries win, the rest keep DM_PAD_MAP's, not the default by position
-static void t_map_over(void) {
-    nxin_map base, own, m; char bad[64];
-    nxin_map_parse(&base, "BUTTON_A=A,BUTTON_B=B,BUTTON_X=X,BUTTON_Y=Y", bad, sizeof bad);
-    nxin_map_parse(&own, "BUTTON_A=B,BUTTON_B=A,BUTTON_L1=ZL", bad, sizeof bad);
-    nxin_map_over(&m, &base, &own);
-    nxin_pad p = {.map = &m};
-    CHECK(nxin_pad_button(&p, AK_BUTTON_A, 0) == DM_BTN_B && nxin_pad_button(&p, AK_BUTTON_B, 0) == DM_BTN_A, "the controller's own A / B");
-    CHECK(nxin_pad_button(&p, AK_BUTTON_X, 0) == DM_BTN_X && nxin_pad_button(&p, AK_BUTTON_Y, 0) == DM_BTN_Y, "X / Y from DM_PAD_MAP, not by position");
-    CHECK(nxin_pad_button(&p, AK_BUTTON_L1, 0) == DM_BTN_ZL && nxin_pad_button(&p, AK_BUTTON_R1, 0) == DM_BTN_R, "its own L1, the default R1");
-    nxin_map_over(&m, NULL, &own);
-    CHECK(nxin_pad_button(&p, AK_BUTTON_A, 0) == DM_BTN_B && nxin_pad_button(&p, AK_BUTTON_X, 0) == DM_BTN_Y, "without DM_PAD_MAP the rest by position");
-    nxin_map_over(&m, &base, NULL);
-    CHECK(m.set == base.set && nxin_pad_button(&p, AK_BUTTON_A, 0) == DM_BTN_A, "no own map: DM_PAD_MAP");
 }
 static void t_map(void) {
     nxin_map m; char bad[64];
@@ -386,9 +379,8 @@ static void t_fit(void) {
     vka_fit_rect(2400, 1080, 1920, 1080, 0, 0, 5000, 5000, r); CHECK(r[2] == 1920 && r[3] == 1080, "0 (unset) reads as 100");
 }
 int main(void) {
-    t_map(); t_map_over(); t_fit();
-    t_keys(); t_pad(); t_anti_dz(); t_sticks(); t_touch(); t_layout(); t_motion(); t_shake();   // PEANUTS(upstream-candidate)
-    t_feel(); t_chord();
+    t_map(); t_fit();
+    t_keys(); t_pad(); t_anti_dz(); t_touch(); t_touch_r_zr(); t_layout(); t_floating(); t_gestures(); t_motion(); t_shake();   // PEANUTS(upstream-candidate)
     if (fails) { printf("t_android_input: %d failures\n", fails); return 1; }
     printf("t_android_input: ok\n");
     return 0;

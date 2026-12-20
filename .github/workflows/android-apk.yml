@@ -38,10 +38,13 @@ jobs:
         run: |
           set -euo pipefail
           python dm/tools/tests/test_android_noticeflow.py
+          python dm/tools/tests/test_android_f04.py
           python peanuts/tests/test_settings_sections.py
           python peanuts/tests/test_ingame_menus.py
           python peanuts/tests/test_ingame_localization.py
           python peanuts/tests/test_users_page.py
+          make -C dm/host/tests build/t_android_input
+          dm/host/tests/build/t_android_input
 
       - name: Load signing configuration securely
         shell: bash
@@ -145,7 +148,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=0.2.2.1-zh-CN \
+            -PnxVersion=0.2.3.0-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -177,7 +180,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Peanuts-Native-F01-F02-zh-CN-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-zh-CN-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

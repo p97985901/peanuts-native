@@ -89,7 +89,7 @@ final class Native {
     static native boolean axes(int device, int[] axes, float[] values);
 
     /** One pointer: MotionEvent.getActionMasked(), the pointer ID, the position divided by the view's width and height. */
-    static native void touch(int action, int pointer, float x, float y);
+    static native void touch(int action, int pointer, float x, float y, long time);
 
     /** The same with the contact's size: MotionEvent.getTouchMajor divided by the view's height (0: none reported). An older host takes the touch without it. */
     static native void touch2(int action, int pointer, float x, float y, float size);
@@ -102,6 +102,11 @@ final class Native {
     static native void touchLayout(float viewW, float viewH, float picX, float picY, float picW, float picH);
 
     static native void touchControlsEnable(boolean on);
+
+    /** Floating left stick and right-half FPS look, off by default. */
+    static native void touchControlsFloating(boolean on);
+    static native void touchControlsLookSens(float sensitivity);
+    static native void touchControlsGestures(long[] keys);
 
     /** The on-screen controls' layout, six floats per control: kind (0 button, 1 stick, 2 D-pad), buttons (DM_BTN_* bits), stick (0 left, 1 right), x, y (normalized
      *  to the view), r (in units of the view's height). The number the host kept; -1 when this host has no such entry point (no controls are drawn). */

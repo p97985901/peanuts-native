@@ -33,6 +33,8 @@ final class Game implements GameList.View {
         this.used = used;
     }
 
+    String displayName() { return dev.peanuts.GameNames.display(titleId, name); }
+
     @Override public String titleId() { return titleId; }
     @Override public String gameDir() { return gameDir; }
     @Override public long used() { return used; }
