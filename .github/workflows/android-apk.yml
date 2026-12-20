@@ -49,8 +49,9 @@ jobs:
               cat "$log"
               echo "::endgroup::"
               return 0
+            else
+              local result=$?
             fi
-            local result=$?
             cat "$log"
             python - "$label" "$log" <<'PY'
           import sys
