@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.widget.LinearLayout;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.nio.file.Files;
@@ -85,7 +86,10 @@ public final class TotkSaveBridge {
             try (SaveStore.Lock lock = SaveStore.lock(saveDir)) {
                 File dst = new File(slotDir, "progress.sav");
                 File tmp = new File(slotDir, "progress.sav.tmp");
-                SaveStore.writeSynced(tmp, newBytes);
+                try (FileOutputStream out = new FileOutputStream(tmp)) {
+                    out.write(newBytes);
+                    out.getFD().sync();
+                }
                 if (tmp.length() != newBytes.length) {
                     tmp.delete();
                     throw new IOException("写入临时存档长度校验失败");
