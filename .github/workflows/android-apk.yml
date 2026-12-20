@@ -57,8 +57,11 @@ jobs:
           import sys
           from pathlib import Path
           label, path = sys.argv[1:]
-          tail = '\n'.join(Path(path).read_text(errors='replace').splitlines()[-50:])
-          message = f'{label}: {tail}'[-3500:]
+          lines = Path(path).read_text(errors='replace').splitlines()
+          key = ('Traceback', 'FAIL:', 'ERROR:', 'AssertionError', 'FAILED', 'Ran ')
+          important = [line[:240] for line in lines if any(mark in line for mark in key)]
+          message = f'{label}: ' + ' | '.join(important[-18:])
+          message = message[-3500:]
           message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print(f'::error title=Regression failure::{message}')
           PY
