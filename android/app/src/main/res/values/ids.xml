@@ -2,4 +2,5 @@
 <resources>
     <!-- Original, untranslated text used as stable metadata when localized labels are used for display. -->
     <item name="settings_source_text" type="id" />
+    <item name="overlay_item_key" type="id" />
 </resources>

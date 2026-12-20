@@ -584,6 +584,96 @@ public final class UiZh {
         add("Reduced", "减少动画");
         add("For every game. A game's own settings come first.", "适用于所有游戏；游戏自身的设置优先。");
 
+        // In-game menu, its tabs, and dynamic session / power readouts.
+        add("Quick menu", "快捷菜单"); add("Back up the save", "备份存档"); add("Arrange screens", "排列屏幕");
+        add("Playing for ", "已游玩 "); add("Just started", "刚刚开始"); add("Quick menu button", "快捷菜单按键");
+        add("Battery target", "电池续航目标"); add("Play for", "游玩时长"); add("No goal", "不设目标");
+        add("THIS SESSION", "本次游玩"); add("SESSION REPORT", "本次游玩报告"); add("AVERAGE", "平均值"); add("POWER", "功耗"); add("BATTERY", "电池"); add("SOC", "芯片温度"); add("PEAK", "峰值");
+        add("Battery", "电池"); add("Balanced", "均衡"); add("Max", "最高性能"); add("Charging", "正在充电"); add("Stats", "统计"); add("Cover", "封面");
+        add("Export", "导出"); add("Share", "分享"); add("Session report", "本次游玩报告"); add("The report could not be written. Try again in a moment.", "无法写入报告，请稍后重试。");
+        add("Pop-ups look like this", "弹出提示效果预览"); add("Something worked", "操作成功"); add("A warning stays longer", "警告提示会显示更久"); add("A pop-up can have a second line", "弹出提示可以显示第二行文字");
+        add("Beta", "测试版"); add("Experimental", "实验性"); add("This session: ", "本次游玩："); add(" stutter", " 次卡顿"); add(" stutters", " 次卡顿");
+        add("Battery target sets the frame rate cap, as Performance does, and keeps it for this game. With a time to play for, Peanuts moves the cap a step down or up every 30 seconds so the battery lasts, for this session.", "电池续航目标会像“性能”页一样设置帧率上限，并仅对此游戏生效。设定游玩时长后，Peanuts Native 会每 30 秒调整一次帧率上限，以延长本次游玩的电池续航。");
+        add("For this game, at once and at its next starts. Off keeps the bottom screen black, which saves battery.", "仅对此游戏生效，并立即应用于后续启动。关闭后第二屏幕保持黑屏，以节省电量。");
+        add("Back up each time the game saves", "每次游戏存档时备份"); add("On. Nothing backed up yet: the game has not saved since.", "已开启。尚无备份：游戏还未进行过存档。");
+        add("Off. Keeps the newest 10 of its own backups. They come back with Restore saves on the game's page.", "已关闭。保留最近 10 份自动备份，可在游戏页面通过“恢复存档”还原。");
+        add("On. The last backup did not finish: ", "已开启。上次备份未完成："); add(" backup this session, the last one ", " 份，本次最近一次备份于"); add(" backups this session, the last one ", " 份，本次最近一次备份于");
+        add("just now", "刚刚"); add(" ago.", "前。"); add("Learn shaders while playing", "游玩时学习着色器");
+        add("This session: ", "本次游玩："); add(". Not available for this game yet.", "。此游戏暂不可用。");
+        add(". On: the shaders this game uses are made before its next start, so it stutters less.", "。开启后会在下次启动前生成此游戏所需的着色器，以减少卡顿。");
+        add(" shaders learned", " 个着色器已学习"); add(" are ready for the next start.", " 个已准备好，可在下次启动时使用。");
+        add("Settings: ", "设置："); add("GPU driver: ", "GPU 驱动："); add(" fps cap", " FPS 帧率上限");
+        add("the game's own frame rate", "游戏自身帧率"); add("play for ", "游玩目标 "); add("learning shaders", "学习着色器"); add("save guard", "存档保护");
+        add("Now ", "当前功耗 "); add(", about ", "，预计还可游玩 "); add("About ", "预计还可游玩 "); add(" left.", "。"); add(" left", " 剩余");
+        add("The time to play for is over; the cap stays at ", "游玩目标时间已到，帧率上限保持为"); add("To last another ", "为再维持"); add(", Peanuts holds ", "，Peanuts Native 将帧率保持在");
+        add("Frame rate cap: ", "帧率上限："); add("Mode: performance.", "模式：性能。"); add("Mode: performance (the only shader set Eden's LSFG uses)", "模式：性能（Eden 的 LSFG 仅使用此着色器组）");
+        add("Now: adding frames.", "当前状态：正在生成补帧。"); add("Now: waiting for a steady frame rate.", "当前状态：正在等待帧率稳定。"); add("Now: off.", "当前状态：关闭。"); add("Now: not running yet.", "当前状态：尚未运行。");
+        add("Now: this phone's GPU cannot run it.", "当前状态：此手机的 GPU 无法运行该功能。"); add("Now: could not start. Share log has the details.", "当前状态：无法启动。详情请查看分享的日志。");
+        add("Switching to or from Game owned applies on the next start.", "切换到或切换出“游戏自身帧率”将在下次启动时生效。");
+        add("Now: paused. At ", "当前状态：已暂停。在 "); add(" Hz the screen has no room for extra frames.", " Hz 刷新率下，屏幕没有空间显示额外帧。");
+        add("Now: needs your Lossless.dll. Pick it in Settings › Graphics › Frame generation.", "当前状态：需要您的 Lossless.dll。请前往“设置 › 图形 › 帧生成”选择该文件。");
+        add("Now: your Lossless.dll could not be read. Pick it again in Settings.", "当前状态：无法读取您的 Lossless.dll。请在设置中重新选择。"); add("Now: not in this version of the app.", "当前状态：此应用版本不支持。");
+        add("This version of the app has no frame rate cap.", "此应用版本不提供帧率上限设置。"); add("Applies at the next start.", "将在下次启动时应用。");
+        add("Held at 30 fps while the phone is hot; the chosen rate comes back 30 s after it has cooled.", "手机过热时将限制为 30 FPS；手机冷却 30 秒后恢复所选帧率。");
+        add("Experimental for this game. Changing the frame rate may change game speed or cause bugs.", "此游戏的此项设置仍属实验性功能。更改帧率可能影响游戏速度或造成故障。");
+        add("60 fps plays the game with its speed fixed for 60 fps. Your pick applies at the next start.", "60 FPS 会以固定的游戏速度运行。您选择的设置将在下次启动时应用。");
+        add("Restart the game to apply ", "重启游戏以应用 "); add("This game moves in whole frames: ", "此游戏帧率以整数帧为单位："); add(" fps runs at ", " FPS 对应 "); add(" fps, at full game speed.", " FPS，游戏仍以完整速度运行。");
+        add(", the game's own", "，游戏自身帧率"); add(" average", " 平均值");
+
+        // In-game performance and display pages.
+        add("Performance", "性能"); add("Display", "显示"); add("General", "通用"); add("Console mode", "主机模式"); add("Docked", "底座模式"); add("Handheld", "掌机模式");
+        add("Changes now, as when a Switch leaves its dock, and is kept for this game. A game may take the new picture size only at its next scene, or at its next start.", "设置会立即切换，效果类似 Switch 从底座取下，并仅对此游戏保存。游戏可能要到下一个场景或下次启动时才会采用新的画面尺寸。");
+        add("Frame rate cap", "帧率上限"); add("Game owned", "游戏自身控制"); add("(experimental)", "（实验性）"); add("Above 60 fps is experimental. ", "超过 60 FPS 的设置属于实验性功能。");
+        add("Full game speed at low frame rates", "低帧率时保持完整游戏速度"); add("Hold 60 fps: never drop to 30, no frame holds", "保持 60 FPS：不降至 30 FPS，也不重复帧");
+        add("A game's own settings (tap its tile) override these.", "游戏自身的设置（轻触游戏卡片进入）优先于此处设置。");
+        add("Frame generation (Lossless Scaling, your own Lossless.dll)", "帧生成（Lossless Scaling，使用您自己的 Lossless.dll）");
+        add("Frame generation (LSFG)", "帧生成（LSFG）"); add("Target frame rate", "目标帧率"); add("Frames per game frame", "每个游戏帧生成的帧数"); add("Fixed", "固定");
+        add("Frames per game frame", "每个游戏帧生成的帧数"); add("Motion estimation resolution (lower is faster)", "运动估算分辨率（数值越低速度越快）");
+        add("Picture", "画面"); add("Fit", "适配"); add("Stretch", "拉伸"); add("Fill", "铺满"); add("Size ", "尺寸 "); add(" % (full)", "%（全屏）"); add(" %", "%");
+        add("Top", "顶部"); add("Bottom", "底部"); add("Centre", "居中"); add("Left", "左侧"); add("Right", "右侧"); add("Style", "样式"); add("Temp", "温度"); add(" (full)", "（全屏）");
+        add("Pill", "胶囊"); add("Table", "表格"); add("Classic", "经典"); add("Preset", "预设"); add("Minimal", "精简"); add("Full", "完整"); add("Custom", "自定义");
+        add("Position", "位置"); add("With bottom stats", "显示底部统计时"); add("Hide", "隐藏"); add("Show", "显示"); add("Items", "项目"); add("Overlay", "游戏叠加层");
+        add("Frame rate and frame time", "帧率与帧耗时"); add("Throttle dot (green / yellow / red)", "降频指示点（绿/黄/红）"); add("GPU load, clock and time a frame", "GPU 占用率、频率与帧耗时");
+        add("CPU clock caps", "CPU 频率上限"); add("Battery temperature and level", "电池温度与电量"); add("SoC temperature (hottest CPU / GPU zone)", "SoC 温度（CPU / GPU 最高温区域）");
+        add("Frame time graph and 1% low", "帧耗时图表与 1% 低帧率"); add("Build tag", "构建标记"); add("Memory: the game's and the phone's", "游戏与手机内存"); add("Power draw (W)", "功耗（W）");
+        add("FPS", "帧率"); add("1% low", "1% 低帧率"); add("Frame", "帧耗时"); add("CPU clock", "CPU 频率"); add("Temp", "温度"); add("Power", "功耗"); add("RAM", "内存");
+        add("CPU ", "CPU "); add("CPU cap ?", "CPU 频率上限未知"); add("GPU ", "GPU "); add("TEMP ?", "温度未知"); add("TEMP ", "温度 "); add("App ", "游戏进程 "); add(" low", " 内存不足");
+        add("No app on this device takes it.", "此设备上没有可处理此内容的应用。"); add("Export the session report", "导出本次游玩报告"); add("Share the session report", "分享本次游玩报告");
+
+        // Menu-layout question and settings: preserve stable numeric choices; only displayed labels are localized.
+        add("Two menus", "双菜单"); add("One menu at the right", "右侧单菜单"); add("Bottom screen", "下方屏幕"); add("Layout", "布局");
+        add("How should the in-game menus look?", "游戏内菜单要采用哪种布局？"); add("Pick how the menus look in a game. The menu's own settings change it later.", "选择游戏内菜单的布局。之后可在菜单设置中更改。");
+        add("The game menu at the left, the settings at the right.", "游戏菜单位于左侧，设置面板位于右侧。"); add("Everything in one place over the game.", "所有内容都集中在游戏画面右侧的一个菜单中。");
+        add("The game in full view on top, the menu below.", "游戏画面在上方完整显示，菜单位于下方。"); add("Home or Back opens the game menu at the left, held the quick menu at the right.", "按 Home 或返回键打开左侧游戏菜单，长按则打开右侧快捷菜单。");
+        add("Home or Back opens one menu at the right with Game first; held, on the tab shown last.", "按 Home 或返回键打开右侧单菜单，默认显示“游戏”页；长按则打开上次查看的标签页。");
+        add("Home or Back opens one menu on the bottom screen, and the game stays in full view on top.", "按 Home 或返回键在下方屏幕打开单菜单，游戏画面仍在上方完整显示。");
+        add("For two screens", "适用于双屏设备"); add("Settings › ", "设置 › "); add("Display › ", "显示 › ");
+        add("This game changes its frame rate only at its next start, so there is nothing to move now.", "此游戏只能在下次启动时更改帧率，因此目前无需调整。");
+        add("This game runs only at its own frame rate, so there is nothing to move.", "此游戏只能使用自身帧率，因此无需调整。");
+        add("Charging.", "正在充电。"); add("Now ", "当前功耗 "); add(", about ", "，预计还可游玩 "); add(" left.", "。");
+        add("The time to play for is over; the cap stays at ", "游玩目标时间已到，帧率上限保持为"); add("To last another ", "为再维持"); add(", Peanuts holds ", "，Peanuts Native 将帧率保持在");
+        add("the game's own rate", "游戏自身帧率"); add("fps on average, 1% low", "FPS 平均值，1% 低帧率"); add("fps on average", "FPS 平均值");
+        add("Wh used", "Wh 已用"); add("Stutters:", "卡顿次数："); add("Frame rate:", "帧率："); add("GPU driver:", "GPU 驱动："); add("Settings:", "设置：");
+        add("Peanuts session report", "Peanuts 游玩报告"); add("Game: ", "游戏："); add("App: ", "应用："); add("Device: ", "设备："); add(", Android ", "，Android "); add("Played: ", "游玩时长："); add("Frame rate: ", "帧率："); add("Stutters: ", "卡顿次数："); add("Power: ", "功耗："); add("SoC: peak ", "SoC 峰值温度："); add("Settings: ", "设置："); add("Written: ", "生成时间：");
+        add("1% low ", "1% 低帧率 "); add("peak ", "峰值 "); add("Level", "电量"); add("Frame time", "帧耗时"); add("Frame rate and frame time", "帧率与帧耗时");
+        add("Stop the game", "停止游戏"); add("Stop the game?", "要停止游戏吗？"); add("The game ends; unsaved progress is lost. The log stays for Share log.", "游戏将结束，未保存的进度会丢失。日志仍会保留，可通过“分享日志”发送。");
+        add("Stop", "停止"); add("Keep running", "继续运行"); add("Back to the game", "返回游戏"); add("Pause the game", "暂停游戏"); add("Pause when the game comes back from the background", "游戏从后台返回时暂停");
+        add("Unsaved progress is lost. The log stays for Share log.", "未保存的进度会丢失。日志仍会保留，可通过“分享日志”发送。"); add("Today ", "今天 "); add("Yesterday ", "昨天 ");
+        add("Second screen back. Four-finger tap to hide it.", "第二屏幕已恢复。四指轻触可将其隐藏。"); add("Second screen hidden. Four-finger tap to show it.", "第二屏幕已隐藏。四指轻触可将其显示。");
+        add("Paused\n\nTap to continue  (A or Start on a gamepad)", "已暂停\n\n轻触继续（手柄按 A 或 Start）");
+        add("Your save was copied into ", "存档已复制到 "); add("Your save could not be copied into ", "无法将存档复制到 ");
+        add("This start plays it where it is, ", "本次启动将直接使用原位置的存档："); add("The old folder ", "旧文件夹 "); add(" is kept as it was.", " 将保持原样。");
+        add("Your save could not be backed up before the first start after an update or a pack change: ", "更新或资源包变更后首次启动前，无法备份您的存档：");
+        add("Open the in-game panel", "打开游戏内面板"); add("Open the game menu", "打开游戏菜单"); add("Close the panel, back to the game", "关闭面板并返回游戏");
+        add("checking this phone's GPU…", "正在检查此手机的 GPU…"); add(": starting. Log: ", "：正在启动。日志：");
+        add("The game runs on behind this panel; every change applies now and is kept, except those marked for the next start.", "游戏会在此面板后继续运行；所有更改都会立即应用并保存，标明下次启动生效的选项除外。");
+        add("No app on this device takes it.", "此设备上没有可处理此内容的应用。"); add("Automatic", "自动"); add("none", "无"); add(" (automatic)", "（自动）"); add("Player 1", "玩家 1");
+        add("Restart the game to apply Fill.", "重新启动游戏以应用“铺满”。"); add("Restart the game to leave Fill.", "重新启动游戏以退出“铺满”。");
+        add("Fill makes the game draw for this screen's shape, so nothing is stretched and there are no bars: from the next start.", "从下次启动起，游戏将按此屏幕比例渲染画面，不再拉伸或显示黑边。");
+        add("Applies at the next start.", "将在下次启动时应用。"); add("Applies now:", "立即应用："); add("Kept for this game", "对此游戏保存"); add("Default", "默认"); add("Custom setup", "自定义设置"); add("Advanced window", "高级窗口"); add("Game resolution", "游戏分辨率");
+        add("Slower", "较慢"); add("Faster", "较快"); add("Text size", "文字大小"); add("Panel", "面板"); add("Next start", "下次启动"); add("Rumble (the game's vibration)", "震动（游戏的振动反馈）");
+        add("Auto", "自动"); add("Size", "大小"); add("On", "开启"); add("Off", "关闭"); add("Pause when the game comes back from the background", "游戏从后台返回时暂停");
+
         KEYS = new ArrayList<>(COPY.keySet());
         KEYS.sort(Comparator.comparingInt(String::length).reversed());
     }
@@ -612,7 +702,15 @@ public final class UiZh {
         out = out.replaceAll("(?i)^With a dual-screen companion\\s+(\\d+)$", "带双屏伴侣界面的游戏 $1");
         out = out.replaceAll("(?i)^(\\d+)\\s+peanuts?\\s+cracked$", "已敲开 $1 颗花生");
         out = out.replaceAll("(?i)^On\\s*(?:\\x{00B7}|•)\\s*(\\d+)\\s*(?:of\\s+|/)\\s*(\\d+)\\s+items$", "已开启：$1/$2 项");
+        out = out.replaceAll("(?i)^(\\d+)\\s+of\\s+(\\d+)(\\s+[▾▸])?$", "$1/$2$3");
         out = out.replaceAll("(?i)(\\d+)\\s+cheats?\\s+for\\s+([^|]+)", "$1 个金手指，适用于 $2");
+        out = out.replaceAll("(?i)(\\d+)h\\s+(\\d{2})m", "$1 小时 $2 分钟");
+        out = out.replaceAll("(?i)(\\d+)m(?![\\p{L}\\p{N}_])", "$1 分钟");
+        out = out.replaceAll("(?i)Performance tab, (\\d+) of (\\d+)(, selected)?", "性能标签 $1/$2$3");
+        out = out.replaceAll("(?i)Display tab, (\\d+) of (\\d+)(, selected)?", "显示标签 $1/$2$3");
+        out = out.replaceAll("(?i)Controls tab, (\\d+) of (\\d+)(, selected)?", "控制标签 $1/$2$3");
+        out = out.replaceAll("(?i)General tab, (\\d+) of (\\d+)(, selected)?", "通用标签 $1/$2$3");
+        out = out.replaceAll("(?i)Mods tab, (\\d+) of (\\d+)(, selected)?", "模组标签 $1/$2$3").replace(", selected", "，已选中");
         return out.equals(source) ? value : out;
     }
 

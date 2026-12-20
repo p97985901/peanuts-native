@@ -218,7 +218,7 @@ public final class Session {
         if (socPeak != Integer.MIN_VALUE) s.append("SoC: peak ").append(socPeak).append(" C\n");
         if (settings != null && !settings.isEmpty()) s.append("Settings: ").append(settings).append('\n');
         s.append("Written: ").append(new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date())).append('\n');
-        return s.toString();
+        return dev.peanuts.ui.UiZh.text(s).toString();
     }
 
     /** The same as JSON, for tools (adb pull, an issue's digest) */

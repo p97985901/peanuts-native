@@ -58,7 +58,7 @@ public final class GameMenu extends FrameLayout {
         public void value(String v, boolean bad) {
             valueText = v; valueBad = bad;
             for (TextView value : values) {
-                value.setText(v == null ? "" : v);
+                value.setText(UiZh.text(v == null ? "" : v));
                 value.setTextColor(bad ? Look.BAD : Look.QUIET);
                 value.setVisibility(v == null || v.isEmpty() ? GONE : VISIBLE);
             }
@@ -231,7 +231,7 @@ public final class GameMenu extends FrameLayout {
         r.addView(ic, new LinearLayout.LayoutParams(is, is));
         TextView t = label(c, 15, Look.TEXT, Typeface.NORMAL);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setText(it.title);
+        t.setText(UiZh.text(it.title));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(Look.dp(c, 10), 0, Look.dp(c, 8), 0);
@@ -250,7 +250,7 @@ public final class GameMenu extends FrameLayout {
             r.addView(ch, cl);
         }
         r.setClickable(true);
-        r.setContentDescription(it.title);
+        r.setContentDescription(UiZh.text(it.title));
         r.setOnClickListener(v -> { pad = false; sel = indexOf(it); paint(); press(it); });
         return r;
     }
@@ -383,7 +383,7 @@ public final class GameMenu extends FrameLayout {
 
     /** A line under the rows (a backup that did not finish), null to hide it */
     public void note(String s, boolean bad) {
-        note.setText(s == null ? "" : s);
+        note.setText(UiZh.text(s == null ? "" : s));
         note.setTextColor(bad ? Look.BAD : Look.TAN);
         note.setVisibility(s == null ? GONE : VISIBLE);
     }
@@ -410,7 +410,7 @@ public final class GameMenu extends FrameLayout {
         if (stopRow != null && stopRow.getParent() == null) { bottom.removeAllViews(); bottom.addView(stopRow); }
         sel = 0;
         note(null, false);
-        time.setText(played());
+        time.setText(UiZh.text(played()));
         paint();
         scroll.scrollTo(0, 0);
         setVisibility(VISIBLE);
@@ -453,8 +453,8 @@ public final class GameMenu extends FrameLayout {
         long t = startedAt.getAsLong();
         if (t <= 0) return "";
         long min = (android.os.SystemClock.elapsedRealtime() - t) / 60000;
-        if (min < 1) return "Just started";
-        if (min < 60) return "Playing for " + min + " min";
-        return "Playing for " + (min / 60) + " h" + (min % 60 > 0 ? " " + (min % 60) + " min" : "");
+        if (min < 1) return "刚刚开始";
+        if (min < 60) return "已游玩 " + min + " 分钟";
+        return "已游玩 " + (min / 60) + " 小时" + (min % 60 > 0 ? " " + (min % 60) + " 分钟" : "");
     }
 }

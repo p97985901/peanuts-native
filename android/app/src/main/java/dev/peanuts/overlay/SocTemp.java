@@ -5,6 +5,8 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 
+import dev.peanuts.ui.UiZh;
+
 import java.io.File;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -33,9 +35,9 @@ public final class SocTemp {
         if (zones == null) return;
         int c = last;
         if (s.length() > 0) s.append('\n');
-        if (c == SocZones.NONE) { s.append("TEMP ?"); return; }
+        if (c == SocZones.NONE) { s.append(UiZh.text("TEMP ?")); return; }
         int start = s.length();
-        s.append("TEMP ").append(String.valueOf(c)).append("°C");
+        s.append(UiZh.text("TEMP ")).append(String.valueOf(c)).append("°C");
         if (c >= HOT) s.setSpan(new ForegroundColorSpan(RED), start, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
 

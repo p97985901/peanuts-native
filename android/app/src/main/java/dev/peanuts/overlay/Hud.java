@@ -15,6 +15,7 @@ import android.text.style.TypefaceSpan;
 import dev.peanuts.Bridge;
 import dev.peanuts.ui.DeviceStats;
 import dev.peanuts.ui.GameStats;
+import dev.peanuts.ui.UiZh;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -107,7 +108,7 @@ public final class Hud {
     }
 
     private static Row row(int group, String label, String value, int icon, int level) {
-        Row r = new Row(group, label, value);
+        Row r = new Row(group, "Game".equals(label) ? "游戏" : UiZh.text(label).toString(), value);
         r.icon = icon;
         r.color = secondary(level);
         return r;

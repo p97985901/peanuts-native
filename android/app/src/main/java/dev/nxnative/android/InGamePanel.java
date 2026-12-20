@@ -984,7 +984,7 @@ public final class InGamePanel {
             android.widget.RadioButton b = new android.widget.RadioButton(a);
             ids[i] = View.generateViewId();
             b.setId(ids[i]);
-            b.setText(names[i]);
+            b.setText(dev.peanuts.ui.UiZh.text(names[i]));
             g.addView(b);
         }
         int now = dev.peanuts.PeanutsPrefs.menuLayout(a);
@@ -992,12 +992,12 @@ public final class InGamePanel {
         g.check(ids[now]);
         box.addView(g);
         TextView n = new TextView(a);
-        n.setText(notes[now]);
+        n.setText(dev.peanuts.ui.UiZh.text(notes[now]));
         n.setTextSize(12);
         n.setTextColor(android.graphics.Color.LTGRAY);
         box.addView(n);
         g.setOnCheckedChangeListener((group, id) -> {
-            for (int i = 0; i < ids.length; i++) if (ids[i] == id && id != 0) { dev.peanuts.PeanutsPrefs.menuLayout(a, i); n.setText(notes[i]); layoutChanged(); }
+            for (int i = 0; i < ids.length; i++) if (ids[i] == id && id != 0) { dev.peanuts.PeanutsPrefs.menuLayout(a, i); n.setText(dev.peanuts.ui.UiZh.text(notes[i])); layoutChanged(); }
         });
     }
 }

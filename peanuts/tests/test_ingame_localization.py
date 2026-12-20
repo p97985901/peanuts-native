@@ -1,0 +1,55 @@
+"""Player-facing copy in the in-game menus, performance overlay and session report."""
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+JAVA = ROOT / 'android/app/src/main/java'
+
+
+class InGameLocalization(unittest.TestCase):
+    def test_game_menu_items_stay_source_keyed_and_intact(self):
+        panel = (JAVA / 'dev/nxnative/android/InGamePanel.java').read_text(encoding='utf-8')
+        rows = re.findall(r'new GameMenu\.Item\("([\w-]+)", "([^"]+)"', panel)
+        self.assertEqual([title for _, title in rows], [
+            'Back to the game', 'Pause the game', 'Companion', 'Arrange screens',
+            'Quick menu', 'Back up the save', 'Controllers', 'Share log', 'Stop the game',
+        ])
+        menu = (JAVA / 'dev/peanuts/ingame/GameMenu.java').read_text(encoding='utf-8')
+        self.assertIn('UiZh.text(it.title)', menu)
+        self.assertIn('UiZh.text(played())', menu)
+        self.assertIn('UiZh.text(it.title())', (JAVA / 'dev/peanuts/ingame/GameRows.java').read_text(encoding='utf-8'))
+
+    def test_overlay_routing_uses_stable_item_keys(self):
+        overlay = (JAVA / 'dev/nxnative/android/Overlay.java').read_text(encoding='utf-8')
+        settings = (JAVA / 'dev/peanuts/overlay/HudSettings.java').read_text(encoding='utf-8')
+        self.assertIn('b.setTag(R.id.overlay_item_key, it[0]);', overlay)
+        self.assertIn('"throttle".equals(key)', settings)
+        self.assertIn('"tag".equals(v.getTag(dev.nxnative.android.R.id.overlay_item_key))', settings)
+        self.assertIn('name="overlay_item_key"', (ROOT / 'android/app/src/main/res/values/ids.xml').read_text(encoding='utf-8'))
+        labels = re.findall(r'\{"(fps|throttle|gpu|cpu|battery|soc|graph|driver|tag|memory|power)", "([^"]+)"\}', overlay)
+        self.assertEqual([key for key, _ in labels[:11]], [
+            'fps', 'throttle', 'gpu', 'cpu', 'battery', 'soc', 'graph', 'driver', 'tag', 'memory', 'power'
+        ])
+
+    def test_player_copy_has_translations_and_dynamic_entry_points(self):
+        words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
+        for source, translated in (
+            ('Playing for ', '已游玩 '), ('Battery target', '电池续航目标'), ('SESSION REPORT', '本次游玩报告'),
+            ('Console mode', '主机模式'), ('Frame rate cap', '帧率上限'), ('1% low', '1% 低帧率'),
+            ('CPU clock', 'CPU 频率'), ('Hide', '隐藏'), ('Centre', '居中'),
+            ('Two menus', '双菜单'), ('One menu at the right', '右侧单菜单'),
+            ('Peanuts session report', 'Peanuts 游玩报告'),
+        ):
+            self.assertIn(f'add("{source}", "{translated}")', words, source)
+        for path, needle in (
+            ('dev/peanuts/ingame/PeanutsTab.java', 'UiZh.text(Power.line(a))'),
+            ('dev/nxnative/android/SidePanel.java', 'fpsNow.setText(UiZh.text(dev.peanuts.smooth.DevView.panel(act, s)))'),
+            ('dev/peanuts/overlay/Hud.java', 'UiZh.text(label).toString()'),
+            ('dev/peanuts/ingame/Session.java', 'return dev.peanuts.ui.UiZh.text(s).toString();'),
+        ):
+            self.assertIn(needle, (JAVA / path).read_text(encoding='utf-8'), path)
+
+
+if __name__ == '__main__':
+    unittest.main()

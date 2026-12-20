@@ -128,7 +128,7 @@ public final class GameRows extends LinearLayout {
         r.addView(ic, new LayoutParams(is, is));
         TextView t = text(c, 15, Look.TEXT, false);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setText(it.title());
+        t.setText(UiZh.text(it.title()));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setPadding(Look.dp(c, 10), 0, Look.dp(c, 8), 0);
@@ -148,7 +148,7 @@ public final class GameRows extends LinearLayout {
         }
         r.setFocusable(true);
         r.setClickable(true);
-        r.setContentDescription(it.title());
+        r.setContentDescription(UiZh.text(it.title()));
         r.setOnClickListener(v -> press.run());
         return r;
     }
@@ -196,8 +196,8 @@ public final class GameRows extends LinearLayout {
     private String played() {
         if (startedAt <= 0) return "";
         long min = (android.os.SystemClock.elapsedRealtime() - startedAt) / 60000;
-        if (min < 1) return "Just started";
-        if (min < 60) return "Playing for " + min + " min";
-        return "Playing for " + (min / 60) + " h" + (min % 60 > 0 ? " " + (min % 60) + " min" : "");
+        if (min < 1) return "刚刚开始";
+        if (min < 60) return "已游玩 " + min + " 分钟";
+        return "已游玩 " + (min / 60) + " 小时" + (min % 60 > 0 ? " " + (min % 60) + " 分钟" : "");
     }
 }

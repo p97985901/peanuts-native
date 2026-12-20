@@ -72,6 +72,7 @@ final class Overlay {
     /** The master switch and, below it, one switch per item (main screen dialog, in-game settings) */
     static void rows(Context c, LinearLayout box, String masterNote) {
         CheckBox master = new CheckBox(c);
+        master.setTag(R.id.overlay_item_key, "master");
         master.setText(UiZh.text("Show the overlay over the game" + (masterNote != null ? masterNote : "")));
         master.setChecked(Prefs.overlay(c));
         box.addView(master);
@@ -79,7 +80,8 @@ final class Overlay {
         int indent = Math.round(24 * c.getResources().getDisplayMetrics().density);
         for (String[] it : ITEMS) {
             CheckBox b = new CheckBox(c);
-            b.setText(it[1]);
+            b.setTag(R.id.overlay_item_key, it[0]);
+            b.setText(UiZh.text(it[1]));
             b.setChecked(Prefs.overlayItem(c, it[0]));
             b.setEnabled(master.isChecked());
             b.setOnCheckedChangeListener((v, on) -> Prefs.overlayItem(c, it[0], on));
@@ -187,7 +189,7 @@ final class Overlay {
         return lv;
     }
 
-    private static void line(SpannableStringBuilder s, String t) { s.append(s.length() > 0 ? "\n" : "").append(t); }
+    private static void line(SpannableStringBuilder s, String t) { s.append(s.length() > 0 ? "\n" : "").append(UiZh.text(t)); }
 
     /** "CPU 2.7/3.6" and a line per further cluster ("3.1/4.6 GHz"): cap / top clock in GHz, main cluster first */
     private void caps(SpannableStringBuilder s) {
@@ -248,7 +250,7 @@ final class Overlay {
             line(s, MemText.app(rss));
             line(s, MemText.system(memTotal, memAvail));
             if (memLow) {
-                s.append(" low");
+                s.append(UiZh.text(" low"));
                 s.setSpan(new ForegroundColorSpan(DOT[2]), s.length() - 3, s.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }

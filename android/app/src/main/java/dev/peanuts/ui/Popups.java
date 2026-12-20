@@ -211,6 +211,8 @@ public final class Popups {
     private static void show(Activity a, PopupQueue.Kind kind, String text, String line, String key, boolean held, boolean game) {
         if (a == null || text == null || text.isEmpty()) return;
         if (Looper.myLooper() != Looper.getMainLooper()) { a.runOnUiThread(() -> show(a, kind, text, line, key, held, game)); return; }
+        final String shownText = UiZh.text(text).toString();
+        final String shownLine = line == null ? null : UiZh.text(line).toString();
         Screen s = game ? screen(a) : null;
         if (game && s == null) return;
         int ms = SECONDS[pick(a, "popups_time", SECONDS.length, 1)] * 1000;
@@ -221,10 +223,10 @@ public final class Popups {
             if (a.isFinishing() || a.isDestroyed() || !prefs(a).getBoolean("popups_on", true)) return;
             if (now != null) now.clear();
             PopupPills p = PopupPills.at(a, MAX[pick(a, "popups_at_once", MAX.length, 0)], SP[pick(a, "popups_size", SP.length, 1)] / SP[1]);
-            if (p != null) p.push(kind, text, line == null || line.isEmpty() ? null : line, key, ms, held);
+            if (p != null) p.push(kind, shownText, shownLine == null || shownLine.isEmpty() ? null : shownLine, key, ms, held);
             return;
         }
-        PopupQueue.Item same = s.q.push(kind, text, line == null || line.isEmpty() ? null : line, key, ms, held, SystemClock.uptimeMillis());
+        PopupQueue.Item same = s.q.push(kind, shownText, shownLine == null || shownLine.isEmpty() ? null : shownLine, key, ms, held, SystemClock.uptimeMillis());
         Card c = same == null ? null : s.cards.get(same);
         if (c != null) c.retext();
         s.pump();

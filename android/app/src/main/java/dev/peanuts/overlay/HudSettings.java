@@ -36,7 +36,6 @@ public final class HudSettings {
             {"memory", "Memory: the game's and the phone's"},
             {"power", "Power draw (W)"},
     };
-    private static final String MASTER = "Show the overlay over the game";
 
     /** The preset the row names before the player picked one: every item is on until then (Prefs.overlayItem and Hud.item default to true), which is Full */
     static final String DEFAULT_PRESET = "full";
@@ -101,7 +100,7 @@ public final class HudSettings {
         java.util.List<View> itemBoxes = new java.util.ArrayList<>();
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof CheckBox && !String.valueOf(((CheckBox) v).getText()).startsWith(MASTER)) itemBoxes.add(v);
+            if (v instanceof CheckBox && !"master".equals(v.getTag(dev.nxnative.android.R.id.overlay_item_key))) itemBoxes.add(v);
         }
         for (View v : itemBoxes) box.removeView(v);
         // Style before Preset: a preset's items depend on the style (pillItems)
@@ -128,8 +127,8 @@ public final class HudSettings {
             boolean custom = "custom".equals(Hud.preset(p)), noDot = !"classic".equals(Hud.style(p));
             int on = 0, shown = 0;
             for (View v : itemBoxes) {
-                String text = String.valueOf(((CheckBox) v).getText());
-                boolean dot = noDot && LABELS[1][1].equals(text);
+                String key = String.valueOf(v.getTag(dev.nxnative.android.R.id.overlay_item_key));
+                boolean dot = noDot && "throttle".equals(key);
                 v.setVisibility(custom && open[0] && !dot ? View.VISIBLE : View.GONE);
                 if (!dot) { shown++; if (((CheckBox) v).isChecked()) on++; }
             }
@@ -164,7 +163,7 @@ public final class HudSettings {
     private static void syncTag(Context c, SharedPreferences p, LinearLayout box) {
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof CheckBox && "Build tag".equals(String.valueOf(((CheckBox) v).getText()))) tagBox(p, (CheckBox) v, Hud.tagOn(c), "pill".equals(Hud.style(p)));
+            if (v instanceof CheckBox && "tag".equals(v.getTag(dev.nxnative.android.R.id.overlay_item_key))) tagBox(p, (CheckBox) v, Hud.tagOn(c), "pill".equals(Hud.style(p)));
         }
     }
 
@@ -186,7 +185,7 @@ public final class HudSettings {
         float textPx = 14 * dp;
         for (int i = 0; i < box.getChildCount(); i++) {
             View v = box.getChildAt(i);
-            if (v instanceof CheckBox && String.valueOf(((CheckBox) v).getText()).startsWith(MASTER)) { textColor = ((CheckBox) v).getCurrentTextColor(); textPx = ((CheckBox) v).getTextSize(); break; }
+            if (v instanceof CheckBox && "master".equals(v.getTag(dev.nxnative.android.R.id.overlay_item_key))) { textColor = ((CheckBox) v).getCurrentTextColor(); textPx = ((CheckBox) v).getTextSize(); break; }
         }
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -218,7 +217,7 @@ public final class HudSettings {
     private static void choice(Context c, LinearLayout box, String title, String[] names, String[] values, Cur cur, Pick pick, int id) {
         if (title != null) {
             TextView t = new TextView(c);
-            t.setText(title);
+            t.setText(UiZh.text(title));
             box.addView(t);
         }
         RadioGroup g = new RadioGroup(c);
@@ -227,7 +226,7 @@ public final class HudSettings {
         for (int i = 0; i < names.length; i++) {
             RadioButton b = new RadioButton(c);
             b.setId(id + i);
-            b.setText(names[i]);
+            b.setText(UiZh.text(names[i]));
             g.addView(b);
         }
         g.check(id + at);
@@ -243,10 +242,10 @@ public final class HudSettings {
             View v = box.getChildAt(i);
             if (!(v instanceof CheckBox)) continue;
             CheckBox b = (CheckBox) v;
-            String text = String.valueOf(b.getText());
-            if (text.startsWith(MASTER)) { b.setChecked(true); continue; }
+            String key = String.valueOf(b.getTag(dev.nxnative.android.R.id.overlay_item_key));
+            if ("master".equals(key)) { b.setChecked(true); continue; }
             // under the pill, only Full turns the build tag on (Hud.tagOn: off by default there)
-            for (String[] l : LABELS) if (l[1].equals(text)) {
+            for (String[] l : LABELS) if (l[0].equals(key)) {
                 boolean want = on.contains(l[0]) && !(pill && "tag".equals(l[0]) && !"full".equals(preset));
                 if ("tag".equals(l[0])) tagBox(p, b, want, pill); else b.setChecked(want);
             }
