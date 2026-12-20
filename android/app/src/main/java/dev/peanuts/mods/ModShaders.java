@@ -1,6 +1,9 @@
 package dev.peanuts.mods;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -17,9 +20,11 @@ public final class ModShaders {
     private ModShaders() {}
 
     public static final String ENV = "DM_VK_SHLIB_MODS", TOOL = "dm/peanuts/mods/mod_shaders.py", LIB = "dmsh_vk.lib", NONE = "none", FAILED_MARK = "failed";
+    /** Stamp written at the top of {@link #NONE} by mod_shaders.py; an older unstamped "none" (written before Pack/ZsDic.pack.zs and bad-file checks) is re-scanned. */
+    public static final String NONE_STAMP = "# mod_shaders v2";
     /** The packer's answers (PackService MSG_MOD_SHADERS_DONE): every mod done, a tool that failed, the packer busy with a build or another tool, stopped by the player */
     public static final int DONE = 0, FAILED = 1, BUSY = -2, STOPPED = 130;
-    public static final String KEY_TITLE = "title", KEY_PACK = "pack", KEY_MODS = "mods", KEY_CODE = "code", KEY_LINE = "line";
+    public static final String KEY_TITLE = "title", KEY_PACK = "pack", KEY_GAME = "game", KEY_MODS = "mods", KEY_CODE = "code", KEY_LINE = "line";
 
     /** A mod's folder for one library version: &lt;mod&gt;/shaders/v-&lt;chain&gt; */
     public static File dir(File modDir, String chain) { return new File(new File(modDir, "shaders"), "v-" + chain); }
@@ -27,8 +32,18 @@ public final class ModShaders {
     /** The mod's library of this version (it may not exist) */
     public static File lib(File modDir, String chain) { return new File(dir(modDir, chain), LIB); }
 
-    /** Whether the tool has answered for the mod's files at this version: its library, or "none" (nothing new in them) */
-    public static boolean done(File modDir, String chain) { return lib(modDir, chain).isFile() || new File(dir(modDir, chain), NONE).isFile(); }
+    /** Whether the tool has answered for the mod's files at this version: its library, or a current stamped "none" (nothing new in them) */
+    public static boolean done(File modDir, String chain) {
+        if (lib(modDir, chain).isFile()) return true;
+        File none = new File(dir(modDir, chain), NONE);
+        if (!none.isFile()) return false;
+        try {
+            String text = new String(Files.readAllBytes(none.toPath()), StandardCharsets.UTF_8);
+            return text.startsWith(NONE_STAMP + "\n") || text.equals(NONE_STAMP);
+        } catch (IOException e) {
+            return false;
+        }
+    }
 
     /** The mods of a start (ModRuntime.forStart) whose files the tool has not looked at for this version, first mod first */
     public static List<ModStore.Mod> todo(List<ModStore.Mod> mods, String chain) {

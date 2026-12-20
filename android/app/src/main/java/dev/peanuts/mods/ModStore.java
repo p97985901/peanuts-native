@@ -17,13 +17,13 @@ import java.util.Set;
  * DESIGN-MODS.md's "Mods" section, the shared contract between the per-game Mods UI (play-time: romfs overlay + cheats, this package) and the build-time
  * code-mod pipeline (IPS/exefs, under {@code dev/peanuts/build/} and {@code dm/peanuts/}). A mod lives at
  * {@code <game home>/mods/<modName>/} (ModRuntime.modsRoot: the folder is the game's own, so it has no title ID level), with any of {@code romfs/}, {@code exefs/}, {@code exefs_patches/**}, {@code cheats/*.txt} and a
- * {@code mod.json} describing it: {@code {"name":..., "version":..., "enabled":bool, "order":int, "kind":"files"|"code"}}. "files": only romfs and/or
+ * {@code mod.json} describing it: {@code {"name":..., "version":..., "enabled":bool, "order":int, "kind":"files"|"code", "addedAt":epochMillis}}. "files": only romfs and/or
  * cheats, applies at play time on the normal build (no rebuild). "code": the mod also ships exefs or exefs_patches, which needs a modded build
  * (dev.peanuts.build.ModBuild) — and all of a "code" mod, its files and cheats too, applies only to a start that plays that build ({@link #contributing}).
  * <p>
  * This class is plain Java (no {@code android.*}, no {@code org.json}) so it can be exercised by a JVM-only test the same way
  * {@code dev.peanuts.build.RuntimeShaderMap} is ({@code peanuts/tests/test_mod_store.py}): javac it alone, run a small driver against a real temp
- * directory. The hand-rolled JSON in {@link #readJson}/{@link #writeJson} covers exactly the five flat fields {@code mod.json} ever has — never a
+ * directory. The hand-rolled JSON in {@link #readJson}/{@link #writeJson} covers the flat fields {@code mod.json} needs — never a
  * general-purpose parser, and never used for anything else in this package.
  */
 public final class ModStore {
@@ -40,6 +40,7 @@ public final class ModStore {
         public boolean enabled;
         public int order;           // lower = applied/checked first = wins first (DM_ROMFS_OVERLAY's first-match-wins order)
         public String kind;         // KIND_FILES or KIND_CODE
+        public long addedAt;        // first successful install time in epoch milliseconds; zero means historical time is unknown
         int savedOrder;             // order as its mod.json has it
         boolean unread;             // set by list(): files the game never reads where they are (misplaced)
 
@@ -201,7 +202,12 @@ public final class ModStore {
         Mod m = read(dir);
         if (m == null) throw new IOException("the mod's folder has no manifest");
         m.name = dir.getName();
-        if (old != null) m.enabled = old.enabled;
+        if (old != null) {
+            m.enabled = old.enabled;
+            // A replacement keeps the first known add time. If the replaced mod predates reliable metadata, do not invent a date for its history.
+            if (old.addedAt <= 0 || m.addedAt <= 0) m.addedAt = 0;
+            else m.addedAt = Math.min(m.addedAt, old.addedAt);
+        }
         save(m);
         if (old != null) {
             List<Mod> l = list(modsRoot, titleId);
@@ -417,7 +423,7 @@ public final class ModStore {
         return s.isEmpty() ? "Mod" : s;
     }
 
-    // ---- mod.json: five flat fields, hand-rolled so this class stays javac-able with no classpath beyond the JDK ----
+    // ---- mod.json: six flat fields, hand-rolled so this class stays javac-able with no classpath beyond the JDK ----
 
     private static void readJson(File f, Mod out) throws IOException {
         String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
@@ -428,6 +434,9 @@ public final class ModStore {
         String ord = jsonRaw(text, "order");
         try { out.order = ord == null ? 0 : Integer.parseInt(ord.trim()); } catch (NumberFormatException e) { out.order = 0; }
         out.kind = jsonString(text, "kind");
+        String added = jsonRaw(text, "addedAt");
+        try { out.addedAt = added == null ? 0 : Math.max(0, Long.parseLong(added.trim())); }
+        catch (NumberFormatException e) { out.addedAt = 0; }
     }
 
     private static void writeJson(File f, Mod m) throws IOException {
@@ -439,7 +448,8 @@ public final class ModStore {
         b.append("  \"version\": ").append(jsonQuote(m.version == null ? "" : m.version)).append(",\n");
         b.append("  \"enabled\": ").append(m.enabled ? "true" : "false").append(",\n");
         b.append("  \"order\": ").append(m.order).append(",\n");
-        b.append("  \"kind\": ").append(jsonQuote(m.kind == null ? KIND_FILES : m.kind)).append("\n");
+        b.append("  \"kind\": ").append(jsonQuote(m.kind == null ? KIND_FILES : m.kind)).append(",\n");
+        b.append("  \"addedAt\": ").append(Math.max(0, m.addedAt)).append("\n");
         b.append("}\n");
         File tmp = new File(f.getPath() + ".tmp");
         Files.write(tmp.toPath(), b.toString().getBytes(StandardCharsets.UTF_8));

@@ -82,7 +82,9 @@ public final class ModRuntime {
         for (ModStore.Mod m : l) changed |= PortInstall.settle(m.dir);
         if (changed) l = ModStore.list(modsRoot(gameHome), titleId);
         l.removeIf(m -> PortInstall.pending(m.dir));
-        return l;
+        // Profile state is a small sidecar. The installed mod trees stay in place (no multi-GB copies), while
+        // each profile supplies its own enable flags and priority order for every game's normal overlay path.
+        return ModProfiles.apply(modsRoot(gameHome), titleId, l);
     }
 
     /**

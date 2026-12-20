@@ -354,17 +354,17 @@ class ModHardeningTest(unittest.TestCase):
         other = self.dir / 'other'
         shutil.copytree(staging, other)
         (other / 'exefs_patches/big' / f'{BUILD}.ips32').rename(other / 'exefs_patches/big' / ('AB' * 20 + '.ips32'))
-        self.assertTrue(self.run_cmd('import', other, self.mods, TITLE, 'Other', BUILD).startswith('error: This mod is for another game'))
+        self.assertTrue(self.run_cmd('import', other, self.mods, TITLE, 'Other', BUILD).startswith('error: 此模组适用于其他游戏'))
         self.assertFalse((self.mods / 'Other').exists())
 
     def test_a_pchtxt_is_checked_by_the_build_id_inside(self):
         staging = self.dir / 'staging'
         f = staging / 'Sixty' / 'exefs' / '1.0.0.pchtxt'   # the emulators' "load" layout, named by the game version
-        f.parent.mkdir(parents=True); f.write_text(f'\ufeff@nsobid-{BUILD}\n\n@flag offset_shift 0x100\n@enabled\n00001234 1F2003D5\n', encoding='utf-8')
+        f.parent.mkdir(parents=True); f.write_text(f'\ufeff@nsobid-{BUILD} // 1.0.0 comment\n\n@flag offset_shift 0x100\n@enabled\n00001234 1F2003D5\n', encoding='utf-8')
         self.assertEqual(self.run_cmd('import', staging, self.mods, TITLE, 'x', BUILD), 'ok: Sixty code')
         self.assertTrue((self.mods / 'Sixty' / 'exefs' / '1.0.0.pchtxt').is_file())
-        f.write_text('@nsobid-' + 'AB' * 20 + '\n@enabled\n00001234 1F2003D5\n')
-        self.assertTrue(self.run_cmd('import', staging, self.mods, TITLE, 'x', BUILD).startswith('error: This mod is for another game'))
+        f.write_text('@nsobid-' + 'AB' * 20 + ' # comment\n@enabled\n00001234 1F2003D5\n')
+        self.assertTrue(self.run_cmd('import', staging, self.mods, TITLE, 'x', BUILD).startswith('error: 此模组适用于其他游戏'))
 
     def test_a_patch_named_by_the_first_16_digits_is_this_games(self):
         staging = self.patches('exefs_patches/short', stem=BUILD[:16])
@@ -388,14 +388,30 @@ class ModHardeningTest(unittest.TestCase):
             with self.subTest(names=names):
                 shutil.rmtree(self.dir / 'out', ignore_errors=True)
                 res, out = self.unzip(names)
-                self.assertTrue(res.startswith('error: the zip has an unsafe entry name'), res)
+                self.assertTrue(res.startswith('error: ZIP 中包含不安全的文件路径'), res)
                 self.assertFalse((self.dir / 'evil.bin').exists())
                 self.assertFalse((self.dir.parent / 'evil.bin').exists())
 
-    def test_an_absolute_entry_lands_inside_and_two_dots_in_a_name_are_a_name(self):
-        res, out = self.unzip(['/romfs/abs.bin', 'romfs/notes..txt', 'romfs\\Data\\win.bin'])
+    def test_absolute_and_drive_paths_are_refused_but_two_dots_in_a_name_are_safe(self):
+        for unsafe in (['/romfs/abs.bin'], ['C:\\Windows\\outside.bin']):
+            with self.subTest(unsafe=unsafe):
+                res, out = self.unzip(unsafe)
+                self.assertTrue(res.startswith('error: ZIP 中包含绝对文件路径'), res)
+                self.assertEqual(list(out.rglob('*')), [])
+                shutil.rmtree(out)
+        res, out = self.unzip(['romfs/notes..txt', 'romfs\\Data\\win.bin'])
         self.assertEqual(res, 'ok')
-        for rel in ('romfs/abs.bin', 'romfs/notes..txt', 'romfs/Data/win.bin'): self.assertTrue((out / rel).is_file(), rel)
+        for rel in ('romfs/notes..txt', 'romfs/Data/win.bin'): self.assertTrue((out / rel).is_file(), rel)
+
+    def test_a_root_dot_folder_marker_in_a_zip_is_harmless(self):
+        z = self.dir / 'root-dot.zip'
+        with zipfile.ZipFile(z, 'w') as f:
+            f.writestr('./', b'')
+            f.writestr('./romfs/data.bin', b'x')
+        out = self.dir / 'root-dot-out'
+        out.mkdir()
+        self.assertEqual(self.run_cmd('unzip', z, out), 'ok')
+        self.assertEqual((out / 'romfs/data.bin').read_bytes(), b'x')
 
 
 if __name__ == '__main__':

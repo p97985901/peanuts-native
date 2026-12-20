@@ -39,7 +39,9 @@ class Wiring(unittest.TestCase):
         self.assertIn("include 'dm/peanuts/mods/*.py'", read(REPO / 'android/app/build.gradle'))   # the tool reaches the phone in tools.zip
         tool = read(REPO / 'dm/peanuts/mods/mod_shaders.py')
         self.assertIn("NONE, LIB = 'none', 'dmsh_vk.lib'", tool)
+        self.assertIn("NONE_STAMP = '# mod_shaders v2'", tool)
         self.assertIn('NONE = "none"', java); self.assertIn('LIB = "dmsh_vk.lib"', java)
+        self.assertIn('NONE_STAMP = "# mod_shaders v2"', java)
 
     def test_message_numbers(self):   # the client sends and reads the packer's numbers by value (it is in another source set)
         svc = read(APP / 'ondevice/java/dev/nxnative/android/PackService.java')
@@ -53,7 +55,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('ModShadersUi.before(a, s.titleId, s.pack, s.home, false', read(APP / 'main/java/dev/peanuts/settings/ModsSection.java'))
         svc = read(APP / 'ondevice/java/dev/nxnative/android/PackService.java')
         self.assertRegex(svc, r'case MSG_MOD_SHADERS:\s+// PEANUTS[^\n]*\n\s+modShaders\(m\);')
-        self.assertTrue(re.search(r'\{"DM_NUP_FD", ""\}', svc), 'a job\'s .nup descriptor is not passed to the tool\'s workers')
+        self.assertTrue(re.search(r'\{"DM_NUP_FD", nupFd\}', svc), 'DM_NUP_FD must be reset or passed for picked .nup game RomFS dicts')
+        self.assertTrue(re.search(r'\{"DM_GAME_ROMFS", gameRomfs\}', svc), 'DM_GAME_ROMFS must be passed so mod_shaders reads Pack/ZsDic.pack.zs')
 
 
 if __name__ == '__main__':

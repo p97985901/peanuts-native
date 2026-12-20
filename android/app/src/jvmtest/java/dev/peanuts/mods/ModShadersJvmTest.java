@@ -37,7 +37,9 @@ public final class ModShadersJvmTest {
         Files.write(ModShaders.lib(a, V).toPath(), new byte[] {1});
         ModShaders.dir(b, V).mkdirs();
         Files.write(new File(ModShaders.dir(b, V), ModShaders.NONE).toPath(), new byte[] {1});
-        check(ModShaders.todo(mods, V).isEmpty(), "a library or the answer none: done");
+        check(names(ModShaders.todo(mods, V)).equals(List.of("b-skins")), "legacy unstamped none is re-scanned: " + names(ModShaders.todo(mods, V)));
+        Files.write(new File(ModShaders.dir(b, V), ModShaders.NONE).toPath(), (ModShaders.NONE_STAMP + "\nnone\n").getBytes(StandardCharsets.UTF_8));
+        check(ModShaders.todo(mods, V).isEmpty(), "a library or the stamped answer none: done");
         check(names(ModShaders.todo(mods, "000000000000")).equals(List.of("a-tracks", "b-skins")), "another shader version asks again");
         check(ModShaders.lib(a, V).getPath().endsWith("a-tracks" + File.separator + "shaders" + File.separator + "v-" + V + File.separator + "dmsh_vk.lib"), "where the library is");
 

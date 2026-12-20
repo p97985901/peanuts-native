@@ -35,11 +35,10 @@ import dev.peanuts.mods.ModsTab;
 final class ModsPanel {
     private ModsPanel() {}
 
-    static final String MODS = "Mods", CHEATS = "Cheats", PLAYERS = "Players";
-    private static final String[] BASE = {"Performance", "Display", "Controls", "General"};
-    private static boolean shows, opened;   // shows: the Cheats tab shows (General's cheat switches go there)
+    static final String MODS = "模组", CHEATS = "金手指", PLAYERS = "玩家";
+    private static final String[] BASE = {"性能", "显示", "控制", "通用"};
+    private static boolean shows, opened;
 
-    /** SidePanel.open: the tabs (SidePanel.TAB_NAMES, TAB_GENERAL) and the tab to open on; tab: the one the panel has now */
     static int opening(SidePanel p, Activity a, String titleId, int tab) {
         String was = SidePanel.TAB_NAMES[Math.min(tab, SidePanel.TAB_NAMES.length - 1)];
         // The quick menu's tabs (InGamePanel, dev.peanuts.ingame.Rail): Peanuts (InGamePeanuts), Performance, Display, Cheats, Mods, Players, Controls, General (the menu's own
@@ -47,25 +46,31 @@ final class ModsPanel {
         String g = a.getIntent().getStringExtra("game"), pk = a.getIntent().getStringExtra("pack");
         shows = ModsTab.wanted(a, titleId, g, pk, ModsTab.CHEATS);
         boolean mods = ModsTab.wanted(a, titleId, g, pk, ModsTab.MODS);
-        java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList(InGamePeanuts.TAB, "Performance", "Display"));
+        java.util.List<String> names = new java.util.ArrayList<>(java.util.Arrays.asList(InGamePeanuts.TAB, "性能", "显示"));
         if (shows) names.add(CHEATS);
         if (mods) names.add(MODS);
         if (dev.peanuts.amiibo.AmiiboTab.wanted(a, titleId)) names.add(dev.peanuts.amiibo.AmiiboTab.NAME);   // PEANUTS: the amiibo tab for a game that uses amiibo (#582)
         if (dev.peanuts.local.LocalStart.on() || dev.peanuts.Bridge.localRoomSafe().present || dev.peanuts.play.PlayMode.online().offered()) names.add(PLAYERS);   // Peanuts Local: who is in the room (dev.peanuts.ingame.PlayersTab); PEANUTS: from the start, not only once the game made its node
-        names.add("Controls");
-        names.add("General");
+        names.add("控制");
+        names.add("通用");
         SidePanel.TAB_NAMES = names.toArray(new String[0]);
-        SidePanel.TAB_PERF = names.indexOf("Performance");
-        SidePanel.TAB_DISPLAY = names.indexOf("Display");
-        SidePanel.TAB_CONTROLS = names.indexOf("Controls");
+        SidePanel.TAB_PERF = names.indexOf("性能");
+        SidePanel.TAB_DISPLAY = names.indexOf("显示");
+        SidePanel.TAB_CONTROLS = names.indexOf("控制");
         SidePanel.TAB_GENERAL = SidePanel.TAB_NAMES.length - 1;
-        String want = dev.peanuts.amiibo.AmiiboTab.openOn(opened ? was : ModsTab.lastTab(a));   // the first opening of this run: the tab shown last, in this run or an earlier one; PEANUTS: the amiibo card's Choose opens on the amiibo tab
+        String want = dev.peanuts.amiibo.AmiiboTab.openOn(opened ? was : ModsTab.lastTab(a));   // PEANUTS: amiibo
+        if ("Performance".equals(want)) want = "性能";
+        else if ("Display".equals(want)) want = "显示";
+        else if ("Mods".equals(want)) want = MODS;
+        else if ("Cheats".equals(want)) want = CHEATS;
+        else if ("Players".equals(want)) want = PLAYERS;
+        else if ("Controls".equals(want)) want = "控制";
+        else if ("General".equals(want)) want = "通用";
         opened = true;
         for (int i = 0; i < SidePanel.TAB_NAMES.length; i++) if (SidePanel.TAB_NAMES[i].equals(want)) return i;
         return Math.min(tab, SidePanel.TAB_NAMES.length - 1);
     }
 
-    /** SidePanel.build: the Mods tab or the Players tab into box when it shows (true), and which tab shows (kept by name) */
     static boolean build(SidePanel p, Activity a, LinearLayout box, int tab) {
         String name = SidePanel.TAB_NAMES[Math.min(tab, SidePanel.TAB_NAMES.length - 1)];
         ModsTab.lastTab(a, name);
@@ -80,7 +85,6 @@ final class ModsPanel {
         return true;
     }
 
-    /** PEANUTS: what the amiibo tab gets from the panel, as the Mods tab's: close, the panel's look, the header's action (#582) */
     private static ModsTab.Host host(SidePanel p, Activity a) {
         return new ModsTab.Host() {
             @Override public void close() { p.close(); }
@@ -89,23 +93,16 @@ final class ModsPanel {
         };
     }
 
-    /** SidePanel.general: whether the cheat switches are in the Mods tab (General has them otherwise, as upstream's) */
     static boolean shows() { return shows; }
 
-    /** SidePanel.padKey: Y (details) and X (All off) on the Mods tab, the Switch's Y and X by the game's A / B (confirm: the key that is A); true when taken */
     static boolean padKey(int k, View focus, int confirm) {
-        if (dev.peanuts.amiibo.AmiiboTab.padKey(k, confirm)) return true;   // PEANUTS: X (Take off) on the amiibo tab (#582)
+        if (dev.peanuts.amiibo.AmiiboTab.padKey(k, confirm)) return true;   // PEANUTS: X 移开 amiibo (#582)
         if (!shows) return false;
-        boolean nintendo = confirm == KeyEvent.KEYCODE_BUTTON_B;   // A on the right: the controller's labels are the Switch's, X on top and Y on the left
+        boolean nintendo = confirm == KeyEvent.KEYCODE_BUTTON_B;
         int y = nintendo ? KeyEvent.KEYCODE_BUTTON_X : KeyEvent.KEYCODE_BUTTON_Y, x = nintendo ? KeyEvent.KEYCODE_BUTTON_Y : KeyEvent.KEYCODE_BUTTON_X;
         return ModsTab.padKey(k == y ? 'Y' : k == x ? 'X' : 0, focus, confirm, nintendo ? KeyEvent.KEYCODE_BUTTON_A : KeyEvent.KEYCODE_BUTTON_B);
     }
 
-    /**
-     * SidePanel.tabBar: r after v's next layout (the bar built again: its labels at 16 sp) and after any later one that changes v's width. Upstream posted
-     * its tab text fit once, which at the panel's first opening ran before the bar had its width: four tabs fit at 16 sp, five (with Mods) do not. One
-     * listener a bar (its tag), so building the bar again does not add another
-     */
     static void afterLayout(View v, Runnable r) {
         if (v instanceof LinearLayout && SidePanel.TAB_NAMES.length > BASE.length) widths((LinearLayout) v);
         Object old = v.getTag();
@@ -113,9 +110,9 @@ final class ModsPanel {
         View.OnLayoutChangeListener fit = new View.OnLayoutChangeListener() {
             boolean first = true;
             @Override public void onLayoutChange(View x, int l, int t, int rt, int b, int ol, int ot, int or, int ob) {
-                if (!first && rt - l == or - ol) return;   // the fit's own text sizes lay the bar out again at the same width: nothing more to do
+                if (!first && rt - l == or - ol) return;
                 first = false;
-                x.post(r);   // after this layout pass: the fit sets text sizes, which asks for another
+                x.post(r);
             }
         };
         v.setTag(fit);
@@ -123,10 +120,6 @@ final class ModsPanel {
         v.requestLayout();
     }
 
-    /**
-     * Five tabs: each as wide as its label in bold (as the canvas draws them) instead of equal widths. A fifth of the panel left "Performance" too wide even at
-     * the fit's smallest size (10 sp) when it is the selected, bold one; by label, the fit stays near 15 sp. Four tabs keep upstream's equal widths
-     */
     private static void widths(LinearLayout bar) {
         android.graphics.Paint p = new android.graphics.Paint();
         p.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -135,13 +128,12 @@ final class ModsPanel {
             View c = bar.getChildAt(i);
             if (!(c instanceof TextView) || !(c.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) c.getLayoutParams();
-            if (lp.weight <= 0) continue;   // ✕: its own size
+            if (lp.weight <= 0) continue;
             TextView t = (TextView) c;
             lp.weight = p.measureText(t.getText().toString()) + t.getPaddingLeft() + t.getPaddingRight();
         }
     }
 
-    /** The panel's look over views the Mods tab added after a build (SidePanel.look's text size and row height, then PanelPolish) */
     static void style(Context c, View v) {
         float dp = c.getResources().getDisplayMetrics().density;
         look(v, PanelLook.textScale(Prefs.panelText(c)), PanelLook.rowPx(Prefs.panelSize(c), dp));
@@ -156,12 +148,6 @@ final class ModsPanel {
         if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) look(((ViewGroup) v).getChildAt(i), text, row);
     }
 
-    // ---- For the tab (CheatsBridge carries the rest) ----
-
-    /**
-     * The game started again, as Play started it: the same start (GameActivity's intent) in a moment, then this process ends as Stop ends it. The game's host
-     * starts once per process, so a mod's files or code take effect only in a new one
-     */
     static void restart(Activity a) {
         Intent again = new Intent(a.getIntent()).setClass(a, a.getClass()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(a, 4711, again, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_CANCEL_CURRENT);

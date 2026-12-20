@@ -128,7 +128,36 @@ class ModShaders(unittest.TestCase):
         self.assertEqual(self.run_tool(game_lib), 0)
         self.assertEqual(self.builds, [])
         self.assertTrue((self.lib_dir / 'none').is_file())
+        self.assertTrue((self.lib_dir / 'none').read_text(encoding='utf-8').startswith(ms.NONE_STAMP + '\n'))
         self.assertFalse((self.lib_dir / 'dmsh_vk.lib').exists())
+
+    def test_unreadable_file_fails_and_writes_no_none(self):
+        # A dict-compressed shader archive when Pack/ZsDic.pack.zs is missing puts an entry in t['bad']: must fail non-zero and never write 'none'.
+        # Zstd frame with single_segment=1 (0x20), fcs=0, dict_id_flag=1 (0x01) -> fhd=0x21, did=1, payload.
+        z_dict1 = b'\x28\xb5\x2f\xfd\x21\x01\x00\x00\x00'
+        self.write('Shader/Mod.bfsha.zs', z_dict1)
+        with mock.patch.object(ms, 'run_build', self.fake_build):
+            self.assertNotEqual(ms.main([str(self.rom), '-', str(self.out)]), 0)
+        self.assertFalse((self.lib_dir / 'none').exists())
+        self.assertFalse((self.lib_dir / 'dmsh_vk.lib').exists())
+
+    def test_game_romfs_zdicts_passed_via_env_and_cli(self):
+        game_romfs = self.tmp / 'game/romfs'; game_romfs.mkdir(parents=True)
+        # Verify both --game-romfs and DM_GAME_ROMFS forward game_romfs paths to S.zs_dicts alongside the mod's romfs.
+        import shader_split as S
+        seen = []
+        def fake_zs_dicts(path):
+            seen.append(path)
+            return {1: b'\x37\xa4\x30\xec' + struct.pack('<I', 1)} if path == str(game_romfs) else {}
+        game_lib = self.tmp / 'pack/shaders/dmsh_vk.lib'
+        tsr.write_lib(game_lib, [(key(s), tsr.spirv_of(str(i))) for i, s in enumerate((vs(1), ps(1), vs(2), ps(2)))], 'game', ms.chain_version(), GAME)
+        with mock.patch.object(S, 'zs_dicts', fake_zs_dicts), mock.patch.object(ms, 'run_build', self.fake_build):
+            with mock.patch.dict(os.environ, {'DM_GAME_ROMFS': str(game_romfs)}):
+                self.assertEqual(ms.main([str(self.rom), str(game_lib), str(self.out)]), 0)
+            self.assertEqual(seen, [str(game_romfs), str(self.rom)])
+            seen.clear()
+            self.assertEqual(ms.main(['--game-romfs', str(game_romfs), str(self.rom), str(game_lib), str(self.out)]), 0)
+            self.assertEqual(seen, [str(game_romfs), str(self.rom)])
 
     def test_no_game_library(self):   # every shader of the mod is translated
         self.assertEqual(self.run_tool('-'), 0)

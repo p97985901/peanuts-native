@@ -91,8 +91,8 @@ class Menus(unittest.TestCase):
     def test_the_rail(self):
         mp = (LAUNCHER / 'ModsPanel.java').read_text(encoding='utf-8')
         order = re.findall(r'names\.add\((\w+|"\w+")\)', mp)
-        self.assertIn('asList(InGamePeanuts.TAB, "Performance", "Display")', mp, 'Peanuts first, then Performance and Display')
-        self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"Controls"', '"General"'], 'then Cheats, Mods, Players, Controls, the settings at the bottom')
+        self.assertIn('asList(InGamePeanuts.TAB, "性能", "显示")', mp, 'Peanuts first, then the localized Performance and Display tabs')
+        self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"控制"', '"通用"'], 'then Cheats, Mods, Players, Controls, the settings at the bottom')
         rail = (INGAME / 'Rail.java').read_text(encoding='utf-8')
         for tab, ic in (('Peanuts', 'peanut'), ('Performance', 'bolt'), ('Display', 'display'), ('Cheats', 'cheats'), ('Mods', 'mods'), ('Players', 'players'), ('Controls', 'controller')):
             self.assertIn(f'case "{tab}": return "{ic}";', rail, f'{tab} has the solid {ic}')
@@ -150,7 +150,7 @@ class Feel(unittest.TestCase):
         stop = (RES / 'drawable/pis_stop.xml').read_text(encoding='utf-8')
         self.assertIn('M7.1 6.9a7.6 7.6 0 1 0 9.8 0', stop, 'Stop the game has the power sign')
         tab = (APP / 'main/java/dev/peanuts/mods/ModsTab.java').read_text(encoding='utf-8')
-        self.assertIn('host.action("X", "All off"', tab, 'All off in the header with its button')
+        self.assertIn('host.action("X", "全部关闭"', tab, 'All off in the header with its button')
         pp = (APP / 'main/java/dev/peanuts/ui/PanelPolish.java').read_text(encoding='utf-8')
         self.assertIn('private static void inset(View v, float dp)', pp, 'the focus frame keeps clear of the first letter')
         self.assertIn('b.setMaxLines(1);', pp, 'a short choice: one line without the scroll that hides the frame')

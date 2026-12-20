@@ -143,7 +143,7 @@ class WiringTest(unittest.TestCase):
     def test_mods_section_says_play_waits(self):
         src = SECTION.read_text()
         self.assertNotIn('Play starts the game without', src)
-        self.assertIn('Until then Play waits for it.', src)
+        self.assertIn('在此之前点击“开始游玩”会提示等待。', src)
 
 
 if __name__ == '__main__':

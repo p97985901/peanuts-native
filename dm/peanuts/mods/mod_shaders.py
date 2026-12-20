@@ -5,10 +5,12 @@
 # process, from a copy of the game's profile whose shader tables are the mod's: a library of the mod's own, which the host searches after the game's
 # (DM_VK_SHLIB_MODS, vka_shader.c). The app runs it once per mod and library version (dev.peanuts.mods.ModShaders, PackService MSG_MOD_SHADERS).
 #
-# Usage: mod_shaders.py <mod RomFS folder> <the game's library (dmsh_vk.lib), or - for none> <output folder>
-#   DM_GAME: the game's profile; the shaders step's environment for the rest (J, DM_SPLIT_WORKER, XLATE, SPIRV_VAL, DMSH_VK_*). PN_MOD_SHADERS_WORK: the folder for
-#   the scan's package and the translation's results (default: a new one under TMPDIR), removed at the end. Writes <output>/v-<DMSH_VK_CHAIN>/dmsh_vk.lib, or
-#   <output>/v-<DMSH_VK_CHAIN>/none when the mod's files hold no shader the game's library lacks; exit 0 then, the build's code when it failed.
+# Usage: mod_shaders.py [--game-romfs <path>]... <mod RomFS folder> <the game's library (dmsh_vk.lib), or - for none> <output folder>
+#   DM_GAME: the game's profile; DM_GAME_ROMFS: optional \x1f-separated base game RomFS path(s) for Pack/ZsDic.pack.zs (highest priority first); the shaders
+#   step's environment for the rest (J, DM_SPLIT_WORKER, XLATE, SPIRV_VAL, DMSH_VK_*). PN_MOD_SHADERS_WORK: the folder for the scan's package and the
+#   translation's results (default: a new one under TMPDIR), removed at the end. Writes <output>/v-<DMSH_VK_CHAIN>/dmsh_vk.lib, or
+#   <output>/v-<DMSH_VK_CHAIN>/none (stamped with NONE_STAMP) when the mod's files hold no shader the game's library lacks and every file decoded cleanly; exit 0 then,
+#   non-zero when it failed.
 import os
 import re
 import shutil
@@ -22,6 +24,7 @@ TABLES = ('shader_map.tsv', 'shader_facts.tsv', 'shader_pairs.tsv', 'pso_pairs.t
 # the profile copy takes the mod's tables; the game's delta manifest and selected set name the game's keys, which this build does not make
 NOT_COPIED = set(TABLES) | {'vk_delta.tsv', 'shader_seen.tsv'}
 NONE, LIB = 'none', 'dmsh_vk.lib'
+NONE_STAMP = '# mod_shaders v2'
 
 
 def say(line): print(line, flush=True)
@@ -54,18 +57,35 @@ def pairs_of(split_dir):
     return out
 
 
-def scan(romfs, split_dir):
-    """shader_split.py's scan of every file of the mod's RomFS (as a full split scans the game's), its package and tables into split_dir. → the files' count"""
+def load_zdicts(S, romfs, game_romfs=()):
+    """zstd dictionaries from Pack/ZsDic.pack.zs in game_romfs (highest priority first) and the mod's romfs (mod overrides base)"""
+    zdicts = {}
+    for src in list(reversed(list(game_romfs))) + [romfs]:
+        if not src: continue
+        try:
+            d = S.zs_dicts(src)
+            if d:
+                zdicts.update(d)
+                say(f'mod shaders: loaded {len(d)} zstd dictionary(s) {sorted(d)} from {src}')
+        except Exception as e:
+            say(f'[RED] mod shaders: could not read zstd dictionaries from {src}: {e}')
+    return zdicts
+
+
+def scan(romfs, split_dir, game_romfs=()):
+    """shader_split.py's scan of every file of the mod's RomFS (as a full split scans the game's), its package and tables into split_dir. → (files count, bad reasons)"""
     os.environ['DM_SPLIT_SELECTED'] = '0'   # every shader's code: which ones are new is known only after the scan
     os.environ['PN_REUSE'] = '0'            # no kept scan results: those are the game's files' (split_reuse.py)
     sys.path[:0] = [str(TOOLS), str(REPO / 'dm/tools')]
     import shader_split as S
+    if hasattr(S, '_ZD'): S._ZD.clear()
     files = sorted(((os.path.join(dp, f), S.posix_rel(os.path.join(dp, f), romfs)) for dp, _, fs in os.walk(romfs) for f in fs), key=lambda t: t[1])
     say(f'mod shaders: looking for shaders in the mod\'s {len(files):,} files')
+    zdicts = load_zdicts(S, romfs, game_romfs)
     big, todo = S.scan_jobs(files)
-    t = S.split_tables([], big, todo, [], int(os.environ.get('J', '1')), None, S.zs_dicts(romfs), None)
+    t = S.split_tables([], big, todo, [], int(os.environ.get('J', '1')), None, zdicts, None)
     S.write_outputs(t, os.path.join(split_dir, 'pkg'), *(os.path.join(split_dir, n) for n in TABLES))
-    return len(files)
+    return len(files), list(t.get('bad') or [])
 
 
 def library_keys(path):
@@ -125,9 +145,26 @@ def unpadded(game_lib, mod_lib, pairs, new):
     return [(v, p, sorted(ins[p] - outs[v])) for v, p in sorted(mine) if v in outs and p in ins and ins[p] - outs[v]]
 
 
+def parse_args(argv):
+    game_romfs = []
+    pos = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == '--game-romfs':
+            if i + 1 >= len(argv): raise SystemExit('usage: mod_shaders.py [--game-romfs <path>]... <mod RomFS folder> <game library or -> <output folder>')
+            game_romfs.append(argv[i + 1]); i += 2
+        elif argv[i].startswith('--game-romfs='):
+            game_romfs.append(argv[i].split('=', 1)[1]); i += 1
+        else:
+            pos.append(argv[i]); i += 1
+    if not game_romfs and os.environ.get('DM_GAME_ROMFS'):
+        game_romfs = [p for p in os.environ['DM_GAME_ROMFS'].split('\x1f') if p]
+    if len(pos) != 3: raise SystemExit('usage: mod_shaders.py [--game-romfs <path>]... <mod RomFS folder> <game library or -> <output folder>')
+    return pos[0], pos[1], pos[2], game_romfs
+
+
 def main(argv):
-    if len(argv) != 3: raise SystemExit('usage: mod_shaders.py <mod RomFS folder> <game library or -> <output folder>')
-    romfs, game_lib, out = argv
+    romfs, game_lib, out, game_romfs = parse_args(argv)
     if not os.path.isdir(romfs): raise SystemExit(f'[RED] {romfs}: no such folder')
     sys.path.insert(0, str(REPO / 'dm/games'))
     import game
@@ -140,13 +177,18 @@ def main(argv):
     shutil.rmtree(work, ignore_errors=True); work.mkdir(parents=True)
     try:
         split_dir = work / 'split'
-        nfiles = scan(romfs, str(split_dir))
+        nfiles, bad = scan(romfs, str(split_dir), game_romfs)
+        if bad:
+            for w in bad[:20]: say(f'[RED] mod shaders: unreadable file: {w}')
+            if len(bad) > 20: say(f'[RED] mod shaders: ... and {len(bad) - 20:,} more unreadable file(s)')
+            say(f'[RED] mod shaders: {len(bad):,} file(s) in {romfs} could not be decoded; refusing to write {NONE}')
+            return 1
         found = map_keys(split_dir / 'shader_map.tsv')
         base = library_keys(game_lib)
         new = {k for k in found if k not in base}
         say(f'mod shaders: {len(found):,} shaders in the mod\'s {nfiles:,} files, {len(found) - len(new):,} of them in the game\'s library, {len(new):,} to translate')
         if not new:
-            (lib_dir / NONE).write_text('the mod\'s files hold no shader the game\'s library lacks\n', encoding='utf-8')
+            (lib_dir / NONE).write_text(NONE_STAMP + '\nthe mod\'s files hold no shader the game\'s library lacks\n', encoding='utf-8')
             return 0
         prof = profile_copy(g.dir, split_dir, work / 'profile' / g.id)
         # the results in the work folder (the environment's are the game's own build's), no older library to keep entries from (no manifest names the mod's keys)

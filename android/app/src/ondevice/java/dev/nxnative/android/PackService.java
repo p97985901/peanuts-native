@@ -1059,6 +1059,7 @@ public final class PackService extends Service {
         Messenger to = m.replyTo;
         Bundle d = m.getData();
         String title = d.getString(dev.peanuts.mods.ModShaders.KEY_TITLE, ""), pack = d.getString(dev.peanuts.mods.ModShaders.KEY_PACK, "");
+        String gamePath = d.getString(dev.peanuts.mods.ModShaders.KEY_GAME, "");
         ArrayList<String> mods = d.getStringArrayList(dev.peanuts.mods.ModShaders.KEY_MODS);
         if (to == null) return;
         String busy = mods == null || mods.isEmpty() || !title.matches("[0-9A-Fa-f]{16}") ? "nothing to translate"
@@ -1082,8 +1083,24 @@ public final class PackService extends Service {
                 String pyLib = ((dalvik.system.BaseDexClassLoader) getClassLoader()).findLibrary("python3.14");
                 String w = pyLib == null ? "" : "/system/bin/linker64 " + new File(PackNative.repo().getParentFile(), "python/bin/nxpack_worker").getPath();
                 String workers = String.valueOf(pyLib == null ? 1 : mem.workers);
-                String[][] env = {{"DM_GAME", title}, {"J", workers}, {"DM_SPLIT_WORKER", w}, {"LD_LIBRARY_PATH", pyLib == null ? "" : new File(pyLib).getParent()},
-                        {"DM_NUP_FD", ""}, {"DM_SPLIT_RESUME", ""}, {"PN_HOLD_FILE", ""}, {"TMPDIR", getCacheDir().getPath()}, {"PN_MOD_SHADERS_WORK", new File(getCacheDir(), "mod_shaders").getPath()},
+                String gameRomfs = "", nupFd = "";
+                if (!gamePath.isEmpty()) {
+                    File gameDump = new File(gamePath);
+                    try {
+                        gameRomfs = Pack.read(new File(pack)).romfsPath(gameDump);
+                        if (gameRomfs == null) gameRomfs = "";
+                        if (PickedNup.is(this, gameDump)) {
+                            int fd = nupFd(gameDump);
+                            nupFd = fd + ":" + gameDump.getAbsolutePath();
+                            gameRomfs = PickedPath.forHost(gameRomfs, gameDump, fd);
+                        }
+                    } catch (IOException | RuntimeException e) {
+                        Log.w(TAG, "mod shaders: game RomFS dictionaries unavailable for " + gameDump + ": " + e);
+                        gameRomfs = "";
+                    }
+                }
+                String[][] env = {{"DM_GAME", title}, {"DM_GAME_ROMFS", gameRomfs}, {"J", workers}, {"DM_SPLIT_WORKER", w}, {"LD_LIBRARY_PATH", pyLib == null ? "" : new File(pyLib).getParent()},
+                        {"DM_NUP_FD", nupFd}, {"DM_SPLIT_RESUME", ""}, {"PN_HOLD_FILE", ""}, {"TMPDIR", getCacheDir().getPath()}, {"PN_MOD_SHADERS_WORK", new File(getCacheDir(), "mod_shaders").getPath()},
                         {"XLATE", "libdmsh_xlate.so"}, {"SPIRV_VAL", "libSPIRV-Tools-shared.so"}, {"DMSH_VK_ZSTD_LEVEL", "3"}, {"DMSH_VK_XLATE_J", String.valueOf(Math.min(mem.xlate, 4))},
                         {"DMSH_VK_PROCS", String.valueOf(mem.workers)}, {"DMSH_VK_WORKER", w}, {"DMSH_VK_WORKERS", workers}};
                 for (String[] kv : env) PackEngine.setenv(kv[0], kv[1]);

@@ -146,17 +146,17 @@ public final class CheatLoaderJvmTest {
 
         CheatFile.Parsed p = CheatFile.parse(SITE, 0x200000);
         CheatFile.Cheat c1 = cheat(p, "1. Lots of coins"), fast = cheat(p, "4. Fast run (Hold ZL)");
-        check(CheatStatus.chip(CheatStatus.look(c1, false, true, true), c1).equals("Running"), "on: Running");
+        check(CheatStatus.chip(CheatStatus.look(c1, false, true, true), c1).equals("生效中"), "on: 生效中");
         check(CheatStatus.chip(CheatStatus.look(c1, false, true, false), c1).equals(c1.kind.label), "off: its kind");
         String hold = CheatStatus.chip(CheatStatus.look(fast, false, true, true), fast);
         check(hold.equals("Hold ZL"), "a hold cheat shows its buttons: " + hold);
         check(CheatStatus.look(c1, false, false, true) == CheatStatus.Look.NEXT_START, "not in this run's host: Next start");
         check(CheatStatus.look(fast, true, true, true) == CheatStatus.Look.NOT_POSSIBLE, "refused before anything else");
-        check(CheatStatus.line(c1, true, true, cost.reason).startsWith("Peanuts rewrote"), "rewritten, in the player's words");
-        check(CheatStatus.why("nolist:x", c1).contains("Build the game again") && CheatStatus.why("region:x", c1).contains("memory")
-                && CheatStatus.why("odd:x", c1).equals("The game stopped this cheat. The others go on."), "the refusals; an unknown token reads as other");
-        check(CheatStatus.line(c1, false, true, num.reason).endsWith("Its change waits for a moment when the game can be stopped."), "wait on a running cheat");
-        check(CheatStatus.line(c1, false, false, "").endsWith("It is in the game from the next start."), "Next start in its line");
+        check(CheatStatus.line(c1, true, true, cost.reason).startsWith("此应用在构建时重写"), "rewritten, in the player's words");
+        check(CheatStatus.why("nolist:x", c1).contains("重新构建") && CheatStatus.why("region:x", c1).contains("内存")
+                && CheatStatus.why("odd:x", c1).equals("游戏拦截了此金手指，其他金手指仍可正常使用。"), "the refusals; an unknown token reads as other");
+        check(CheatStatus.line(c1, false, true, num.reason).endsWith("修改将在游戏线程可安全暂停时应用。"), "wait on a running cheat");
+        check(CheatStatus.line(c1, false, false, "").endsWith("将从下次启动游戏时生效。"), "Next start in its line");
         check(CheatStatus.line(c1, false, true, "").equals(CheatFile.describe(c1)), "else what it changes");
     }
 

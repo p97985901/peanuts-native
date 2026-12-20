@@ -478,7 +478,7 @@ android {
 
     defaultConfig {
         applicationId nxApp ? "dev.nxnative.android.$nxAppId" : 'dev.nxnative.android'   // PEANUTS: nxAppId
-        resValue 'string', 'app_name', nxApp ? (nxAppId == 'peanuts' && !providers.gradleProperty('nxLabel').isPresent() ? (nxRelease ? '星战花生' : '星战花生（简体中文版）') : nxLabel) : '星战花生测试版'
+        resValue 'string', 'app_name', nxApp ? (nxAppId == 'peanuts' && !providers.gradleProperty('nxLabel').isPresent() ? '星战花生' : nxLabel) : '星战花生测试版'
         minSdk nxMinSdk   // PEANUTS: 31 (see nxMinSdk above)
         targetSdk 35
         versionCode nxVersionCode

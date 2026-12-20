@@ -75,6 +75,12 @@ public final class ModImporter {
      *  game's own files, which a port's text rows edit (null: their texts stay the game's) */
     public static Result importFrom(File staging, File modsRoot, String titleId, String displayName, Map<String, String> gameBuilds, List<ModPort> ports,
                                     ModPort.GameFiles game, Progress progress) {
+        return importFrom(staging, modsRoot, titleId, displayName, gameBuilds, ports, game, progress, true);
+    }
+
+    /** Same safe import path with an explicit initial switch state; remote downloads use false and are never enabled as a side effect. */
+    public static Result importFrom(File staging, File modsRoot, String titleId, String displayName, Map<String, String> gameBuilds, List<ModPort> ports,
+                                    ModPort.GameFiles game, Progress progress, boolean enableAfterImport) {
         if (progress == null) progress = NONE;
         File dest = null;   // the mod's folder once it is being written: taken away again when the install does not end well
         try {
@@ -98,14 +104,13 @@ public final class ModImporter {
                         + "with code reads, and this game has no such mod. If they are the game's own files, put them in a folder named romfs and add that folder. Not installed.");
             }
             String npdmId = layout.exefs == null ? null : npdmTitleId(new File(layout.exefs, "main.npdm"));
-            if (npdmId != null && !npdmId.equalsIgnoreCase(titleId)) return Result.fail("This mod is for another game: its exefs/main.npdm is for title ID "
-                    + npdmId + ", not this game (" + titleId.toUpperCase(Locale.ROOT) + "). Not installed.");
+            if (npdmId != null && !npdmId.equalsIgnoreCase(titleId)) return Result.fail("此模组适用于其他游戏：其 exefs/main.npdm 的 Title ID 为 "
+                    + npdmId + "，与当前游戏（" + titleId.toUpperCase(Locale.ROOT) + "）不符，未安装。");
             ModPort port = ModPort.find(ports, layout.root);
             // a port's install picked as it lies, with its record (another build folder's, a copy): taken with the record, so its mod kit updates it (PortInstall.carried)
             PortInstall.Receipt carried = port == null ? PortInstall.carried(layout.root, titleId) : null;
             if (port == null && layout.exefs != null && npdm32(new File(layout.exefs, "main.npdm")))
-                return Result.fail("This mod's code is made for a 32-bit version of the game (its exefs/main.npdm says so). This app plays only the game's 64-bit "
-                        + "versions, so that code cannot run here. Not installed.");
+                return Result.fail("此模组代码面向游戏的 32 位版本（exefs/main.npdm 中标明），而本应用仅运行游戏的 64 位版本，因此无法使用。未安装。");
             String wrongBuild = port != null ? null : buildIdProblem(layout, gameBuilds);
             if (wrongBuild != null) return Result.fail(wrongBuild);
             // The Yuzu/Eden "load" layout's wrapper folder name is the mod's real name (that is how those tools organize mods); it wins over whatever
@@ -115,7 +120,7 @@ public final class ModImporter {
                     : displayName != null && !displayName.isBlank() ? displayName : staging.getName();
             String name = ModStore.freeName(modsRoot, titleId, preferred);
             File made = new File(ModStore.gameDir(modsRoot, titleId), name);
-            if (!made.mkdirs()) throw new IOException("could not create " + made);
+            if (!made.mkdirs()) throw new IOException("无法创建模组目录：" + made);
             dest = made;
             // Marked until it is complete: a process that ends in the middle of the copy (GBs, minutes) leaves a folder no list shows (it has no mod.json yet),
             // and ModStore.sweepDeleted knows it by this file
@@ -147,17 +152,18 @@ public final class ModImporter {
             if (!new File(dest, "romfs").isDirectory() && !new File(dest, "exefs").isDirectory() && !new File(dest, "exefs_patches").isDirectory()
                     && !new File(dest, "cheats").isDirectory() && !new File(dest, "aoc").isDirectory() && !new File(dest, "sdcard").isDirectory()) {
                 deleteTree(dest);
-                return Result.fail("The mod's folders were all empty once copied; nothing was imported.");
+                return Result.fail("模组文件夹中没有可导入的内容，未安装任何文件。");
             }
             ModStore.Mod m = new ModStore.Mod(dest);
             if (m.hasNros()) anyCode = true;   // PEANUTS: plugins its code loads at run time: they need the build with mods (ModStore.Mod.nros)
             m.name = name;
             m.version = port != null ? port.version : carried != null ? carried.version : "";   // the mod kit's
-            m.enabled = true;   // installed on: it applies from the game's next start, and a code mod's build starts by itself (dev.peanuts.settings.ModsSection); a running game reads its mods at its start only
+            m.enabled = enableAfterImport;   // the caller explicitly chooses whether this import starts enabled
             List<ModStore.Mod> before = ModStore.list(modsRoot, titleId);
             ModStore.saveOrder(before);
             m.order = before.size();   // last
             m.kind = anyCode ? ModStore.KIND_CODE : ModStore.KIND_FILES;
+            m.addedAt = Math.max(0, System.currentTimeMillis());   // recorded only after the payload has passed validation and finished copying
             Files.deleteIfExists(new File(dest, ModStore.INSTALLING).toPath());   // complete: the manifest below makes it a mod
             ModStore.save(m);
             return Result.ok(name, m.kind);
@@ -166,7 +172,7 @@ public final class ModImporter {
             // import's thread without a result, and the section showed "Installing a mod" until the app was closed. What was copied goes: a failed copy
             // (the storage is full, most often) left GBs in a folder without a manifest, which no list shows and no delete reaches
             if (dest != null) deleteTree(dest);
-            return Result.fail("Could not import the mod: " + (e.getMessage() == null ? e.toString() : e.getMessage()));
+            return Result.fail("导入模组失败。请检查文件是否完整、存储空间是否充足，以及应用是否有访问权限后重试。");
         }
     }
 
@@ -384,8 +390,11 @@ public final class ModImporter {
         if (gameBuilds == null || gameBuilds.isEmpty()) return null;
         List<String> named = new ArrayList<>();
         addIpsBuilds(l.exefs, named);
-        File[] sets = l.exefsPatches == null ? null : l.exefsPatches.listFiles(File::isDirectory);
-        if (sets != null) for (File s : sets) addIpsBuilds(s, named);
+        if (l.exefsPatches != null) {
+            addIpsBuilds(l.exefsPatches, named);
+            File[] sets = l.exefsPatches.listFiles(File::isDirectory);
+            if (sets != null) for (File s : sets) addIpsBuilds(s, named);
+        }
         if (named.isEmpty()) return null;
         for (String id : gameBuilds.values()) {
             String game = build32(id);
@@ -394,8 +403,8 @@ public final class ModImporter {
             for (String n : named) if (n.length() == 16 ? game.startsWith(n) : build32(n).equals(game)) return null;
         }
         String main = gameBuilds.containsKey("main") ? gameBuilds.get("main") : gameBuilds.values().iterator().next();
-        return "This mod is for another game or another version of this game: its patches are for build " + build32(named.get(0)).substring(0, 16)
-                + ", and this game's build is " + build32(main).substring(0, 16) + ". Not installed. Use the mod made for this game and version.";
+        return "此模组适用于其他游戏或当前游戏的其他版本：补丁对应的构建 ID 为 " + build32(named.get(0)).substring(0, 16)
+                + "，当前游戏的构建 ID 为 " + build32(main).substring(0, 16) + "。未安装。请使用适用于当前游戏与版本的模组。";
     }
 
     private static void addIpsBuilds(File dir, List<String> out) {
@@ -421,6 +430,10 @@ public final class ModImporter {
         try {
             for (String line : Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.ISO_8859_1)) {
                 line = line.replace("\u00EF\u00BB\u00BF", "").trim();   // a UTF-8 byte order mark, read as Latin-1 (Notepad writes one)
+                if (line.isEmpty() || line.startsWith("#") || line.startsWith("//")) continue;
+                int slash = line.indexOf("//"), hash = line.indexOf('#');
+                int cut = slash >= 0 && hash >= 0 ? Math.min(slash, hash) : Math.max(slash, hash);
+                if (cut >= 0) line = line.substring(0, cut).trim();
                 if (line.startsWith("@nsobid-")) return line.substring(8).trim();
                 if (line.startsWith("@stop")) break;
             }
@@ -448,6 +461,8 @@ public final class ModImporter {
     }
 
     private static boolean hasIps(File exefsPatches) {
+        File[] top = exefsPatches.listFiles((d, n) -> isIps(n));
+        if (top != null && top.length > 0) return true;
         File[] subs = exefsPatches.listFiles(File::isDirectory);
         if (subs == null) return false;
         for (File s : subs) {
@@ -517,7 +532,7 @@ public final class ModImporter {
         while (probe != null && !probe.exists()) probe = probe.getParentFile();
         long free = probe == null ? Long.MAX_VALUE : probe.getUsableSpace();
         if (free >= need) return null;
-        return "Needs about " + words(need) + " free; only " + words(free) + " is available.";
+        return "可用存储空间不足：预计需要约 " + words(need) + "，当前仅剩 " + words(free) + "。";
     }
 
     private static String words(long bytes) {
@@ -525,40 +540,152 @@ public final class ModImporter {
         return gb >= 0.95 ? String.format(Locale.ROOT, "%.1f GB", gb) : String.format(Locale.ROOT, "%.0f MB", bytes / 1e6);
     }
 
-    /** A zip's own name or a folder's own name, stripped of a trailing ".zip" (case-insensitive), as the initial mod name suggestion */
+    /** An archive's own name, stripped of a trailing ".zip" or ".tkcl" (case-insensitive), as the initial mod name suggestion. */
     public static String nameFromPickedDisplayName(String displayName) {
-        if (displayName == null) return "Mod";
+        if (displayName == null) return "模组";
         String s = displayName;
-        if (s.toLowerCase(Locale.ROOT).endsWith(".zip")) s = s.substring(0, s.length() - 4);
-        return s.isBlank() ? "Mod" : s;
+        String lower = s.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".zip")) s = s.substring(0, s.length() - 4);
+        else if (lower.endsWith(".tkcl")) s = s.substring(0, s.length() - 5);
+        return s.isBlank() ? "模组" : s;
     }
 
-    /** Extracts a zip (already copied to local disk, or read straight off a content-provider stream) into {@code staging}, rejecting path traversal
-     *  entries (a {@code ..} part, or a name that resolves outside staging) outright. A name that starts with a slash lands inside staging (File(parent,
-     *  child)); a link in a zip comes out as a small file holding its target, never as a link. Pure java.util.zip; no Android. {@code totalBytesHint}
-     *  (0 if unknown) only feeds progress, never a size check. */
+    /** Maximum resources accepted from any local or downloaded ZIP/TKCL payload. Generous for game mods, but finite against archive bombs. */
+    static final int MAX_ARCHIVE_ENTRIES = 100_000;
+    static final long MAX_ARCHIVE_ENTRY_BYTES = 8L * 1024 * 1024 * 1024;
+    static final long MAX_ARCHIVE_TOTAL_BYTES = 32L * 1024 * 1024 * 1024;
+    private static final long ARCHIVE_DISK_RESERVE_BYTES = 8L * 1024 * 1024;
+
+    /** A null destination means a valid entry is intentionally omitted (used for unselected TKCL options). */
+    interface ArchiveEntryMapper { String destination(String normalizedName, boolean directory) throws IOException; }
+
+    /** Extract a conventional ZIP to staging, with the same bounds and path checks used by the TKCL payload reader. */
     public static void extractZip(java.io.InputStream in, File staging, long totalBytesHint, Progress progress) throws IOException {
+        extractZip(in, staging, totalBytesHint, progress, MAX_ARCHIVE_ENTRIES, MAX_ARCHIVE_ENTRY_BYTES,
+                MAX_ARCHIVE_TOTAL_BYTES, (name, directory) -> name);
+    }
+
+    /**
+     * Bounded ZIP extraction, also used for the ZIP body embedded after TKCL metadata. Unsafe paths are rejected even when a mapper would omit the
+     * entry. Every entry (including directories and unselected options) is fully drained and charged against the resource limits, so skipping an option
+     * cannot hide a decompression bomb. Files are written only below the app-owned staging directory; archive links remain inert regular files.
+     */
+    static void extractZip(java.io.InputStream in, File staging, long totalBytesHint, Progress progress,
+                           int maxEntries, long maxEntryBytes, long maxTotalBytes, ArchiveEntryMapper mapper) throws IOException {
+        if (in == null || staging == null || mapper == null) throw new IOException("ZIP 输入或暂存目录无效");
+        if (maxEntries < 1 || maxEntryBytes < 0 || maxTotalBytes < 0) throw new IllegalArgumentException("invalid ZIP limits");
         if (progress == null) progress = NONE;
-        long done = 0;
-        String root = staging.getCanonicalPath() + File.separator;
+        if (staging.exists() && !staging.isDirectory()) throw new IOException("ZIP 暂存路径不是文件夹");
+        if (!staging.isDirectory() && !staging.mkdirs()) throw new IOException("无法创建 ZIP 暂存文件夹");
+        long usable = staging.getUsableSpace();
+        long diskBudget = usable > ARCHIVE_DISK_RESERVE_BYTES ? usable - ARCHIVE_DISK_RESERVE_BYTES : 0;
+        maxTotalBytes = Math.min(maxTotalBytes, diskBudget);
+        final String root = staging.getCanonicalPath() + File.separator;
+        long totalDone = 0;
+        int entryCount = 0;
+        java.util.Map<String, Boolean> sourcePaths = new java.util.HashMap<>();
+        java.util.Map<String, Boolean> outputPaths = new java.util.HashMap<>();
+        byte[] buffer = new byte[1 << 16];
         try (java.util.zip.ZipInputStream zin = new java.util.zip.ZipInputStream(in)) {
-            java.util.zip.ZipEntry e;
-            byte[] buf = new byte[1 << 16];
-            while ((e = zin.getNextEntry()) != null) {
-                String name = e.getName().replace('\\', '/');   // a zip written with Windows' separators: folders here too, not one file named "romfs\Data\…"
-                // by part: a file such as "notes..txt" is no traversal (any ".." in the name refused the whole mod)
-                for (String part : name.split("/")) if (part.equals("..")) throw new IOException("the zip has an unsafe entry name: " + e.getName());
-                File out = new File(staging, name);
-                if (!(out.getCanonicalPath() + File.separator).startsWith(root)) throw new IOException("the zip has an unsafe entry name: " + e.getName());
-                if (e.isDirectory() || name.endsWith("/")) { out.mkdirs(); continue; }   // name: a folder entry written with a backslash
-                File parent = out.getParentFile();
-                if (parent != null) parent.mkdirs();
-                try (java.io.OutputStream os = Files.newOutputStream(out.toPath())) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zin.getNextEntry()) != null) {
+                if (++entryCount > maxEntries) throw new IOException("ZIP 条目数量超过安全限制");
+                String raw = entry.getName();
+                boolean directory = entry.isDirectory() || raw.endsWith("/") || raw.endsWith("\\");
+                String name = normalizeArchivePath(raw, directory);
+                if (!name.isEmpty()) registerArchivePath(sourcePaths, name, directory, raw);
+                long declared = entry.getSize();
+                if (declared > maxEntryBytes) throw new IOException("ZIP 单个文件超过安全大小限制：" + name);
+                String mapped = name.isEmpty() ? null : mapper.destination(name, directory);
+                if (mapped != null && mapped.isEmpty()) {
+                    if (directory) mapped = null;
+                    else throw new IOException("ZIP 映射后的文件路径为空：" + raw);
+                }
+                File out = null;
+                java.io.OutputStream output = null;
+                if (mapped != null) {
+                    String safeMapped = normalizeArchivePath(mapped, directory);
+                    if (safeMapped.isEmpty()) {
+                        if (!directory) throw new IOException("ZIP 映射后的文件路径为空：" + raw);
+                        mapped = null;
+                    }
+                    if (mapped == null) {
+                        // A root-directory marker such as ./ carries no files and needs no destination.
+                    } else {
+                        registerArchivePath(outputPaths, safeMapped, directory, raw);
+                        out = new File(staging, safeMapped);
+                        String canonical = out.getCanonicalPath();
+                        if (!canonical.startsWith(root)) throw new IOException("ZIP 中包含不安全的文件路径：" + raw);
+                        if (directory) {
+                            if (!out.isDirectory() && !out.mkdirs()) throw new IOException("无法创建 ZIP 文件夹：" + safeMapped);
+                        } else {
+                            File parent = out.getParentFile();
+                            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) throw new IOException("无法创建 ZIP 文件夹：" + safeMapped);
+                            if (out.isDirectory()) throw new IOException("ZIP 文件与文件夹路径冲突：" + safeMapped);
+                            output = Files.newOutputStream(out.toPath());
+                        }
+                    }
+                }
+                long entryDone = 0;
+                try {
                     int n;
-                    while ((n = zin.read(buf)) > 0) { os.write(buf, 0, n); done += n; progress.onProgress(done, totalBytesHint, name); }
+                    while ((n = zin.read(buffer)) != -1) {
+                        if (n == 0) continue;
+                        if (directory) throw new IOException("ZIP 文件夹条目包含数据：" + raw);
+                        if (n > maxEntryBytes - entryDone || n > maxTotalBytes - totalDone)
+                            throw new IOException("ZIP 解压后的资源超过安全大小限制：" + name);
+                        entryDone += n;
+                        totalDone += n;
+                        if (output != null) output.write(buffer, 0, n);
+                        progress.onProgress(totalDone, totalBytesHint, name);
+                    }
+                } finally {
+                    if (output != null) output.close();
                 }
                 zin.closeEntry();
             }
         }
     }
+
+    private static void registerArchivePath(java.util.Map<String, Boolean> paths, String name, boolean directory, String raw) throws IOException {
+        Boolean previous = paths.get(name);
+        if (previous != null && !(directory && previous)) throw new IOException("ZIP 中存在重复或冲突的文件路径：" + raw);
+        if (previous == null) paths.put(name, directory);
+        String[] parts = name.split("/");
+        String parent = "";
+        for (int i = 0; i + 1 < parts.length; i++) {
+            parent = parent.isEmpty() ? parts[i] : parent + "/" + parts[i];
+            if (Boolean.FALSE.equals(paths.get(parent))) throw new IOException("ZIP 中存在文件与文件夹路径冲突：" + raw);
+        }
+    }
+
+    /** Normalizes harmless dot components, but rejects absolute paths, parent traversal, empty components and unwriteable names. */
+    private static String normalizeArchivePath(String raw, boolean directory) throws IOException {
+        if (raw == null || raw.isEmpty() || raw.indexOf('\0') >= 0) throw new IOException("ZIP 中包含空白或无效的文件路径");
+        String name = raw.replace('\\', '/');
+        if (name.startsWith("/") || name.startsWith("//") || (name.length() >= 2 && Character.isLetter(name.charAt(0)) && name.charAt(1) == ':'))
+            throw new IOException("ZIP 中包含绝对文件路径：" + raw);
+        if (name.length() > 4096) throw new IOException("ZIP 文件路径超过安全长度限制");
+        if (directory && name.endsWith("/")) name = name.substring(0, name.length() - 1);
+        StringBuilder clean = new StringBuilder(name.length());
+        for (String part : name.split("/", -1)) {
+            if (part.isEmpty() || part.equals(".")) {
+                if (part.isEmpty() && clean.length() > 0) throw new IOException("ZIP 中包含无效的文件路径：" + raw);
+                continue;
+            }
+            if (part.equals("..")) throw new IOException("ZIP 中包含不安全的文件路径：" + raw);
+            if (part.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 255)
+                throw new IOException("ZIP 文件名部分超过安全长度限制：" + raw);
+            for (int i = 0; i < part.length(); i++) if (part.charAt(i) < 0x20 || part.charAt(i) == 0x7f)
+                throw new IOException("ZIP 文件路径包含控制字符");
+            if (clean.length() > 0) clean.append('/');
+            clean.append(part);
+        }
+        if (clean.length() == 0) {
+            if (directory) return "";   // harmless root markers such as ./ are common in ZIPs created on desktop systems
+            throw new IOException("ZIP 中包含空白或无效的文件路径");
+        }
+        return clean.toString();
+    }
+
 }

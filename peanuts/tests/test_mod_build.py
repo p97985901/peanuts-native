@@ -127,6 +127,12 @@ public final class ModBuildTest {
         self.assertEqual(out, '')
         out = self.run_cmd('patch_sets', 'Sixty:1.0.0.pchtxt,main.npdm')   # an emulator text patch alone: a patch set, not "nothing to build"
         self.assertEqual(out, 'Sixty/exefs')
+        # Patch files directly under exefs_patches/ (without a <set>/ subdir) also form a patch set.
+        pdir = self.mods_dir / 'TopPatch/exefs_patches'
+        pdir.mkdir(parents=True)
+        (pdir / '1.4.3.pchtxt').write_text('', encoding='utf-8')
+        out = self.run_cmd('patch_sets', 'TopPatch:')
+        self.assertEqual(out, 'TopPatch/exefs_patches')
 
     def test_adding_a_module_on_a_non_generic_host_is_refused(self):
         out = self.run_cmd('compose_add', 'false', 'Lumi:main,subsdk9')

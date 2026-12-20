@@ -169,12 +169,23 @@ public final class ModImporterTest {
             for (ModStore.Mod m : ModStore.contributing(ModStore.list(new File(args[1]), args[2]), false)) System.out.println(m.dir.getName());
             return;
         }
-        File staging = new File(args[0]);
-        File modsRoot = new File(args[1]);
-        String titleId = args[2];
-        String displayName = args[3];
-        List<ModPort> ports = args.length > 4 ? List.of(ModPort.parse("test.tsv", new String(Files.readAllBytes(new File(args[4]).toPath()), "UTF-8"))) : null;
-        File gameRomfs = args.length > 5 ? new File(args[5]) : null;
+        if (args[0].equals("--time")) {
+            ModStore.Mod m = ModStore.read(new File(new File(args[1]), args[2]));
+            System.out.println(m == null ? "missing" : m.addedAt);
+            return;
+        }
+        if (args[0].equals("--remove")) {
+            ModStore.remove(new File(args[1]), args[2], args[3]);
+            return;
+        }
+        boolean disabled = args[0].equals("--disabled");
+        int at = disabled ? 1 : 0;
+        File staging = new File(args[at]);
+        File modsRoot = new File(args[at + 1]);
+        String titleId = args[at + 2];
+        String displayName = args[at + 3];
+        List<ModPort> ports = args.length > at + 4 ? List.of(ModPort.parse("test.tsv", new String(Files.readAllBytes(new File(args[at + 4]).toPath()), "UTF-8"))) : null;
+        File gameRomfs = args.length > at + 5 ? new File(args[at + 5]) : null;
         ModPort.GameFiles game = gameRomfs == null ? null : path -> { File f = new File(gameRomfs, path); return f.isFile() ? Files.readAllBytes(f.toPath()) : null; };
         ModImporter.Result r = ModImporter.importFrom(staging, modsRoot, titleId, displayName, null, ports, game, null);
         if (!r.ok) { System.out.println("error: " + r.error); return; }

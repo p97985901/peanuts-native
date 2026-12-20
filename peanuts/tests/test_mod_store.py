@@ -7,6 +7,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'android/app/src/main/java/dev/peanuts/mods/ModStore.java'
+ADDED_TIME = REPO / 'android/app/src/main/java/dev/peanuts/mods/ModAddedTime.java'
+ADDED_TIME_TEST = REPO / 'android/app/src/jvmtest/java/dev/peanuts/mods/ModAddedTimeJvmTest.java'
 
 
 @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
@@ -42,6 +44,7 @@ public final class ModStoreTest {
                 m.name = args[3]; m.version = "1"; m.enabled = Boolean.parseBoolean(args[5]);
                 m.order = ModStore.list(modsRoot, titleId).size();
                 m.kind = args[4];
+                m.addedAt = args.length > 6 ? Long.parseLong(args[6]) : System.currentTimeMillis();
                 ModStore.save(m);
                 break;
             }
@@ -50,6 +53,11 @@ public final class ModStoreTest {
                     System.out.println(m.dir.getName() + " " + m.order + " " + m.enabled + " " + m.kind);
                 break;
             }
+            case "times": {
+                for (ModStore.Mod m : ModStore.list(modsRoot, titleId)) System.out.println(m.dir.getName() + " " + m.addedAt);
+                break;
+            }
+            case "replace": System.out.println(ModStore.takePlace(modsRoot, titleId, args[3], args[4], args[5], null)); break;
             case "setEnabled": ModStore.setEnabled(modsRoot, titleId, args[3], Boolean.parseBoolean(args[4])); break;
             case "remove": ModStore.remove(modsRoot, titleId, args[3]); break;
             case "needsBuild": System.out.println(ModStore.needsBuild(ModStore.list(modsRoot, titleId))); break;
@@ -66,7 +74,7 @@ public final class ModStoreTest {
     }
 }
 ''')
-        subprocess.run(['javac', '-d', str(cls.classes), str(SRC), str(runner)], check=True)
+        subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(cls.classes), str(SRC), str(ADDED_TIME), str(ADDED_TIME_TEST), str(runner)], check=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -118,6 +126,42 @@ public final class ModStoreTest {
         self.run_cmd('make', 'Retexture', 'files', 'true')
         self.assertEqual(self.run_cmd('freeName', 'Retexture'), 'Retexture (2)')
         self.assertEqual(self.run_cmd('freeName', 'Something else'), 'Something else')
+
+    def test_added_time_round_trips_and_legacy_manifests_remain_unknown(self):
+        added_at = '1600000000123'
+        self.run_cmd('make', 'Dated', 'files', 'true', added_at)
+        legacy = self.mods_root / 'Legacy'
+        (legacy / 'romfs').mkdir(parents=True)
+        (legacy / 'romfs' / 'placeholder.bin').write_bytes(b'x')
+        (legacy / 'mod.json').write_text(
+            '{"name":"Legacy","version":"","enabled":false,"order":1,"kind":"files"}\n', encoding='utf-8')
+        self.assertEqual(self.run_cmd('times').splitlines(), ['Dated ' + added_at, 'Legacy 0'])
+        self.assertIn('"addedAt": 1600000000123', (self.mods_root / 'Dated' / 'mod.json').read_text(encoding='utf-8'))
+
+    def test_replacement_keeps_the_original_known_add_time_and_switch(self):
+        original = '1600000000000'
+        replacement = '1700000000000'
+        self.run_cmd('make', 'Old', 'files', 'false', original)
+        self.run_cmd('make', 'New', 'files', 'true', replacement)
+        self.run_cmd('replace', 'New', 'Old', 'New')
+        self.assertEqual(self.run_cmd('times'), 'New ' + original)
+        self.assertEqual(self.run_cmd('list'), 'New 0 false files')
+        self.assertFalse((self.mods_root / 'Old').exists())
+
+    def test_replacing_a_legacy_mod_does_not_fabricate_its_first_add_time(self):
+        legacy = self.mods_root / 'Legacy'
+        (legacy / 'romfs').mkdir(parents=True)
+        (legacy / 'romfs' / 'placeholder.bin').write_bytes(b'x')
+        (legacy / 'mod.json').write_text(
+            '{"name":"Legacy","version":"","enabled":true,"order":0,"kind":"files"}\n', encoding='utf-8')
+        self.run_cmd('make', 'Replacement', 'files', 'true', '1700000000000')
+        self.run_cmd('replace', 'Replacement', 'Legacy', 'Replacement')
+        self.assertEqual(self.run_cmd('times'), 'Replacement 0')
+
+    def test_timestamp_formatter_is_honest_and_relative(self):
+        result = subprocess.run(['java', '-cp', str(self.classes), 'dev.peanuts.mods.ModAddedTimeJvmTest'],
+                                check=True, capture_output=True, text=True)
+        self.assertEqual(result.stdout.strip(), 'ok')
 
 
 if __name__ == '__main__':

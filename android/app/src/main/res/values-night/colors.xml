@@ -16,4 +16,6 @@
     <color name="bn_danger">#FFFF9670</color>
     <color name="bn_danger_tint">#FF3D2016</color>
     <color name="bn_warn_tint">#FF3F3014</color>
+    <color name="bn_mod_enabled_tint">#FF203327</color>   <!-- mod state: enabled -->
+    <color name="bn_mod_disabled_tint">#FF30271D</color> <!-- mod state: disabled; muted but legible -->
 </resources>

@@ -47,6 +47,11 @@ class LauncherBadge(unittest.TestCase):
         self.assertIn(f"release {{ res.srcDirs += '{OVERLAY}' }}", line)
         self.assertIn(f"debug {{ res.srcDirs += '{OVERLAY}' }}", line)
 
+    def test_peanuts_app_launcher_name_is_the_brand_only(self):
+        gradle = (APP / 'build.gradle').read_text(encoding='utf-8')
+        self.assertIn("nxAppId == 'peanuts' && !providers.gradleProperty('nxLabel').isPresent() ? '星战花生' : nxLabel", gradle)
+        self.assertNotIn('星战花生（简体中文版）', gradle)
+
     def test_peanuts_app_shows_no_badge(self):
         dirs = [OVERLAY, 'src/main/res', variant_dir()]   # build type over main
         names = badges(dirs)

@@ -92,7 +92,7 @@ NSO_HEADER = 0x100   # sizeof(NsoHeader): what an exefs patch's offsets count in
 # .pchtxt: the emulators' text form of an exefs patch (IPSwitch; yuzu/Eden ips_layer.cpp IPSwitchCompiler, Ryujinx IPSwitchPatcher), which they read from a
 # mod's exefs/ folder beside its modules: '@nsobid-<build id>' names the module, '@flag offset_shift <n>' is added to every offset, and rows
 # '<offset> <hex bytes>' or '<offset> "<text>"' after '@enabled' are written ('@disabled' ones are not) until '@stop'. '//' and '#' start comments.
-_PCHTXT_ROW = re.compile(r'([0-9A-Fa-f]{1,8})\s+(?:"((?:[^"\\]|\\.)*)"|([0-9A-Fa-f]+))\s*(?://.*)?$')   # a comment may follow a row
+_PCHTXT_ROW = re.compile(r'([0-9A-Fa-f]{1,8})\s+(?:"((?:[^"\\]|\\.)*)"|([0-9A-Fa-f]+))\s*(?:(?://|#).*)?$')   # a comment may follow a row
 _PCHTXT_ESC = {'a': b'\a', 'b': b'\b', 'f': b'\f', 'n': b'\n', 'r': b'\r', 't': b'\t', 'v': b'\v', '\\': b'\\', "'": b"'", '"': b'"', '?': b'?'}
 
 
@@ -102,11 +102,16 @@ def _pchtxt_lines(text):
         if line and not line.startswith('#') and not line.startswith('//'): yield n, line
 
 
+def _pchtxt_dir(line):
+    return re.split(r'(?://|#)', line, maxsplit=1)[0].strip()
+
+
 def pchtxt_build_id(text):
     """The build ID a .pchtxt names ('@nsobid-<hex>', as written: patch_ips.stem_matches compares it as it does a file name), '' when it has none"""
     for _, line in _pchtxt_lines(text):
-        if line.startswith('@nsobid-'): return line[8:].strip()
-        if line.startswith('@stop'): break
+        d = _pchtxt_dir(line)
+        if d.startswith('@nsobid-'): return d[8:].strip()
+        if d.startswith('@stop'): break
     return ''
 
 
@@ -116,21 +121,27 @@ def parse_pchtxt(text):
     rather than a patch applied in part"""
     shift, on, out = 0, False, []
     for n, line in _pchtxt_lines(text):
-        if line.startswith('@stop'): break
-        if line.startswith('@flag offset_shift'):
-            try: shift = int(line.split()[2], 0)
-            except (IndexError, ValueError): raise Error(f'line {n}: offset_shift has no number: {line!r}') from None
-        elif line.startswith('@enabled'): on = True
-        elif line.startswith('@disabled'): on = False
-        elif line.startswith('@') or not on: continue   # @nsobid, other flags; a disabled patch's rows
-        else:
-            m = _PCHTXT_ROW.match(line)
-            if not m or m.group(3) is not None and len(m.group(3)) % 2: raise Error(f'line {n}: not a patch row (<offset> <hex bytes> or <offset> "<text>"): {line!r}')
-            if m.group(2) is None: data = bytes.fromhex(m.group(3))
-            else: data = re.sub(rb'\\(.)', lambda e: _PCHTXT_ESC.get(e.group(1).decode('latin-1'), e.group(1)), m.group(2).encode('utf-8'))
-            offset = int(m.group(1), 16) + shift
-            if offset < 0: raise Error(f'line {n}: offset {m.group(1)} with offset_shift {shift:#x} is before the module')
-            out.append(Record(offset, data))
+        if line.startswith('@'):
+            d = _pchtxt_dir(line)
+            if d.startswith('@stop'): break
+            parts = d.split()
+            if len(parts) >= 2 and parts[0] == '@flag' and parts[1] == 'offset_shift':
+                try:
+                    if len(parts) != 3: raise ValueError
+                    shift = int(parts[2], 0)
+                except ValueError:
+                    raise Error(f'line {n}: offset_shift has no number: {line!r}') from None
+            elif d.startswith('@enabled'): on = True
+            elif d.startswith('@disabled'): on = False
+            continue   # @nsobid, other flags
+        if not on: continue   # a disabled patch's rows
+        m = _PCHTXT_ROW.match(line)
+        if not m or m.group(3) is not None and len(m.group(3)) % 2: raise Error(f'line {n}: not a patch row (<offset> <hex bytes> or <offset> "<text>"): {line!r}')
+        if m.group(2) is None: data = bytes.fromhex(m.group(3))
+        else: data = re.sub(rb'\\(.)', lambda e: _PCHTXT_ESC.get(e.group(1).decode('latin-1'), e.group(1)), m.group(2).encode('utf-8'))
+        offset = int(m.group(1), 16) + shift
+        if offset < 0: raise Error(f'line {n}: offset {m.group(1)} with offset_shift {shift:#x} is before the module')
+        out.append(Record(offset, data))
     return out
 # PEANUTS end
 

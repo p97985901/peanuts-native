@@ -34,11 +34,29 @@ jobs:
         with:
           python-version: '3.14'
 
-      - name: Run F02 and localization regressions
+      - name: Install optional mod-test dependencies
+        run: python -m pip install lz4 capstone
+
+      - name: Run F02, F04, F05 and localization regressions
         run: |
           set -euo pipefail
           python dm/tools/tests/test_android_noticeflow.py
           python dm/tools/tests/test_android_f04.py
+          python peanuts/tests/test_launcher_badge.py
+          python peanuts/tests/test_mod_profiles.py
+          python peanuts/tests/test_mod_merger.py
+          python peanuts/tests/test_mod_author.py
+          python peanuts/tests/test_mod_sections.py
+          python peanuts/tests/test_mod_importer.py
+          python peanuts/tests/test_mod_hardening.py
+          python peanuts/tests/test_mod_store.py
+          python peanuts/tests/test_mod_build.py
+          python peanuts/tests/test_mod_kits.py
+          python peanuts/tests/test_mod_shaders.py
+          python peanuts/tests/test_mod_shaders_java.py
+          python peanuts/tests/test_tkcl.py
+          python dm/tools/tests/test_patch_ips.py
+          python dm/tools/tests/test_pack_android_mods.py
           python peanuts/tests/test_settings_sections.py
           python peanuts/tests/test_ingame_menus.py
           python peanuts/tests/test_ingame_localization.py
@@ -180,7 +198,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Xingzhan-Peanuts-F01-F02-F04-zh-CN-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-F05-zh-CN-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

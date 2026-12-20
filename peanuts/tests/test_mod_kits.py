@@ -282,7 +282,7 @@ class Wiring(unittest.TestCase):
         self.assertLess(body.index('ReuseCheck.gameRunning(app)'), body.index('change.run('), 'never while a game runs')
         for call in ('ModKits.apply(', 'PortInstall.convert('):
             self.assertIn('() -> dev.peanuts.build.ReuseCheck.gameRunning(app)', s[s.index(call):][:200], 'and asked again before the mod itself changes')
-        self.assertIn('The mod stays as it was.', body)
+        self.assertIn('模组保持原状。', body)
         ui = read(JAVA / 'ui/ModKitUi.java')
         self.assertEqual(ui.count('change.accept('), 2, 'Update and Go back, nothing else changes a mod')
         self.assertNotRegex(s[s.index('private void checkKits()'):s.index('private void changeKit(')], r'changeKit|ModKits\.apply', 'a check never applies')
@@ -290,7 +290,7 @@ class Wiring(unittest.TestCase):
         self.assertIn('confirm((x, w) -> convert(m, of))', s, 'a conversion only after its question')
         self.assertIn('ModsSection.convertAsk(', read(APP / 'src/main/java/dev/nxnative/android/MainActivity.java'), 'Play asks before it starts such a mod')
         self.assertIn('else if (dev.peanuts.build.ModKits.fetches()) card.addView(KitsUi.modRow(a));', read(JAVA / 'ui/LibrarySettings.java'))
-        self.assertIn('r("Mod kits", "kit")', read(JAVA / 'ui/SettingsSections.java'))
+        self.assertIn('r("模组套件", "kit")', read(JAVA / 'ui/SettingsSections.java'))
 
 
 if __name__ == '__main__':
