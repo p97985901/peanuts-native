@@ -201,6 +201,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         final View[] views;   // the section's label and the cards' row: gone once a single user is left (a removed user's save deleted)
         TextView where;
         Ui.Setting copy;
+        Runnable onChanged;
         Tab(MainActivity a, Game g, LinearLayout row, View... views) { this.a = new WeakReference<>(a); this.g = g; this.row = row; this.views = views; }
     }
 
@@ -254,6 +255,13 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         Tab t = tab();
         if (t == null || t.a.get() != a || !t.g.titleId.equals(g.titleId) || !t.row.isAttachedToWindow()) return;
         fill(t);
+        if (t.onChanged != null) t.onChanged.run();
+    }
+
+    /** Keep attached save tools in sync with the user currently selected on the Saves tab. */
+    static void onTabChanged(Game g, Runnable refresh) {
+        Tab t = tab();
+        if (t != null && t.g.titleId.equals(g.titleId)) t.onChanged = refresh;
     }
 
     private static void pick(Tab t, String uid) {
@@ -261,6 +269,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         if (a == null) return;
         picked.put(t.g.titleId, uid);
         fill(t);
+        if (t.onChanged != null) t.onChanged.run();
     }
 
     /** The cards (the picked one framed), the folder line and Copy's line; then each card's size, read off the main thread */

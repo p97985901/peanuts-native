@@ -3227,14 +3227,14 @@ public final class Library {
     private static void kitFile(Activity a, String titleId, Runnable taken) {
         String name = dev.peanuts.build.Kits.fileName(a, titleId);
         if (name == null) { KitImportUi.pick(a, taken); return; }
-        new Sheet(a).setTitle(UiZh.text("Use a kit file"))
-                .setMessage(UiZh.text("Download " + name + " on another device, copy it to this one, then pick it here. It is in the release called kits on Peanuts Native's GitHub page."))
-                .setPositiveButton("Pick the file", (d, w) -> KitImportUi.pick(a, taken))
-                .setNeutralButton("Open that page", (d, w) -> {
+        new Sheet(a).setTitle("使用套件文件")
+                .setMessage("请在其他设备从 GitHub Releases 下载“" + name + "”，复制到本设备后在此选择。来源为 Peanuts Native 的构建套件发布页。签名清单列出的套件会核对 SHA-256；未签名文件不会静默按受信任套件使用，如已启用未签名套件选项，仍须单独确认并通过安全检查。")
+                .setPositiveButton("选择文件", (d, w) -> KitImportUi.pick(a, taken))
+                .setNeutralButton("打开发布页", (d, w) -> {
                     try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(KITS_PAGE))); }
-                    catch (RuntimeException e) { Toasts.makeText(a, "This device has no browser.", Toast.LENGTH_LONG).show(); }
+                    catch (RuntimeException e) { Toasts.makeText(a, "此设备没有可用的浏览器。", Toast.LENGTH_LONG).show(); }
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("取消", null).show();
     }
 
     private static final String KITS_PAGE = dev.peanuts.build.Kits.PAGE;

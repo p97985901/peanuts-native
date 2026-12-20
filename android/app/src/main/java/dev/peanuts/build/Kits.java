@@ -51,7 +51,7 @@ public final class Kits {
     /** Folder prefix inside tools.zip and the unpacked tools directory. */
     public static final String TOOLS_GAMES = "dm/games/";
 
-    /** The kits' release: fixed links on github.com, no API call (the releases API allows 60 calls an hour per address without a token) */
+    /** The kits' release line for fixed asset URLs; release metadata is consulted only to recover from a missing versioned manifest. */
     static final String BASE = "https://github.com/igawa6/peanuts-native/releases/download/" + tag(BuildConfig.VERSION_NAME) + "/";
     /** Its page, for a player who brings a kit file from another device */
     public static final String PAGE = "https://github.com/igawa6/peanuts-native/releases/tag/" + tag(BuildConfig.VERSION_NAME);
@@ -72,6 +72,8 @@ public final class Kits {
     // the largest kit is 3 MB and unpacks to 26 MB, its largest play file 0.8 MB (MAX_UNPACKED and MAX_HELD: a kit file no manifest names, uncheckedProblem)
     static final long MAX_KIT = 64L << 20, MAX_UNPACKED = 256L << 20, MAX_HELD = 16L << 20;
     private static final int CONNECT_MS = 8000, READ_MS = 20000, MANIFEST_MS = 4000;
+    /** The fetch thread's manifest failure, used when no row is available so a source HTTP 404 is not mislabeled as an offline device. */
+    private static final ThreadLocal<String> REFRESH_ERROR = new ThreadLocal<>();
 
     public static boolean remote() { return "remote".equals(BuildConfig.NX_KITS); }
 
@@ -141,17 +143,19 @@ public final class Kits {
      * version too, see the parse below). A row that is not well formed makes the whole
      * manifest null: a damaged file is never half used.
      */
-    static Map<String, Kit> parse(String text, String app) { return parse(text, app, null); }
+    static Map<String, Kit> parse(String text, String app) { return parse(text, app, app, null); }
 
-    /**
-     * parse; later, when not null, gets each game whose row is left out because its kit needs a newer app of the line than app (min_app, the ninth column from
-     * 0.2.0 on: kits.py min-app), with that version. A row without the column has no limit
-     */
-    static Map<String, Kit> parse(String text, String app, java.util.function.BiConsumer<String, String> later) {
-        if (text == null) return null;
-        String[] lines = text.split("\n");
-        List<String> head = Arrays.asList(lines[0].split("\t"));
-        if (!head.contains("# build kits") || !head.contains("format 1") || !head.contains("app " + app)) return null;
+    /** A manifest may be published for an earlier app in the same release line; min-app rows use the installed version. */
+    static Map<String, Kit> parse(String text, String manifestApp, String installedApp) { return parse(text, manifestApp, installedApp, null); }
+
+    static Map<String, Kit> parse(String text, String app, java.util.function.BiConsumer<String, String> later) { return parse(text, app, app, later); }
+
+    static Map<String, Kit> parse(String text, String manifestApp, String installedApp, java.util.function.BiConsumer<String, String> later) {
+        if (text == null || installedApp == null) return null;
+        String[] lines = text.split("\\n");
+        List<String> head = Arrays.asList(lines[0].split("\\t"));
+        if (!head.contains("# build kits") || !head.contains("format 1") || !head.contains("app " + manifestApp)
+                || !sameLine(manifestApp, installedApp) || compareVersions(manifestApp, installedApp) > 0) return null;
         Map<String, Kit> out = new HashMap<>();
         for (String l : lines) {
             if (l.isEmpty() || l.startsWith("#")) continue;
@@ -162,7 +166,7 @@ public final class Kits {
             if (c.length > 6 && !(build.matches("[0-9a-f]{64}") && play.matches("[0-9a-f]{64}"))) return null;
             if (!c[2].equals("kit-" + c[0] + "-" + c[4].substring(0, 12) + ".zip") || Long.parseLong(c[3]) > MAX_KIT) return null;   // another game's kit, or a download without end
             if (c.length > 8 && !c[8].matches("\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}(\\.\\d{1,6})?")) return null;
-            if (c.length > 8 && above(c[8], app)) { if (later != null) later.accept(c[0], c[8]); continue; }   // a kit this app may not read: the one it has stays
+            if (c.length > 8 && above(c[8], installedApp)) { if (later != null) later.accept(c[0], c[8]); continue; }   // a kit this app may not read: the one it has stays
             out.put(c[0], new Kit(c[0], c[1], c[2], Long.parseLong(c[3]), c[4], build, play));
         }
         return out;
@@ -182,6 +186,35 @@ public final class Kits {
         int[] k = new int[4];
         for (int i = 0; i < 4; i++) k[i] = m.group(i + 1) == null ? 0 : Integer.parseInt(m.group(i + 1));
         return k;
+    }
+
+    private static String headerVersion(String text, String marker) {
+        if (text == null) return null;
+        String[] fields = text.split("\\n", 2)[0].split("\\t");
+        if (fields.length == 0 || !fields[0].equals(marker)) return null;
+        for (String field : fields) if (field.startsWith("app ")) return field.substring(4);
+        return null;
+    }
+
+    static boolean sameLine(String a, String b) {
+        int[] x = appKey(a), y = appKey(b);
+        return x != null && y != null && x[0] == y[0] && x[1] == y[1];
+    }
+
+    static int compareVersions(String a, String b) {
+        int[] x = appKey(a), y = appKey(b);
+        if (x == null || y == null) return x == y ? 0 : x == null ? -1 : 1;
+        for (int i = 0; i < 4; i++) if (x[i] != y[i]) return Integer.compare(x[i], y[i]);
+        return 0;
+    }
+
+    static boolean compatibleApp(String published, String installed) {
+        return sameLine(published, installed) && compareVersions(published, installed) <= 0;
+    }
+
+    static String versionCore(String version) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,6}\\.\\d{1,6}(?:\\.\\d{1,6})?(?:\\.\\d{1,6})?)").matcher(version == null ? "" : version);
+        return m.find() ? m.group(1) : null;
     }
 
     static File dir(Context c) { return new File(c.getFilesDir(), "peanuts/kits"); }
@@ -236,7 +269,8 @@ public final class Kits {
     static String overlay(String apkTable, String fetched, String appVersion, java.util.function.BiConsumer<String, String> notAdded) {
         String[] lines = fetched.split("\n");
         List<String> head = Arrays.asList(lines[0].split("\t"));
-        if (!head.contains("# build kit index") || !head.contains("format 1") || !head.contains("app " + appVersion)) return apkTable;
+        String publishedApp = headerVersion(fetched, "# build kit index");
+        if (!head.contains("# build kit index") || !head.contains("format 1") || !compatibleApp(publishedApp, appVersion)) return apkTable;
         Map<String, String> rows = new java.util.LinkedHashMap<>();   // the index's order: the games it adds come in it
         for (String l : lines) {
             if (l.startsWith("#")) continue;
@@ -386,7 +420,11 @@ public final class Kits {
     private static Map<String, Kit> fetched(Context c, Map<String, String> later) {
         File f = new File(dir(c), FETCHED);
         if (!f.isFile()) return null;
-        try { return parse(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8), BuildConfig.VERSION_NAME, later::put); } catch (IOException e) { return null; }
+        try {
+            String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+            String publishedApp = headerVersion(text, "# build kits");
+            return compatibleApp(publishedApp, BuildConfig.VERSION_NAME) ? parse(text, publishedApp, BuildConfig.VERSION_NAME, later::put) : null;
+        } catch (IOException e) { return null; }
     }
 
     /** The app version the releases' newer kit of the game needs when this app is older, else null (the build log's line: manifest kept the one it has) */
@@ -488,10 +526,17 @@ public final class Kits {
         if (unsigned(c, titleId).isFile()) log.line("build kit: an unsigned kit file of this game is on this phone, but Allow unsigned build kits is off: not used");
         if (unchecked(c, titleId).isFile()) { log.line("build kit: a kit file that is not checked (no code, the app's own game.tsv), picked on this phone"); return unchecked(c, titleId); }
         boolean reached = refresh(c, log);
+        String refreshError = REFRESH_ERROR.get();
+        REFRESH_ERROR.remove();
         Kit k = manifest(c).get(titleId);
         String newer = needsNewer(c, titleId);
         if (newer != null) log.line("build kit: the releases' newer kit of this game needs app " + newer + " or newer; this app keeps the one it has" + (k == null ? "" : " (" + k.version + ")"));
-        if (k == null) throw new BuildListener.Failure("This app version has no build kit for " + name + ". Update the app, then build it again.", BuildListener.OTHER);
+        if (k == null) {
+            String why = refreshError;
+            if (why != null && why.contains("HTTP 404"))
+                throw new BuildListener.Failure("GitHub Releases 返回 HTTP 404，未找到此应用版本的构建套件清单（" + BuildConfig.VERSION_NAME + "）。游戏“" + name + "”尚未开始构建。请稍后重试，或选择“使用套件文件…”导入受信任的套件。", BuildListener.NO_KIT);
+            throw new BuildListener.Failure("此应用版本没有游戏“" + name + "”的构建套件。请更新应用，或选择“使用套件文件…”导入受信任的套件。", BuildListener.NO_KIT);
+        }
         File f = cached(c, k);
         if (f.isFile() && matches(f, k.sha256)) { log.line("build kit: " + k.file + " (" + k.version + ") in the cache, checked"); pin(c, k); return f; }
         if (f.isFile()) { log.line("build kit: " + k.file + " in the cache does not match its SHA-256: downloading it again"); f.delete(); }
@@ -513,16 +558,36 @@ public final class Kits {
         } catch (Mismatch e) {
             log.line("build kit: " + e.getMessage());
             if (beforeHere) return olderKit(c, before, log, "it did not match its checksum");
-            throw new BuildListener.Failure("The build kit for " + name + " did not match its checksum, so it was not used. Nothing was changed. Try again later.", BuildListener.NO_KIT);
+            throw new BuildListener.Failure("游戏“" + name + "”的构建套件校验和不匹配，已拒绝使用，未修改任何文件。请稍后重试，或从 GitHub Releases 导入受信任的套件文件。", BuildListener.NO_KIT);
         } catch (Busy e) {
             log.line("build kit: " + e.getMessage());
             if (beforeHere) return olderKit(c, before, log, "GitHub is busy");
-            throw new BuildListener.Failure("GitHub is busy, so the build kit was not downloaded. Nothing was changed. Try again in a few minutes.", BuildListener.NO_KIT);
+            throw new BuildListener.Failure("GitHub Releases 暂时繁忙（HTTP " + e.getMessage().replaceAll(".*HTTP ([0-9]{3}).*", "$1") + "），未下载游戏“" + name + "”的构建套件。请稍后重试，或导入受信任的套件文件。", BuildListener.NO_KIT);
         } catch (IOException e) {
             log.line("build kit: " + e);
             if (beforeHere) return olderKit(c, before, log, offline(e) ? "there is no internet" : "it could not be downloaded");
-            throw new BuildListener.Failure("Building " + name + " needs its build kit (" + BuildLogBundle.size(k.size) + ") once. "
-                    + (offline(e) ? "There is no internet now" : "It could not be downloaded") + ", so nothing was started. Connect and tap Try again, or use a kit file.", BuildListener.NO_KIT);
+            String detail = e.getMessage() == null ? "" : e.getMessage();
+            if (detail.contains("HTTP 404")) {
+                String missing = k.file;
+                log.line("build kit: GitHub returned HTTP 404 for " + missing + "; refreshing the signed release manifest before failing");
+                try {
+                    refresh(c, log);
+                    Kit refreshed = manifest(c).get(titleId);
+                    if (refreshed != null && (!refreshed.sha256.equals(k.sha256) || !refreshed.file.equals(k.file))) {
+                        File replacement = cached(c, refreshed);
+                        if (!replacement.isFile() || !matches(replacement, refreshed.sha256)) download(c, refreshed, p);
+                        pin(c, refreshed);
+                        log.line("build kit: refreshed " + refreshed.file + " checked (SHA-256 " + refreshed.sha256 + ")");
+                        return replacement;
+                    }
+                } catch (IOException refreshFailure) {
+                    log.line("build kit: signed-manifest refresh after 404 failed: " + refreshFailure.getMessage());
+                }
+                if (beforeHere) return olderKit(c, before, log, "GitHub Releases returned HTTP 404");
+                throw new BuildListener.Failure("GitHub Releases 返回 HTTP 404：未找到构建套件文件“" + missing + "”，并已尝试刷新可信清单。游戏“" + name + "”尚未开始构建。请稍后重试，或通过“使用套件文件…”导入与可信清单匹配的套件；签名与 SHA-256 校验不会跳过。", BuildListener.NO_KIT);
+            }
+            String reason = offline(e) ? "当前设备无法连接网络" : "下载失败";
+            throw new BuildListener.Failure("游戏“" + name + "”需要构建套件（" + BuildLogBundle.size(k.size) + "），但" + reason + "，尚未开始构建。请重试，或通过“使用套件文件…”导入与可信清单匹配的套件。", BuildListener.NO_KIT);
         }
         log.line("build kit: " + k.file + " checked (SHA-256 " + k.sha256 + ")");
         pin(c, k);
@@ -638,18 +703,92 @@ public final class Kits {
      * (signed) that is well formed and for this app version; the one in hand otherwise. False when nothing could be reached: downloads are not allowed
      * (allowed), or there is no internet (no address, no connection, a timeout), so a download would fail too
      */
+    private static final class ReleaseManifest {
+        final String version;
+        final byte[] bytes;
+        ReleaseManifest(String version, byte[] bytes) { this.version = version; this.bytes = bytes; }
+    }
+
+    /** Fetch an exact signed manifest first; on a 404 (including branded version suffixes), discover the newest same-line published asset. */
+    private static ReleaseManifest fetchCurrentManifest(Log log) throws IOException {
+        String installed = BuildConfig.VERSION_NAME;
+        String exact = versionCore(installed);
+        IOException initial;
+        if (exact != null) {
+            String name = "kits-" + exact + ".tsv";
+            try {
+                byte[] bytes = fetchSigned(name, 1 << 20);
+                if (parse(new String(bytes, StandardCharsets.UTF_8), exact, installed) != null) return new ReleaseManifest(exact, bytes);
+                initial = new IOException(name + " is not a compatible manifest");
+            } catch (IOException e) { initial = e; }
+        } else initial = new IOException("the installed app version has no numeric release version");
+
+        if (offline(initial)) throw initial;
+        String newest;
+        try { newest = newestPublishedVersion(installed); }
+        catch (IOException discovery) { throw new IOException(initial.getMessage() + "; latest same-line manifest lookup failed: " + discovery.getMessage(), discovery); }
+        if (newest == null) throw new IOException(initial.getMessage() + "; no compatible signed manifest is published on this release line");
+        String name = "kits-" + newest + ".tsv";
+        byte[] bytes = fetchSigned(name, 1 << 20);
+        if (parse(new String(bytes, StandardCharsets.UTF_8), newest, installed) == null)
+            throw new IOException(name + " is signed but is not a compatible manifest");
+        log.line("build kits: refreshed from the newest published same-line manifest " + name + " after " + initial.getMessage());
+        return new ReleaseManifest(newest, bytes);
+    }
+
+    /** GitHub's release metadata is only used to discover filenames; every selected manifest/index and kit remains cryptographically verified. */
+    private static String newestPublishedVersion(String installed) throws IOException {
+        String core = versionCore(installed);
+        if (core == null) throw new IOException("no numeric app version");
+        HttpsURLConnection conn = (HttpsURLConnection) new URL("https://api.github.com/repos/igawa6/peanuts-native/releases/tags/" + tag(installed)).openConnection();
+        conn.setRequestProperty("User-Agent", "PeanutsNative-kits");
+        conn.setRequestProperty("Accept", "application/vnd.github+json");
+        conn.setConnectTimeout(MANIFEST_MS);
+        conn.setReadTimeout(MANIFEST_MS);
+        conn.setInstanceFollowRedirects(false);
+        try {
+            int code = conn.getResponseCode();
+            if (!"api.github.com".equalsIgnoreCase(conn.getURL().getHost())) throw new IOException("release metadata host is not trusted");
+            if (code != 200) throw new IOException("GitHub Releases metadata answered HTTP " + code);
+            byte[] bytes;
+            try (InputStream in = conn.getInputStream()) { bytes = readAll(in, 4 << 20); }
+            if (bytes == null) throw new IOException("release metadata is too large");
+            return newestPublishedVersionInMetadata(new String(bytes, StandardCharsets.UTF_8), installed);
+        } finally { conn.disconnect(); }
+    }
+
+    static String newestPublishedVersionInMetadata(String json, String installed) {
+        String core = versionCore(installed);
+        if (core == null || json == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"name\"\\s*:\\s*\"kits-(\\d{1,6}\\.\\d{1,6}(?:\\.\\d{1,6})?(?:\\.\\d{1,6})?)\\.tsv\"").matcher(json);
+        String best = null;
+        while (m.find()) {
+            String candidate = m.group(1);
+            if (sameLine(candidate, core) && compareVersions(candidate, core) <= 0 && (best == null || compareVersions(candidate, best) > 0)) best = candidate;
+        }
+        return best;
+    }
+
+    /**
+     * Fetches signed kits and index for this release line. A new localized app version can be newer than the latest kits publish; on a 404 it safely adopts the
+     * newest published manifest/index for the same major.minor line rather than retaining a stale cached list.
+     */
     static boolean refresh(Context c, Log log) {
+        REFRESH_ERROR.remove();
         if (!remote()) return false;
         if (!allowed(c)) { log.line("build kits: downloads are not allowed (Settings › App › Build kits): nothing fetched"); return false; }
+        String manifestVersion = versionCore(BuildConfig.VERSION_NAME);
         try {
-            byte[] b = fetchSigned("kits-" + BuildConfig.VERSION_NAME + ".tsv", 1 << 20);
-            if (parse(new String(b, StandardCharsets.UTF_8), BuildConfig.VERSION_NAME) == null) log.line("build kits: the releases' manifest is not one for " + BuildConfig.VERSION_NAME + ": kept the one in hand");
-            else replace(new File(dir(c), FETCHED), b);
+            ReleaseManifest latest = fetchCurrentManifest(log);
+            manifestVersion = latest.version;
+            replace(new File(dir(c), FETCHED), latest.bytes);
+            REFRESH_ERROR.remove();
         } catch (IOException e) {
-            log.line("build kits: manifest not fetched (" + e.getMessage() + "): the one in hand");
+            REFRESH_ERROR.set(e.getMessage());
+            String requested = versionCore(BuildConfig.VERSION_NAME);
+            log.line("build kits: GitHub Releases " + tag(BuildConfig.VERSION_NAME) + "/kits-" + (requested == null ? BuildConfig.VERSION_NAME : requested) + ".tsv not fetched (" + e.getMessage() + "): the one in hand");
             if (offline(e)) return false;
         }
-        // and the games' build kit history beside it (What's new): one file for every game, the same for everyone
         try {
             byte[] b = fetchSigned("kits-history.tsv", 4 << 20);
             if (parseHistory(new String(b, StandardCharsets.UTF_8)) == null) log.line("build kits: the releases' history is not one: kept the one in hand");
@@ -657,18 +796,25 @@ public final class Kits {
         } catch (IOException e) {
             log.line("build kits: history not fetched (" + e.getMessage() + ")");
         }
-        // and this version's game index (a fix that adds a game version: Profile.all from the next start)
-        try {
-            byte[] b = fetchSigned("kits-index-" + BuildConfig.VERSION_NAME + ".tsv", 4 << 20);
-            String text = new String(b, StandardCharsets.UTF_8);
-            if (!text.startsWith("# build kit index") || !Arrays.asList(text.split("\n")[0].split("\t")).contains("app " + BuildConfig.VERSION_NAME))
-                log.line("build kits: the releases' index is not one for " + BuildConfig.VERSION_NAME + ": kept the one in hand");
-            else {
+        String requested = versionCore(BuildConfig.VERSION_NAME);
+        String[] versions = {requested, manifestVersion};
+        boolean gotIndex = false;
+        for (String version : versions) {
+            if (version == null || gotIndex) continue;
+            try {
+                byte[] b = fetchSigned("kits-index-" + version + ".tsv", 4 << 20);
+                String text = new String(b, StandardCharsets.UTF_8);
+                String published = headerVersion(text, "# build kit index");
+                if (!text.startsWith("# build kit index") || !version.equals(published) || !compatibleApp(published, BuildConfig.VERSION_NAME))
+                    throw new IOException("index is not compatible with " + BuildConfig.VERSION_NAME);
                 replace(new File(dir(c), INDEX), b);
-                overlay(BuildConfig.NX_PROFILES, text, BuildConfig.VERSION_NAME, (id, why) -> log.line("build kits: the index does not add " + id + ": " + why));   // and why (it counts from the next start)
+                overlay(BuildConfig.NX_PROFILES, text, BuildConfig.VERSION_NAME, (id, why) -> log.line("build kits: the index does not add " + id + ": " + why));
+                gotIndex = true;
+                if (!version.equals(requested)) log.line("build kits: refreshed index from kits-index-" + version + ".tsv");
+            } catch (IOException e) {
+                log.line("build kits: GitHub Releases " + tag(BuildConfig.VERSION_NAME) + "/kits-index-" + version + ".tsv not fetched (" + e.getMessage() + ")");
+                if (offline(e)) break;
             }
-        } catch (IOException e) {
-            log.line("build kits: index not fetched (" + e.getMessage() + ")");
         }
         return true;
     }

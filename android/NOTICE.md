@@ -108,6 +108,12 @@ ported to a compute shader in [`dm/gfx/vk_android/sgsr/ndsr_sgsr.comp`](../dm/gf
 
 The shader file itself carries Qualcomm's 2025 header of the file it was ported from (`sgsr1_shader_mobile_edge_direction.frag`, SPDX-License-Identifier: BSD-3-Clause). Thanks to them.
 
+The built-in *The Legend of Zelda: Tears of the Kingdom* save editor (`android/app/src/main/java/dev/peanuts/saveedit/totk/` and
+`android/app/src/peanuts/assets/totk/`) converts the data tables, Chinese localization strings, item icons, and save-format field hashes from Marc Robledo's
+[savegame-editors](https://github.com/marcrobledo/savegame-editors) (`zelda-totk`), licensed under the MIT License (Copyright (c) 2017–2023 Marc Robledo,
+permission notice in [LICENSE](../LICENSE)): no JavaScript from that repository is shipped, and its save schema and icon assets were re-expressed in Java and
+indexed WebP via `peanuts/scripts/totk_assets.py`. Thanks to Marc Robledo and contributors.
+
 The Vulkan replay's stand-in for NVN2's DLSS (`dm/gfx/vk_android/vka_dlss.c`) runs Qualcomm's [Snapdragon Game Super Resolution 2](https://github.com/SnapdragonStudios/snapdragon-gsr)
 (GSR2) 3-pass shaders, adapted to compute passes in [`dm/gfx/vk_android/gsr2`](../dm/gfx/vk_android/gsr2/LICENSE) and compiled into the host (`gsr2/vka_gsr2_spv.h`):
 Copyright (c) 2023-2024, Qualcomm Innovation Center, Inc. All rights reserved, under the BSD-3-Clause license, whose full text, conditions and disclaimer are in

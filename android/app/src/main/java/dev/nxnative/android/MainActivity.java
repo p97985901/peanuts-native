@@ -954,6 +954,7 @@ public final class MainActivity extends Activity {
         String noProfile = Profile.missing(g.titleId, g.displayName());
         if (savesTab) {
             UserSaves.picker(this, content, g);   // PEANUTS: whose save the rows work on, with two or more users (UserSaves, #422)
+            TotkSaveBridge.attach(this, content, g);   // PEANUTS: built-in TOTK editor, bound to the selected user's save and the save lock
             LinearLayout saves = Ui.add(content, Ui.listCard(this), 16);
             saves.addView(new Ui.Setting(this, "💾", "Back up saves", v -> SaveUi.backup(this, g)).value(SaveUi.backupLine(this, g)).chevron(this).view);
             saves.addView(new Ui.Setting(this, "♻️", "Restore saves", v -> SaveUi.restoreList(this, g)).value("From a backup; the current save is backed up first").chevron(this).view);

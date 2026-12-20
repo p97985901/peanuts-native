@@ -102,6 +102,7 @@ final class SaveUi {
                 w.dismiss();
                 done.done(fr, fe);
                 UserSaves.changed(a, g);   // PEANUTS: the Saves tab's user cards again (their sizes)
+                TotkSaveBridge.notifySaveChanged(g.titleId);   // PEANUTS: refresh the editor after backups, restores, imports, deletes or user copies
             });
         }, "nx-save").start();
     }

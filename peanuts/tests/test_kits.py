@@ -115,6 +115,22 @@ class Wiring(unittest.TestCase):
         k = read(BUILD / 'Kits.java')
         self.assertIn('static final String BASE = "https://github.com/igawa6/peanuts-native/releases/download/" + tag(BuildConfig.VERSION_NAME) + "/";', k, "only the app's own releases, its line's")
         self.assertNotIn('import android.util', k, 'Kits runs on a plain JVM in this test')
+        self.assertIn('GitHub Releases 返回 HTTP 404', k, 'a missing release asset is not mislabeled as a device network failure')
+        self.assertIn('导入与可信清单匹配的套件', k, 'the recovery path retains trusted-manifest and SHA-256 checks')
+        self.assertIn('REFRESH_ERROR', k, 'a missing manifest reports the source failure when there is no cached row')
+        self.assertIn('"https://api.github.com/repos/igawa6/peanuts-native/releases/tags/" + tag(installed)', k)
+        self.assertIn('newestPublishedVersionInMetadata', k)
+        self.assertIn('versionCore(BuildConfig.VERSION_NAME)', k)
+        self.assertIn('String name = "kits-" + newest + ".tsv";', k)
+        self.assertIn('byte[] bytes = fetchSigned(name, 1 << 20);', k)
+        self.assertIn('fetchSigned("kits-index-" + version + ".tsv", 4 << 20)', k)
+        self.assertIn('after 404', k)
+        self.assertIn('refresh(c, log);', k, 'a deleted asset triggers a signed-manifest refresh before the Chinese 404 recovery path')
+        prompt = lib[lib.index('private static void kitFile('):lib.index('private static final String KITS_PAGE')]
+        self.assertIn('GitHub Releases', prompt)
+        self.assertIn('KitImportUi.pick(a, taken)', prompt)
+        self.assertNotIn('split("/")', prompt, 'keep the game name as-is')
+        self.assertIn('tag(BuildConfig.VERSION_NAME)', k, 'version selects its release line')
 
     def test_unsigned_kits_wiring(self):
         """D4 (iii): Allow unsigned build kits lives in Settings › App › Build kits with its warning; Use a kit file… asks per kit, naming the file, version,

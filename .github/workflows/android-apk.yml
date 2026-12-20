@@ -37,7 +37,7 @@ jobs:
       - name: Install optional mod-test dependencies
         run: python -m pip install lz4 capstone
 
-      - name: Run F02, F04, F05 and localization regressions
+      - name: Run F01-F08, kit recovery and localization regressions
         shell: bash
         run: |
           set -euo pipefail
@@ -85,7 +85,13 @@ jobs:
           run_test 'TKCL import' python peanuts/tests/test_tkcl.py
           run_test 'IPS patching' python dm/tools/tests/test_patch_ips.py
           run_test 'Android mod packer' python dm/tools/tests/test_pack_android_mods.py
-          run_test 'Settings routing' python peanuts/tests/test_settings_sections.py
+          run_test 'Settings routing and section counts' python peanuts/tests/test_settings_sections.py
+          run_test 'F07 UltraCam optimizer' python peanuts/tests/test_totk_optimizer.py
+          run_test 'F08 TOTK save editor and backup' python peanuts/tests/test_totk_save_editor.py
+          run_test 'Signed build kit recovery and import' python peanuts/tests/test_kits.py
+          run_test 'Touch controls' python peanuts/tests/test_touch_controls.py
+          run_test 'User save data' python peanuts/tests/test_user_saves.py
+          run_test 'Game page and settings routes' python peanuts/tests/test_game_page.py
           run_test 'In-game menus' python peanuts/tests/test_ingame_menus.py
           run_test 'In-game localization' python peanuts/tests/test_ingame_localization.py
           run_test 'Users page' python peanuts/tests/test_users_page.py
@@ -226,7 +232,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Xingzhan-Peanuts-F01-F02-F04-F05-zh-CN-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-F05-F07-F08-zh-CN-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

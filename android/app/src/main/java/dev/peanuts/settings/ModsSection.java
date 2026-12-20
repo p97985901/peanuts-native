@@ -492,6 +492,11 @@ public final class ModsSection {
             SectionUi.add(buttons, ui.button("管理方案", SectionUi.QUIET, v -> profileSheet()), !locked);
             SectionUi.add(buttons, ui.button("新建方案", SectionUi.QUIET, v -> promptProfileName(null)), !locked);
             body.addView(buttons, SectionUi.lp(0, 0));
+            if ("0100F2C0115B6000".equalsIgnoreCase(titleId)) {
+                View optimizer = ui.button("TotK 优化器", SectionUi.QUIET, v -> dev.peanuts.settings.TotkOptimizerUi.open(a, home, titleId));
+                optimizer.setEnabled(!locked);
+                body.addView(optimizer, SectionUi.lp(0, 0));
+            }
 
         } catch (IOException e) {
             body.addView(ui.setting("📑", "模组方案不可用", e.getMessage(), null), SectionUi.lp(0, 0));

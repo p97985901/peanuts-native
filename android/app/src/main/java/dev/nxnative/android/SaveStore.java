@@ -50,7 +50,7 @@ import java.util.TreeMap;
  * </ul>
  */
 final class SaveStore {
-    static final String MANIFEST = ".manifest.tsv", PARTIAL = ".partial-", BEFORE_RESTORE = "-before-restore", RESTORE_SUFFIX = ".restore", DEVICE_SUFFIX = "_device",
+    static final String MANIFEST = ".manifest.tsv", PARTIAL = ".partial-", BEFORE_RESTORE = "-before-restore", BEFORE_EDIT = "-before-edit", RESTORE_SUFFIX = ".restore", DEVICE_SUFFIX = "_device",
             SET_SUFFIX = ".restore-set", LOCK_SUFFIX = ".lock";
     static final String MAIN = "main", DEVICE = "device";
     /** b's siblings a marker may name (plat_android.c swap_marker_ok) */

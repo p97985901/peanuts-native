@@ -542,6 +542,7 @@ android {
             java.srcDirs += '../../dm/third_party/mistel/java'   // PEANUTS: Mistel's MIT library for .mncf cheat files, shipped unchanged (dm/third_party/mistel/README.md)
         }
         if (nxApp == 'peanuts') { release { res.srcDirs += 'src/peanuts/res' }; debug { res.srcDirs += 'src/peanuts/res' } }   // PEANUTS: peanut icon/background overlay (a build type's res overrides main's by name)
+        if (nxApp == 'peanuts') { release { assets.srcDirs += 'src/peanuts/assets' }; debug { assets.srcDirs += 'src/peanuts/assets' } }   // PEANUTS: built-in TOTK save editor data and icon assets
         // The service and its permissions, merged over the main manifest (a build type's manifest is an overlay)
         release { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
         debug { manifest.srcFile 'src/ondevice/AndroidManifest.xml' }
@@ -569,6 +570,9 @@ android {
     }
     lint { abortOnError false; checkReleaseBuilds false }
 }
+
+// TOTK's indexed WebP icon archive is read with AssetFileDescriptor.openFd and positional file reads.
+android.androidResources.noCompress.add('bin')
 
 // The log digest's tables (ExitWatch's notice, LogDigest.java): dm/tools/log_rules.tsv and log_noise.tsv, the files dm/tools/log_digest.py reads, copied at every build
 // into the APK's assets/digest/ (never a copy kept in the app's sources; test_android_logdigest.py checks)
