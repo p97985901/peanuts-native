@@ -38,31 +38,55 @@ jobs:
         run: python -m pip install lz4 capstone
 
       - name: Run F02, F04, F05 and localization regressions
+        shell: bash
         run: |
           set -euo pipefail
-          python dm/tools/tests/test_android_noticeflow.py
-          python dm/tools/tests/test_android_f04.py
-          python peanuts/tests/test_launcher_badge.py
-          python peanuts/tests/test_mod_profiles.py
-          python peanuts/tests/test_mod_merger.py
-          python peanuts/tests/test_mod_author.py
-          python peanuts/tests/test_mod_sections.py
-          python peanuts/tests/test_mod_importer.py
-          python peanuts/tests/test_mod_hardening.py
-          python peanuts/tests/test_mod_store.py
-          python peanuts/tests/test_mod_build.py
-          python peanuts/tests/test_mod_kits.py
-          python peanuts/tests/test_mod_shaders.py
-          python peanuts/tests/test_mod_shaders_java.py
-          python peanuts/tests/test_tkcl.py
-          python dm/tools/tests/test_patch_ips.py
-          python dm/tools/tests/test_pack_android_mods.py
-          python peanuts/tests/test_settings_sections.py
-          python peanuts/tests/test_ingame_menus.py
-          python peanuts/tests/test_ingame_localization.py
-          python peanuts/tests/test_users_page.py
-          make -C dm/host/tests build/t_android_input
-          dm/host/tests/build/t_android_input
+          run_test() {
+            local label="$1"; shift
+            local log="$RUNNER_TEMP/f05-test.log"
+            echo "::group::$label"
+            if "$@" >"$log" 2>&1; then
+              cat "$log"
+              echo "::endgroup::"
+              return 0
+            fi
+            local result=$?
+            cat "$log"
+            python - "$label" "$log" <<'PY'
+          import sys
+          from pathlib import Path
+          label, path = sys.argv[1:]
+          tail = '\n'.join(Path(path).read_text(errors='replace').splitlines()[-50:])
+          message = f'{label}: {tail}'[-3500:]
+          message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print(f'::error title=Regression failure::{message}')
+          PY
+            echo "::endgroup::"
+            return "$result"
+          }
+          run_test 'F02 notice flow' python dm/tools/tests/test_android_noticeflow.py
+          run_test 'F04 regressions' python dm/tools/tests/test_android_f04.py
+          run_test 'Launcher brand' python peanuts/tests/test_launcher_badge.py
+          run_test 'Mod profiles' python peanuts/tests/test_mod_profiles.py
+          run_test 'Mod conflict report and merger' python peanuts/tests/test_mod_merger.py
+          run_test 'Mod author metadata and ZIP export' python peanuts/tests/test_mod_author.py
+          run_test 'Mods section wiring' python peanuts/tests/test_mod_sections.py
+          run_test 'Mod importer' python peanuts/tests/test_mod_importer.py
+          run_test 'Mod hardening' python peanuts/tests/test_mod_hardening.py
+          run_test 'Mod store' python peanuts/tests/test_mod_store.py
+          run_test 'Mod builds' python peanuts/tests/test_mod_build.py
+          run_test 'Mod kits' python peanuts/tests/test_mod_kits.py
+          run_test 'Mod shader scans' python peanuts/tests/test_mod_shaders.py
+          run_test 'Mod shader Java wiring' python peanuts/tests/test_mod_shaders_java.py
+          run_test 'TKCL import' python peanuts/tests/test_tkcl.py
+          run_test 'IPS patching' python dm/tools/tests/test_patch_ips.py
+          run_test 'Android mod packer' python dm/tools/tests/test_pack_android_mods.py
+          run_test 'Settings routing' python peanuts/tests/test_settings_sections.py
+          run_test 'In-game menus' python peanuts/tests/test_ingame_menus.py
+          run_test 'In-game localization' python peanuts/tests/test_ingame_localization.py
+          run_test 'Users page' python peanuts/tests/test_users_page.py
+          run_test 'Native Android input build' make -C dm/host/tests build/t_android_input
+          run_test 'Native Android input test' dm/host/tests/build/t_android_input
 
       - name: Load signing configuration securely
         shell: bash
