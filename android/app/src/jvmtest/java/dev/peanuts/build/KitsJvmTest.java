@@ -274,7 +274,7 @@ public final class KitsJvmTest {
         Files.write(new File(d, Kits.FETCHED).toPath(), manifest("0.1.10", row(ID, 2, fixed)).getBytes(StandardCharsets.UTF_8));
         check(Kits.importFile(c, new ByteArrayInputStream(fixed)).titleId.equals(ID) && Kits.kit(c, ID) != null, "the fix as a kit file");
         check(Kits.importFile(c, new ByteArrayInputStream(kit)).titleId.equals(ID), "the APK's own kit is still trusted");
-        Files.write(new File(d, Kits.FETCHED).toPath(), manifest("0.1.9", row(ID, 2, fixed)).getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(d, Kits.FETCHED).toPath(), manifest("0.2.0", row(ID, 2, fixed)).getBytes(StandardCharsets.UTF_8));
         check(Kits.manifest(c).get(ID).version.equals("1.1.0"), "a fetched manifest of another version is not used");
 
         // placing the kit over the game's folder of the unpacked tools: the kit's files only, the other games as they were
