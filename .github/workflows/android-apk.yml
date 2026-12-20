@@ -127,7 +127,7 @@ jobs:
           set -euxo pipefail
           zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/peanuts-pack-stage"
 
-      - name: Assemble signed release APK
+      - name: Assemble signed release-variant APK
         run: |
           set -uo pipefail
           set +x
@@ -136,7 +136,6 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxRelease=true \
             -PnxVersion=0.2.2.1-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
