@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
@@ -756,7 +757,7 @@ public final class InGamePanel {
 
     private static TextView head(SidePanel p, String s) {
         TextView h = new TextView(p.getContext());
-        h.setText(s);
+        h.setText(UiZh.text(s));
         h.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
         h.setPadding(0, Math.round(18 * p.getResources().getDisplayMetrics().density), 0, 0);

@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -333,8 +334,8 @@ public final class SettingsPage {
         c.addView(chevron(a));
         Runnable g = () -> {
             long n = Cracked.total(a);
-            line.setText(n > 0 ? AboutPage.number(n) + (n == 1 ? " peanut cracked" : " peanuts cracked") : SettingsSections.brief(s));
-            c.setContentDescription(s.label + ", Peanuts Native. " + line.getText());
+            line.setText(UiZh.text(n > 0 ? AboutPage.number(n) + (n == 1 ? " peanut cracked" : " peanuts cracked") : SettingsSections.brief(s)));
+            c.setContentDescription(UiZh.text(s.label + ", Peanuts Native. " + line.getText()));
         };
         g.run();
         glances.add(g);
@@ -370,8 +371,8 @@ public final class SettingsPage {
         PUi.add(t, line, 10);
         Runnable g = () -> {
             CharSequence x = glance(a, s);
-            line.setText(x);
-            t.setContentDescription(s.label + ". " + x);
+            line.setText(UiZh.text(x));
+            t.setContentDescription(UiZh.text(s.label + ". " + x));
             if (s.key.equals("users")) { faceBox.removeAllViews(); faceBox.addView(face(a, s)); }
         };
         g.run();

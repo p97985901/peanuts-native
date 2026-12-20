@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -146,7 +147,7 @@ public final class TouchColors extends Activity {
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         name.setHint(dev.peanuts.ui.UiZh.text("Name"));
         name.setSingleLine();
-        new dev.peanuts.ui.Sheet(this).setTitle("Save these colors").setView(name)
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Save these colors")).setView(name)
                 .setPositiveButton("Save", (d, b) -> {
                     String n = name.getText().toString().trim();
                     if (n.isEmpty()) return;
@@ -189,7 +190,7 @@ public final class TouchColors extends Activity {
                     String t = hex.getText().toString().trim();
                     if (!t.startsWith("#")) t = "#" + t;
                     if (t.matches("#[0-9A-Fa-f]{6}")) picked.accept(t.toUpperCase(java.util.Locale.ROOT));
-                    else if (!t.equals("#")) new dev.peanuts.ui.Sheet(ctx).setTitle("Not a color").setMessage("Nothing was changed. Write a color as # and six digits or letters A to F, for example #F08C14.")
+                    else if (!t.equals("#")) new dev.peanuts.ui.Sheet(ctx).setTitle(UiZh.text("Not a color")).setMessage(UiZh.text("Nothing was changed. Write a color as # and six digits or letters A to F, for example #F08C14."))
                             .setPositiveButton("OK", null).show();
                 })
                 .setNeutralButton(none, (d, b) -> picked.accept(null))

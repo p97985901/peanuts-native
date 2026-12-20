@@ -1,5 +1,6 @@
 package dev.peanuts.settings;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -180,7 +181,7 @@ public final class CompanionSection {
             if (have != null && packNotice != null) body.addView(ui.setting("⚠️", packNotice[0], packNotice[1], null), SectionUi.lp(0, 0));
             String ss = secondScreen(c, titleId);
             body.addView(ui.setting("📱", "Second screen", ss.equals(OFF) ? "Off: the companion does not load" : dev.peanuts.Companion.hasSecondDisplay(c) ? "On: the companion shows on the second screen" : "On: Companion in the in-game menu opens it",
-                    v -> new dev.peanuts.ui.Sheet(c).setTitle("Second screen").setSingleChoiceItems(new String[] {"On", "Off"}, ss.equals(OFF) ? 1 : 0, (d, w) -> {
+                    v -> new dev.peanuts.ui.Sheet(c).setTitle(UiZh.text("Second screen")).setSingleChoiceItems(new String[] {"On", "Off"}, ss.equals(OFF) ? 1 : 0, (d, w) -> {
                         dev.peanuts.ui.Feel.picked(d);
                         secondScreen(c, titleId, w == 1 ? OFF : PHYSICAL);
                         d.dismiss();
@@ -223,7 +224,7 @@ public final class CompanionSection {
         }
 
         void remove(String pkg) {
-            new dev.peanuts.ui.Sheet(c).setTitle("Remove the companion?").setMessage("The dual-screen companion is deleted from this device. The catalog can install it again.")
+            new dev.peanuts.ui.Sheet(c).setTitle(UiZh.text("Remove the companion?")).setMessage(UiZh.text("The dual-screen companion is deleted from this device. The catalog can install it again."))
                     .setPositiveButton("Remove", dev.peanuts.ui.Feel.confirm((d, w) -> {
                         // off the UI thread: the delete walks shared storage and waits for the package's lock (an install of it may be downloading).
                         // Meanwhile the row says so and its buttons rest, as for an install (it showed nothing, and Remove could be tapped again)

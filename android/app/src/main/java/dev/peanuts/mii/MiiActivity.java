@@ -1,5 +1,6 @@
 package dev.peanuts.mii;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -220,12 +221,12 @@ public final class MiiActivity extends Activity {
         List<MiiStore.Mii> add = found == 0 ? new java.util.ArrayList<>() : MiiImport.newOnes(miis, f.miis);
         android.app.AlertDialog.Builder b = new dev.peanuts.ui.Sheet(this);
         if (found == 0) {
-            b.setTitle("No Miis found").setMessage(file + " holds no Miis. Pick the Mii database of Eden, yuzu or Ryujinx: MiiDatabase.dat, in "
+            b.setTitle(UiZh.text("No Miis found")).setMessage(UiZh.text(file + " holds no Miis. Pick the Mii database of Eden, yuzu or Ryujinx: MiiDatabase.dat, in "
                     + "nand/system/save/8000000000000030 (Eden shows its files in the picker under its own name). A zip of the emulator's exported user data "
-                    + "or a .charinfo file works too.").setPositiveButton("OK", null);
+                    + "or a .charinfo file works too.")).setPositiveButton("OK", null);
         } else if (add.isEmpty()) {
-            b.setTitle("Nothing new").setMessage(miis.size() >= MiiStore.MAX_MIIS ? "There are already " + MiiStore.MAX_MIIS + " Miis. Delete some first."
-                    : (found == 1 ? "This Mii is" : "All " + found + " Miis in " + file + " are") + " among your Miis already.").setPositiveButton("OK", null);
+            b.setTitle(UiZh.text("Nothing new")).setMessage(UiZh.text(miis.size() >= MiiStore.MAX_MIIS ? "There are already " + MiiStore.MAX_MIIS + " Miis. Delete some first."
+                    : (found == 1 ? "This Mii is" : "All " + found + " Miis in " + file + " are") + " among your Miis already.")).setPositiveButton("OK", null);
         } else {
             int already = 0;
             java.util.Set<String> have = new java.util.HashSet<>();
@@ -235,7 +236,7 @@ public final class MiiActivity extends Activity {
             if (already > 0) msg.append(" ").append(already == 1 ? "1 is" : already + " are").append(" among your Miis already.");
             int over = found - already - add.size();
             if (over > 0) msg.append(" ").append(over).append(" more do not fit: a console keeps ").append(MiiStore.MAX_MIIS).append(".");
-            b.setTitle(add.size() == 1 ? "Import 1 Mii?" : "Import " + add.size() + " Miis?").setMessage(msg)
+            b.setTitle(UiZh.text(add.size() == 1 ? "Import 1 Mii?" : "Import " + add.size() + " Miis?")).setMessage(msg)
                     .setNegativeButton("Cancel", null)
                     .setPositiveButton("Import", (x, w) -> {
                         miis.addAll(add);

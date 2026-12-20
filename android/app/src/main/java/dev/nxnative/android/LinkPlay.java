@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -44,7 +45,7 @@ final class LinkPlay {
 
     static void dialog(MainActivity a, Game g, Runnable done) {
         String id = g.titleId;
-        new dev.peanuts.ui.Sheet(a).setTitle("Link Play")
+        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Link Play"))
                 .setSingleChoiceItems(new String[] {"Off", "Join PC host"}, "visit".equals(mode(a, id)) ? 1 : 0, (x, w) -> {
                     x.dismiss();
                     if (w == 0) {
@@ -62,7 +63,7 @@ final class LinkPlay {
         addr.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         addr.setSingleLine(true);
         addr.setHint(dev.peanuts.ui.UiZh.text("Host IPv4 address (optional :port)"));
-        addr.setText(get(a, "addr", id));
+        addr.setText(UiZh.text(get(a, "addr", id)));
         box.group(addr);
 
         CheckBox inet = new CheckBox(a);

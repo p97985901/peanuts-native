@@ -96,7 +96,7 @@ class Library(unittest.TestCase):
         self.assertIn('ThemeParts.pressable(c, ThemeParts.Part.BUTTON, Color.TRANSPARENT', bar, "each button presses in the theme's look")
         item = bar[bar.index('Item(Context c, View content'):bar.index('/** Its icon or face')]
         self.assertIn('setFocusable(true);', item, 'a focus stop for a controller')
-        self.assertIn('setContentDescription(description);', item, 'TalkBack reads what an icon does')
+        self.assertIn('setContentDescription(UiZh.text(description));', item, 'TalkBack reads the translated name of what an icon does')
         self.assertIn('if (has && !v.isInTouchMode()) say(v);', item, 'the button a controller reaches says its name')
         self.assertIn('HomeDock.toast((FrameLayout) f, v, ((Item) v).name, false);', bar, 'its name, not read twice by TalkBack')
         lib = method(self.src, 'public static LinearLayout headerTools(Activity a) {')

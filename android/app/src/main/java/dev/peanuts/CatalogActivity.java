@@ -1,5 +1,6 @@
 package dev.peanuts;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Bundle;
@@ -96,7 +97,7 @@ public final class CatalogActivity extends Activity {
         new Thread(() -> {
             CompanionImport.Done done = null; String err = null, older = null;
             try {
-                done = CompanionImport.install(this, zip, name, forTitle, allowOlder, (what, n, total) -> ui.post(() -> status.setText("Installing from the file… " + (total > 0 ? (n * 100 / total) + " %" : n + " files"))));
+                done = CompanionImport.install(this, zip, name, forTitle, allowOlder, (what, n, total) -> ui.post(() -> status.setText(UiZh.text("Installing from the file… " + (total > 0 ? (n * 100 / total) + " %" : n + " files")))));
             } catch (CompanionFile.Refused e) {
                 if (CompanionFile.Refused.OLDER.equals(e.code)) older = e.getMessage(); else err = e.getMessage();
             } catch (java.io.IOException | RuntimeException e) { err = e.getMessage() == null ? e.toString() : e.getMessage(); }
@@ -105,7 +106,7 @@ public final class CatalogActivity extends Activity {
             ui.post(() -> {
                 if (isFinishing() || isDestroyed()) { zip.delete(); return; }
                 if (folder != null) {
-                    new dev.peanuts.ui.Sheet(this).setTitle("Install an older version?").setMessage(folder + " Install it anyway? The installed version stays on this device, and Versions can switch back to it.")
+                    new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Install an older version?")).setMessage(UiZh.text(folder + " Install it anyway? The installed version stays on this device, and Versions can switch back to it."))
                             .setPositiveButton("Install older", (d, w) -> installFile(zip, name, true))
                             .setNegativeButton("Cancel", (d, w) -> { zip.delete(); fileDone(null, null, false); })
                             .setOnCancelListener(d -> { zip.delete(); fileDone(null, null, false); }).show();
@@ -134,7 +135,7 @@ public final class CatalogActivity extends Activity {
             List<Catalog.Item> it; String err = null;
             try { it = Catalog.fetch(); } catch (Exception e) { it = new ArrayList<>(); err = e.toString(); }
             final List<Catalog.Item> fit = it; final String ferr = err;
-            ui.post(() -> { games = g; items = fit; status.setText(ferr != null ? "The catalog could not be loaded. Check the connection, then open it again." : PUi.joined(fit.size() + " dual-screen companions in the catalog", g.size() + (g.size() == 1 ? " game" : " games") + " in your list")); render(); });
+            ui.post(() -> { games = g; items = fit; status.setText(UiZh.text(ferr != null ? "The catalog could not be loaded. Check the connection, then open it again." : PUi.joined(fit.size() + " dual-screen companions in the catalog", g.size() + (g.size() == 1 ? " game" : " games") + " in your list"))); render(); });
         }, "peanuts-catalog").start();
     }
 
@@ -200,18 +201,18 @@ public final class CatalogActivity extends Activity {
     }
 
     private void install(Catalog.Item item, File root) {
-        status.setText("Installing " + item.packageName + " " + item.version + "…");
+        status.setText(UiZh.text("Installing " + item.packageName + " " + item.version + "…"));
         new Thread(() -> {
             String err = null;
             try {
                 if (!root.isDirectory() && !root.mkdirs()) throw new java.io.IOException("cannot create " + root);
-                Installer.install(item, root, getCacheDir(), (what, done, total) -> ui.post(() -> status.setText(what + " " + (total > 0 ? (done * 100 / total) + " %" : done + " files"))), null, this);   // ctx = this: refuses while the game is running
+                Installer.install(item, root, getCacheDir(), (what, done, total) -> ui.post(() -> status.setText(UiZh.text(what + " " + (total > 0 ? (done * 100 / total) + " %" : done + " files")))), null, this);   // ctx = this: refuses while the game is running
             } catch (Exception e) { err = e.getMessage() == null ? e.toString() : e.getMessage(); }
             final String ferr = err;
             ui.post(() -> {
                 if (isFinishing() || isDestroyed()) return;   // the screen closed during the download: no dialog on a gone window
-                if (ferr == null) { status.setText("Installed " + item.packageName + " " + item.version + " into " + root); dev.peanuts.ui.Toasts.makeText(this, "Start the game to use it", Toast.LENGTH_LONG).show(); }
-                else new dev.peanuts.ui.Sheet(this).setTitle("Install failed").setMessage(ferr).setPositiveButton("OK", null).show();
+                if (ferr == null) { status.setText(UiZh.text("Installed " + item.packageName + " " + item.version + " into " + root)); dev.peanuts.ui.Toasts.makeText(this, "Start the game to use it", Toast.LENGTH_LONG).show(); }
+                else new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Install failed")).setMessage(ferr).setPositiveButton("OK", null).show();
                 render();
             });
         }, "peanuts-install").start();

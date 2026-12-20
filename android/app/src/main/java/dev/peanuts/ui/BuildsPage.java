@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
@@ -259,7 +260,7 @@ public final class BuildsPage {
             t.setClickable(true);
             t.setFocusable(true);
             t.setSelected(on);
-            t.setContentDescription(labels[k] + (on ? ", tab, selected" : ", tab"));
+            t.setContentDescription(UiZh.text(labels[k] + (on ? ", tab, selected" : ", tab")));
             t.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> { if (!key.equals(tab)) { tab = key; expanded = null; render(); } }));
             row.addView(t, PUi.wrap());
             keyed.add(t);
@@ -524,7 +525,7 @@ public final class BuildsPage {
             moreMark(a, r);
             r.setFocusable(true);
             r.setClickable(true);
-            r.setContentDescription(i.name() + ", " + (place.isEmpty() ? "waits" : place) + ". Build next, move or remove");
+            r.setContentDescription(UiZh.text(i.name() + ", " + (place.isEmpty() ? "waits" : place) + ". Build next, move or remove"));
             r.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> menu(a, q, i)));
             r.setOnLongClickListener(v -> { menu(a, q, i); return true; });
             yOf.put(r, () -> removeAsk(a, i));

@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Handler;
@@ -132,7 +133,7 @@ final class DriverFetch {
     static void dialog(Activity a, int request) {
         String[] labels = new String[REPOS.length];
         for (int k = 0; k < REPOS.length; k++) labels[k] = REPOS[k][1] + "\n  github.com/" + REPOS[k][0];
-        new dev.peanuts.ui.Sheet(a).setTitle("Download a driver (GitHub releases)")
+        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Download a driver (GitHub releases)"))
                 .setItems(labels, (d, w) -> releases(a, REPOS[w][0], request))
                 .setNegativeButton("Cancel", null).show();
     }

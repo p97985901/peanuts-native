@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.graphics.Outline;
 import android.text.method.LinkMovementMethod;
@@ -156,7 +157,7 @@ final class ReleasePage {
         ImageView v = new ImageView(a);
         v.setImageBitmap(pic.bitmap);
         v.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        v.setContentDescription(alt != null ? alt : "Picture from the release notes");
+        v.setContentDescription(UiZh.text(alt != null ? alt : "Picture from the release notes"));
         float r = Ui.dp(a, 12);
         v.setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View view, Outline o) { o.setRoundRect(0, 0, view.getWidth(), view.getHeight(), r); }

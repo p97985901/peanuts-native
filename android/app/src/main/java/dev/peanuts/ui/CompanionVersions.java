@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.os.Handler;
@@ -276,7 +277,7 @@ public final class CompanionVersions {
                 refreshLocalState();
                 Haptics.play(act.getWindow().getDecorView(), ferr != null ? Haptics.Word.REJECT : Haptics.Word.CLICK);   // the install or switch ended: refused, or done
                 if (ferr != null) Toasts.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
-                else if (fwarning != null) new Sheet(act).setTitle(item.version + " is active").setMessage(fwarning).setPositiveButton("OK", null).show();
+                else if (fwarning != null) new Sheet(act).setTitle(UiZh.text(item.version + " is active")).setMessage(fwarning).setPositiveButton("OK", null).show();
                 else Toasts.makeText(act, item.version + " is active. It loads at the game's next start.", Toast.LENGTH_LONG).show();
                 render();
             });

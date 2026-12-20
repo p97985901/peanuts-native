@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -40,7 +41,7 @@ final class LetterRail extends View {
         ink.setTextAlign(Paint.Align.CENTER);
         ink.setTypeface(PUi.face(700));
         ink.setTextSize(PUi.dp(c, 11));
-        setContentDescription("Jump to a letter");
+        setContentDescription(UiZh.text("Jump to a letter"));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);   // TalkBack moves by the covers themselves
     }
 

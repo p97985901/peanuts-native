@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -127,7 +128,7 @@ public final class GamePictures {
         List<String> items = new ArrayList<>(Collections.singletonList("Choose a picture…"));
         if (!PeanutsPrefs.mediaDirs(a).isEmpty()) items.add(FETCH);
         if (ownCover(a, id)) items.add("From the game");
-        new Sheet(a).setTitle("Cover").setItems(items.toArray(new String[0]), (d, which) -> {
+        new Sheet(a).setTitle(UiZh.text("Cover")).setItems(items.toArray(new String[0]), (d, which) -> {
             String w = items.get(which);
             if (which == 0) pick(a, id, REQ_COVER);
             else if (w.equals(FETCH)) fetch(a, id, true, again);
@@ -139,7 +140,7 @@ public final class GamePictures {
         List<String> items = new ArrayList<>(Collections.singletonList("Choose a picture…"));
         if (!PeanutsPrefs.mediaDirs(a).isEmpty()) items.add(FETCH);
         if (banner(a, id).isFile()) items.add("Remove");
-        new Sheet(a).setTitle("Banner").setItems(items.toArray(new String[0]), (d, which) -> {
+        new Sheet(a).setTitle(UiZh.text("Banner")).setItems(items.toArray(new String[0]), (d, which) -> {
             String w = items.get(which);
             if (which == 0) pick(a, id, REQ_BANNER);
             else if (w.equals(FETCH)) fetch(a, id, false, again);

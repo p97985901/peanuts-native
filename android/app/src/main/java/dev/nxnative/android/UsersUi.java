@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.text.InputType;
 import android.widget.EditText;
@@ -27,7 +28,7 @@ final class UsersUi {
         String[] items = new String[l.size()];
         for (int i = 0; i < l.size(); i++) items[i] = l.get(i).name + (l.get(i).uid.equals(def) ? "  ·  games start with this user" : "");
         dev.peanuts.ui.Sheet b = new dev.peanuts.ui.Sheet(a);
-        b.setTitle("Users").setItems(items, (d, w) -> user(a, l.get(w), changed)).setNegativeButton("Close", null);
+        b.setTitle(UiZh.text("Users")).setItems(items, (d, w) -> user(a, l.get(w), changed)).setNegativeButton("Close", null);
         if (l.size() < Users.MAX) b.setPositiveButton("Add user", (d, w) -> name(a, "Add user", "", n -> { Users.add(a, n); changed.run(); dialog(a, changed); }));
         b.show();
     }

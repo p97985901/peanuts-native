@@ -91,7 +91,7 @@ public final class StartView extends FrameLayout implements Choreographer.FrameC
 
     public void icon(Bitmap b) { if (b != null) Motion.cover(tile, b); }
 
-    public void status(CharSequence s) { status.setText(s); }
+    public void status(CharSequence s) { status.setText(UiZh.text(s)); }
 
     /** Now playing: no light, no ring */
     public void quiet(boolean on) {

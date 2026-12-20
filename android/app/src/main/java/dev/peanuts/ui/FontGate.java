@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 
@@ -47,7 +48,7 @@ final class FontGate {
     static void check(Activity a, String titleId, String name, Runnable go) {
         String why = refusal(a, titleId, name);
         if (why == null) { go.run(); return; }
-        new Sheet(a).setTitle("Firmware needed")
+        new Sheet(a).setTitle(UiZh.text("Firmware needed"))
                 .setMessage(why)
                 .setPositiveButton("Choose firmware…", (d, w) -> LibrarySettings.pickFirmwareSource(a))
                 .setNeutralButton("Play anyway", (d, w) -> go.run())

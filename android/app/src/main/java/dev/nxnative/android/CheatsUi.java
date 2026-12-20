@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -71,7 +72,7 @@ final class CheatsUi {
             if (w <= imported.size()) {
                 File f = imported.get(w - 1);
                 new dev.peanuts.ui.Sheet(a).setTitle(a.getString(R.string.cheats_remove) + " " + f.getName() + "?")
-                        .setMessage("Its cheats leave the in-game panel from the next start. The game's own file stays.")
+                        .setMessage(UiZh.text("Its cheats leave the in-game panel from the next start. The game's own file stays."))
                         .setPositiveButton(a.getString(R.string.cheats_remove), (x, y) -> { Cheats.remove(folder, f.getName()); again.run(); })
                         .setNegativeButton("Cancel", null).show();
                 return;

@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -160,7 +161,7 @@ final class KitsUi {
         wrap.text("A mod kit converts a whole mod, such as CTGP Deluxe, for your version of the game. The app brings mod kits. Newer versions are downloaded "
                 + "only when you allow it, and an installed mod changes only when you update it in the game's Mods & Cheats.");
         android.widget.Switch allow = new android.widget.Switch(a);
-        allow.setText(PUi.joined("Download mod kits", "From Peanuts Native's releases on GitHub. Off, nothing is downloaded"));
+        allow.setText(UiZh.text(PUi.joined("Download mod kits", "From Peanuts Native's releases on GitHub. Off, nothing is downloaded")));
         allow.setChecked(Kits.allowed(a));
         allow.setMinHeight(PUi.dp(a, 48));
         wrap.group(allow);
@@ -177,8 +178,8 @@ final class KitsUi {
                 int before = ModKits.count(app);
                 boolean ok = ModKits.refresh(app, s -> android.util.Log.i("peanuts", s));
                 boolean more = ModKits.count(app) > before;
-                a.runOnUiThread(() -> state.setText(!ok ? "The list of mod kits could not be downloaded. The mod kits on this device stay as they are."
-                        : more ? "Checked. There is a newer mod kit. The game's Mods & Cheats shows it." : "Checked. There is no newer mod kit."));
+                a.runOnUiThread(() -> state.setText(UiZh.text(!ok ? "The list of mod kits could not be downloaded. The mod kits on this device stay as they are."
+                        : more ? "Checked. There is a newer mod kit. The game's Mods & Cheats shows it." : "Checked. There is no newer mod kit.")));
             }, "mod-kits").start();
         };
         check.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> look.run()));
@@ -204,7 +205,7 @@ final class KitsUi {
         wrap.text("A game's build kit holds its shader list and fixes. Kept on the phone, a build starts at once and works without internet. "
                 + "Mod kits, which convert a whole mod such as CTGP Deluxe, are checked with them.");
         android.widget.Switch allow = new android.widget.Switch(a);
-        allow.setText(PUi.joined("Download build kits", "From Peanuts Native's releases on GitHub. Off, nothing is downloaded, and a game builds only with a kit already here or a kit file"));
+        allow.setText(UiZh.text(PUi.joined("Download build kits", "From Peanuts Native's releases on GitHub. Off, nothing is downloaded, and a game builds only with a kit already here or a kit file")));
         allow.setChecked(Kits.allowed(a));
         allow.setMinHeight(PUi.dp(a, 48));
         wrap.group(allow);
@@ -235,8 +236,8 @@ final class KitsUi {
             boolean on = Kits.allowed(a);
             Collection<String> want = KitsAhead.wanted(a);
             long[] s = Kits.status(a, want);
-            state.setText(!on ? "Nothing is downloaded until you turn on Download build kits." : PeanutsPrefs.kitsAhead(a).equals("build") || s[1] == 0 ? ""
-                    : s[0] == 0 ? "None of these " + s[1] + " build kits is on this phone yet." : s[0] + " of " + s[1] + " build kits on this phone, " + BuildLogBundle.size(s[2]) + ".");
+            state.setText(UiZh.text(!on ? "Nothing is downloaded until you turn on Download build kits." : PeanutsPrefs.kitsAhead(a).equals("build") || s[1] == 0 ? ""
+                    : s[0] == 0 ? "None of these " + s[1] + " build kits is on this phone yet." : s[0] + " of " + s[1] + " build kits on this phone, " + BuildLogBundle.size(s[2]) + "."));
             state.setVisibility(state.length() == 0 ? View.GONE : View.VISIBLE);
             for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).setEnabled(on);
             boolean ahead = on && !PeanutsPrefs.kitsAhead(a).equals("build");   // Only when I build: nothing to download now
@@ -300,7 +301,7 @@ final class KitsUi {
      */
     private static void unsignedRows(Activity a, Sheet.Body wrap, Runnable changed) {
         android.widget.Switch sw = new android.widget.Switch(a);
-        sw.setText(PUi.joined("Allow unsigned build kits", "Off: only kits a release names. " + UNSIGNED_WARNING));
+        sw.setText(UiZh.text(PUi.joined("Allow unsigned build kits", "Off: only kits a release names. " + UNSIGNED_WARNING)));
         sw.setChecked(Kits.unsignedAllowed(a));
         sw.setMinHeight(PUi.dp(a, 48));
         wrap.group(sw);
@@ -309,8 +310,8 @@ final class KitsUi {
                 .value(games.size() == 1 ? "1 game has one" : games.size() + " games have one");
         Icons.tile((TextView) remove.view.getChildAt(0), "close");
         remove.view.setVisibility(games.isEmpty() ? View.GONE : View.VISIBLE);
-        remove.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> new Sheet(a).setTitle("Remove unsigned kits?")
-                .setMessage("Games that build with one take their signed kit again. A game only an unsigned kit adds is no longer listed from the next start. Builds stay.")
+        remove.view.setOnClickListener(Haptics.on(Haptics.Word.TICK, v -> new Sheet(a).setTitle(UiZh.text("Remove unsigned kits?"))
+                .setMessage(UiZh.text("Games that build with one take their signed kit again. A game only an unsigned kit adds is no longer listed from the next start. Builds stay."))
                 .setPositiveButton("Remove", (d, w) -> { Kits.removeUnsigned(a); remove.view.setVisibility(View.GONE); changed.run(); Library.kitsChanged(); })
                 .setNegativeButton("Cancel", null).show()));
         wrap.row(remove.view);
@@ -321,14 +322,14 @@ final class KitsUi {
             if (!on) {
                 Kits.allowUnsigned(a, false);
                 if (!Kits.unsignedGames(a).isEmpty())
-                    new Sheet(a).setTitle("Unsigned build kits off")
-                            .setMessage("The unsigned kits stay on this phone, unused. Games that built with one need a signed kit: rebuild them. A game only an unsigned kit "
-                                    + "adds is not supported from the next start of the app.").setPositiveButton("OK", null).show();
+                    new Sheet(a).setTitle(UiZh.text("Unsigned build kits off"))
+                            .setMessage(UiZh.text("The unsigned kits stay on this phone, unused. Games that built with one need a signed kit: rebuild them. A game only an unsigned kit "
+                                    + "adds is not supported from the next start of the app.")).setPositiveButton("OK", null).show();
                 changed.run();
                 Library.kitsChanged();
                 return;
             }
-            new Sheet(a).setTitle("Allow unsigned build kits?").setMessage(UNSIGNED_WARNING)
+            new Sheet(a).setTitle(UiZh.text("Allow unsigned build kits?")).setMessage(UNSIGNED_WARNING)
                     .setPositiveButton("Allow", (d, w) -> { Kits.allowUnsigned(a, true); changed.run(); Library.kitsChanged(); })
                     .setNegativeButton("Cancel", null)
                     .setOnDismissListener(d -> { quiet[0] = true; sw.setChecked(Kits.unsignedAllowed(a)); quiet[0] = false; })
@@ -373,9 +374,9 @@ final class KitsUi {
             bar.setProgress(t.permille());
             bar.setVisibility(on || t.end != Kits.Tally.End.OFF && t.of > 0 ? View.VISIBLE : View.GONE);
             if (on) {
-                head.setText(t.stop ? "Stopping." : t.of == 0 ? "Checking which build kits are missing." : t.have + " of " + t.of + " build kits on this phone");
-                amount.setText(BuildLogBundle.size(t.bytes()) + " of " + BuildLogBundle.size(t.ofBytes));
-                if (t.now != null) game.setText("Downloading " + Upstream.profiles().getOrDefault(t.now, t.now));
+                head.setText(UiZh.text(t.stop ? "Stopping." : t.of == 0 ? "Checking which build kits are missing." : t.have + " of " + t.of + " build kits on this phone"));
+                amount.setText(UiZh.text(BuildLogBundle.size(t.bytes()) + " of " + BuildLogBundle.size(t.ofBytes)));
+                if (t.now != null) game.setText(UiZh.text("Downloading " + Upstream.profiles().getOrDefault(t.now, t.now)));
                 button(yes, "Hide", d::dismiss);
                 button(no, "Cancel", t.stop ? null : () -> { KitsAhead.stop(a); fill[0].run(); });
             } else {
@@ -384,20 +385,20 @@ final class KitsUi {
                 Runnable again = () -> { KitsAhead.start(a, false); fill[0].run(); };
                 switch (t.end) {
                     case ALL:
-                        head.setText(s[1] == 0 ? "None of your games has a build kit to download yet." : "All " + s[1] + " build kits are on this phone (" + BuildLogBundle.size(s[2]) + ").");
+                        head.setText(UiZh.text(s[1] == 0 ? "None of your games has a build kit to download yet." : "All " + s[1] + " build kits are on this phone (" + BuildLogBundle.size(s[2]) + ")."));
                         button(yes, "Done", d::dismiss); button(no, null, null);
                         break;
                     case METERED:
-                        head.setText("There is no Wi-Fi, and Use mobile data is off, so the build kits wait for Wi-Fi. " + here);
+                        head.setText(UiZh.text("There is no Wi-Fi, and Use mobile data is off, so the build kits wait for Wi-Fi. " + here));
                         button(yes, "Use mobile data this time", () -> { KitsAhead.start(a, true); fill[0].run(); });
                         button(no, "Wait for Wi-Fi", () -> { KitsAhead.now(a); d.dismiss(); });
                         break;
                     case OFFLINE:
-                        head.setText("GitHub could not be reached, so nothing more was downloaded. Check the connection, then try again. " + here);
+                        head.setText(UiZh.text("GitHub could not be reached, so nothing more was downloaded. Check the connection, then try again. " + here));
                         button(yes, "Try again", again); button(no, "Close", d::dismiss);
                         break;
                     case STOPPED:
-                        head.setText("Stopped. " + here + " The one that was downloading was not kept.");
+                        head.setText(UiZh.text("Stopped. " + here + " The one that was downloading was not kept."));
                         button(yes, "Go on", again); button(no, "Close", d::dismiss);
                         break;
                     case OFF:
@@ -405,7 +406,7 @@ final class KitsUi {
                         button(yes, "Close", d::dismiss); button(no, null, null);
                         break;
                     default:
-                        head.setText((t.failed == 1 ? "1 build kit" : t.failed + " build kits") + " could not be downloaded. " + here);
+                        head.setText(UiZh.text((t.failed == 1 ? "1 build kit" : t.failed + " build kits") + " could not be downloaded. " + here));
                         button(yes, "Retry", again); button(no, "Close", d::dismiss);
                         break;
                 }

@@ -165,14 +165,14 @@ final class Ui {
         void open(boolean on) {
             text.setVisibility(on ? VISIBLE : GONE);
             copy.setVisibility(on ? VISIBLE : GONE);
-            toggle.setText(on ? "Hide details" : "Details");
-            toggle.setContentDescription(on ? "Hide details" : "Show details");
+            toggle.setText(UiZh.text(on ? "Hide details" : "Details"));
+            toggle.setContentDescription(UiZh.text(on ? "Hide details" : "Show details"));
         }
 
         /** The details to show (the view hides when there are none); an open view stays open */
         Details set(CharSequence s) {
             boolean none = s == null || s.length() == 0;
-            if (!none && !s.toString().contentEquals(text.getText())) text.setText(s);
+            if (!none && !s.toString().contentEquals(text.getText())) text.setText(UiZh.text(s));
             setVisibility(none ? GONE : VISIBLE);
             return this;
         }
@@ -197,7 +197,7 @@ final class Ui {
         t.setPadding(dp(a, 10), dp(a, 5), dp(a, 12), dp(a, 5));
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setContentDescription(s + ": tap for details");
+        t.setContentDescription(UiZh.text(s + ": tap for details"));
         t.setOnClickListener(v -> new dev.peanuts.ui.Sheet(a).setTitle(title).setMessage(message).setPositiveButton("OK", null).show());
         return t;
     }
@@ -744,7 +744,7 @@ final class Ui {
             tab.setClickable(true);
             tab.setFocusable(true);
             tab.setSelected(on);
-            tab.setContentDescription(labels[k] + (on ? ", tab, selected" : ", tab"));
+            tab.setContentDescription(UiZh.text(labels[k] + (on ? ", tab, selected" : ", tab")));
             tab.setOnClickListener(v -> { if (i != sel) pick.accept(i); });
             row.addView(tab, wrap());
         }

@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.Presentation;
 import android.content.Context;
@@ -480,7 +481,7 @@ public final class BottomPanel extends Presentation {
     private void bindCracked() {
         Context c = getContext();
         long n = Cracked.total(c);
-        crCount.setText(AboutPage.number(n) + " cracked");
+        crCount.setText(UiZh.text(AboutPage.number(n) + " cracked"));
         long goal = CrackedCount.next(n);
         crNext.setText(AboutPage.number(goal));
         crFill.setScaleX(Math.max(0.02f, CrackedCount.progress(n)));
@@ -504,7 +505,7 @@ public final class BottomPanel extends Presentation {
                     t.setCompoundDrawablePadding(PUi.dp(c, 5));
                 }
             }
-            t.setContentDescription(AboutPage.number(m) + (reached ? ", reached" : ""));
+            t.setContentDescription(UiZh.text(AboutPage.number(m) + (reached ? ", reached" : "")));
             LinearLayout.LayoutParams lp = PUi.wrap();
             if (crChips.getChildCount() > 0) lp.setMarginStart(PUi.dp(c, 6));
             crChips.addView(t, lp);
@@ -775,7 +776,7 @@ public final class BottomPanel extends Presentation {
         exNowBox.setVisibility(now ? View.VISIBLE : View.GONE);
         if (now) exNow.setText(e.value);
         exChips.setVisibility(row && e.deflt != null ? View.VISIBLE : View.GONE);
-        if (e.deflt != null) exDefault.setText("App default: " + e.deflt);
+        if (e.deflt != null) exDefault.setText(UiZh.text("App default: " + e.deflt));
         bindKeys(e);
         exList.removeAllViews();
         exList.setVisibility(row ? View.GONE : View.VISIBLE);
@@ -889,8 +890,8 @@ public final class BottomPanel extends Presentation {
     private static void swap(TextView t, CharSequence s) {
         if (TextUtils.equals(t.getText().toString(), s.toString())) return;
         t.animate().cancel();
-        if (!Motion.on() || !t.isShown() || t.getText().length() == 0) { t.setText(s); t.setAlpha(1f); return; }
-        t.animate().alpha(0f).setDuration(Motion.SNAP).withEndAction(() -> { t.setText(s); t.animate().alpha(1f).setDuration(Motion.FOCUS); });
+        if (!Motion.on() || !t.isShown() || t.getText().length() == 0) { t.setText(UiZh.text(s)); t.setAlpha(1f); return; }
+        t.animate().alpha(0f).setDuration(Motion.SNAP).withEndAction(() -> { t.setText(UiZh.text(s)); t.animate().alpha(1f).setDuration(Motion.FOCUS); });
     }
 
     private static void act(View v, Runnable r, boolean weighty) {
@@ -948,7 +949,7 @@ public final class BottomPanel extends Presentation {
     /** Three stat tiles side by side, a value over its label: Total, Last run, Last played */
     private LinearLayout stats(Context c) {
         LinearLayout row = PUi.row(c);
-        String[] labels = {"TOTAL", "LAST RUN", "LAST PLAYED"};
+        String[] labels = {"总计", "最近一次", "上次游玩"};
         for (int i = 0; i < 3; i++) {
             LinearLayout t = column(c);
             t.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -977,10 +978,10 @@ public final class BottomPanel extends Presentation {
         Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
         then.setTimeInMillis(at);
         int days = daysBetween(then, now);
-        if (days <= 0) return "TODAY";
-        if (days == 1) return "YESTERDAY";
-        if (days < 7) return days + "D AGO";
-        return new java.text.SimpleDateFormat("MMM d", java.util.Locale.US).format(new java.util.Date(at)).toUpperCase(java.util.Locale.US);
+        if (days <= 0) return "今天";
+        if (days == 1) return "昨天";
+        if (days < 7) return days + " 天前";
+        return new java.text.SimpleDateFormat("M月d日", java.util.Locale.SIMPLIFIED_CHINESE).format(new java.util.Date(at));
     }
 
     /** "Last played yesterday" and the like; empty if never */
@@ -989,10 +990,10 @@ public final class BottomPanel extends Presentation {
         Calendar now = Calendar.getInstance(), then = Calendar.getInstance();
         then.setTimeInMillis(at);
         int days = daysBetween(then, now);
-        if (days <= 0) return "Last played today";
-        if (days == 1) return "Last played yesterday";
-        if (days < 7) return "Last played " + days + " days ago";
-        return "Last played on " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(new java.util.Date(at));
+        if (days <= 0) return "上次游玩：今天";
+        if (days == 1) return "上次游玩：昨天";
+        if (days < 7) return "上次游玩：" + days + " 天前";
+        return "上次游玩：" + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM, java.util.Locale.SIMPLIFIED_CHINESE).format(new java.util.Date(at));
     }
 
     private static int daysBetween(Calendar a, Calendar b) {

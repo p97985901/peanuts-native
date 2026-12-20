@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -454,7 +455,7 @@ public final class GamePage {
         if (m == null) return null;
         TextView t = PUi.chip(c, m);
         t.setSingleLine(true);
-        t.setContentDescription(m.equals(dev.peanuts.build.Kits.MARK) ? "Unsigned build kit, not checked by the project" : "Built with an unsigned build kit: needs a signed kit");
+        t.setContentDescription(UiZh.text(m.equals(dev.peanuts.build.Kits.MARK) ? "Unsigned build kit, not checked by the project" : "Built with an unsigned build kit: needs a signed kit"));
         return t;
     }
 
@@ -667,7 +668,7 @@ public final class GamePage {
         t.addView(col, PUi.weight());
         t.setFocusable(true);
         t.setClickable(true);
-        t.setContentDescription("What's new in the build kit. " + when + (said == null ? "" : ". " + said));
+        t.setContentDescription(UiZh.text("What's new in the build kit. " + when + (said == null ? "" : ". " + said)));
         t.setOnClickListener(Feel.row(x -> KitsUi.history(a, f.titleId, f.name, inUse(f))));
         newsView = t;
         return t;
@@ -1147,7 +1148,7 @@ public final class GamePage {
                 if (area.equals(GameAreas.COMPANION) && t.equals("Dual-screen companion")) {   // the catalog read: the tile says it
                     values.put("Companion", val == null ? "" : String.valueOf(val.getText()));
                     TextView tl = tileLines.get(GameAreas.COMPANION);
-                    if (tl != null) { CharSequence l = line(GameAreas.COMPANION); tl.setText(l); tl.setVisibility(l == null || l.length() == 0 ? View.GONE : View.VISIBLE); }
+                    if (tl != null) { CharSequence l = line(GameAreas.COMPANION); tl.setText(UiZh.text(l)); tl.setVisibility(l == null || l.length() == 0 ? View.GONE : View.VISIBLE); }
                 }
                 return;
             }

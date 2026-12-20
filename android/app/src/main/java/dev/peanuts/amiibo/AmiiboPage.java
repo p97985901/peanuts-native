@@ -1,5 +1,6 @@
 package dev.peanuts.amiibo;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -228,7 +229,7 @@ public final class AmiiboPage {
         card.setBackground(PUi.round(PUi.col(a, R.color.bn_card), PUi.dp(a, 18), PUi.col(a, R.color.bn_card_stroke), PUi.dp(a, 1)));
         card.setFocusable(true);
         card.setClickable(true);
-        card.setContentDescription(x.title() + (key != null ? ", yours" : ""));
+        card.setContentDescription(UiZh.text(x.title() + (key != null ? ", yours" : "")));
         card.setOnClickListener(Feel.row(v -> open.run()));
         picture(a, card, x.id, PUi.dp(a, 150));
         col.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

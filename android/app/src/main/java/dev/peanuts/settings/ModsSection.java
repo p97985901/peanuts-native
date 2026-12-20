@@ -1,5 +1,6 @@
 package dev.peanuts.settings;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.net.Uri;
@@ -384,7 +385,7 @@ public final class ModsSection {
             bin.setText(dev.peanuts.ui.UiZh.text("🗑"));
             bin.setTextSize(17);
             bin.setGravity(Gravity.CENTER);
-            bin.setContentDescription("Delete " + m.name);
+            bin.setContentDescription(UiZh.text("Delete " + m.name));
             bin.setFocusable(true);
             bin.setEnabled(enabled);
             bin.setAlpha(enabled ? 1f : 0.4f);
@@ -498,8 +499,8 @@ public final class ModsSection {
     }
 
     private void confirmDelete(ModStore.Mod m) {
-        new dev.peanuts.ui.Sheet(a).setTitle("Delete this mod?").setMessage(m.name + " and its files are deleted from this device" + (m.hasCode() ? ", and the builds with mods made with it" : "")
-                        + ". The game and its saves are not changed.")
+        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Delete this mod?")).setMessage(UiZh.text(m.name + " and its files are deleted from this device" + (m.hasCode() ? ", and the builds with mods made with it" : "")
+                        + ". The game and its saves are not changed."))
                 .setPositiveButton("Delete", dev.peanuts.ui.Feel.confirm((d, w) -> startDelete(m))).setNegativeButton("Cancel", null).show();
     }
 
@@ -652,7 +653,7 @@ public final class ModsSection {
         importTitle = null; importText = null;
         if (ok) dev.peanuts.ui.Feel.accepted(a); else dev.peanuts.ui.Feel.refused(a);   // installed, or refused (a mod for another game)
         // after OK, the shaders the mod's files bring are translated (dev.peanuts.build.ModShadersUi; a start catches up on any it did not finish)
-        if (!a.isFinishing() && !a.isDestroyed()) new dev.peanuts.ui.Sheet(a).setTitle("Install mod").setMessage(message)
+        if (!a.isFinishing() && !a.isDestroyed()) new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Install mod")).setMessage(message)
                 .setPositiveButton("OK", ok ? (d, w) -> dev.peanuts.build.ModShadersUi.before(a, s.titleId, s.pack, s.home, false, null) : null).show();
         if (ok) { forget(s.titleId); s.autoBuild(); } else renderCurrent();
         poll();   // a build that waited for this install
@@ -710,9 +711,9 @@ public final class ModsSection {
     }
 
     private void askConvert(ModStore.Mod m, dev.peanuts.build.ModKits.Mod of, Runnable withoutMods) {
-        AlertDialog.Builder d = new dev.peanuts.ui.Sheet(a).setTitle("Convert " + of.name)
-                .setMessage(of.name + " was made for another version of " + gameName + ", so it cannot run as it is. Its mod kit converts it on this device in about a minute, and you do not add it again. "
-                        + "Its files stay on this device. Its own code goes, it cannot run here.")
+        AlertDialog.Builder d = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Convert " + of.name))
+                .setMessage(UiZh.text(of.name + " was made for another version of " + gameName + ", so it cannot run as it is. Its mod kit converts it on this device in about a minute, and you do not add it again. "
+                        + "Its files stay on this device. Its own code goes, it cannot run here."))
                 .setPositiveButton("Convert", dev.peanuts.ui.Feel.confirm((x, w) -> convert(m, of))).setNegativeButton("Not now", null);
         if (withoutMods != null) d.setNeutralButton("Play without mods", (x, w) -> withoutMods.run());
         d.show();
@@ -746,9 +747,9 @@ public final class ModsSection {
 
     /** A mod a port added before mod kits: its download is needed once more, and the new one takes its place (ModImportUi) */
     private void askAgain(dev.peanuts.build.ModKits.Mod of) {
-        new dev.peanuts.ui.Sheet(a).setTitle("Add " + of.name + " again")
-                .setMessage("This " + of.name + " was converted by an earlier Peanuts Native, or copied without its record, so its mod kit cannot update it. Add the download from the mod's own site once more, "
-                        + "its zip or the folder it unpacks to, not a converted copy. The new one takes its place, with the same switch and place in the order.")
+        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Add " + of.name + " again"))
+                .setMessage(UiZh.text("This " + of.name + " was converted by an earlier Peanuts Native, or copied without its record, so its mod kit cannot update it. Add the download from the mod's own site once more, "
+                        + "its zip or the folder it unpacks to, not a converted copy. The new one takes its place, with the same switch and place in the order."))
                 .setPositiveButton("Add again", dev.peanuts.ui.Feel.confirm((x, w) -> {
                     if (ownInstall) install(); else dev.peanuts.mods.CheatImportUi.add(a, titleId);
                 })).setNegativeButton("Not now", null).show();
@@ -777,7 +778,7 @@ public final class ModsSection {
         renderCurrent();
         new Thread(() -> {
             String err = null, ok = null;
-            try { ok = change.run(s -> MAIN.post(() -> { importText = s; line.setText(s); renderCurrent(); })); }
+            try { ok = change.run(s -> MAIN.post(() -> { importText = s; line.setText(UiZh.text(s)); renderCurrent(); })); }
             catch (dev.peanuts.ui.ModKitGet.NoKit e) { err = e.getMessage(); }
             catch (IOException | RuntimeException | OutOfMemoryError e) {
                 android.util.Log.w("peanuts", "mods: " + title, e);
@@ -792,7 +793,7 @@ public final class ModsSection {
                 try { if (shown[0] != null) shown[0].dismiss(); } catch (RuntimeException e) { /* its page is gone */ }
                 Activity on = current != null ? current.a : wait ? a : null;
                 if (on != null) { if (ferr == null) dev.peanuts.ui.Feel.done(on); else dev.peanuts.ui.Feel.refused(on); }
-                if (on != null && !on.isFinishing() && !on.isDestroyed()) new dev.peanuts.ui.Sheet(on).setTitle(ferr == null ? m.name : "Not changed").setMessage(ferr == null ? fok : ferr)
+                if (on != null && !on.isFinishing() && !on.isDestroyed()) new dev.peanuts.ui.Sheet(on).setTitle(UiZh.text(ferr == null ? m.name : "Not changed")).setMessage(ferr == null ? fok : ferr)
                         .setPositiveButton("OK", ferr == null ? (d, w) -> dev.peanuts.build.ModShadersUi.before(on, titleId, pack, home, false, null) : null).show();   // files it did not have installed before
                 if (ferr == null && m.hasCode()) { forget(titleId); autoBuild(); } else renderCurrent();   // other code mods: their build may start now (renders)
                 if (ferr == null && listChanged != null) listChanged.run();

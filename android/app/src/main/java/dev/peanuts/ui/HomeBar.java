@@ -82,7 +82,7 @@ public final class HomeBar extends LinearLayout {
 
         Item(Context c, View content, CharSequence name, CharSequence description, View.OnClickListener l) {
             super(c);
-            this.name = name;
+            this.name = UiZh.text(name);
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER);
             int side = PUi.dp(c, (CELL - ICON) / 2f);
@@ -92,7 +92,7 @@ public final class HomeBar extends LinearLayout {
             setBackground(ThemeParts.pressable(c, ThemeParts.Part.BUTTON, Color.TRANSPARENT, PUi.dp(c, 14), 0, 0));
             setFocusable(true);
             setClickable(true);
-            setContentDescription(description);
+            setContentDescription(UiZh.text(description));
             setOnClickListener(l);
             setOnLongClickListener(v -> { say(v); return true; });   // View's own long press (choose a view) replaces this
             setOnFocusChangeListener((v, has) -> { if (has && !v.isInTouchMode()) say(v); });

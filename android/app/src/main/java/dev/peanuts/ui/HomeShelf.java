@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -369,7 +370,7 @@ final class HomeShelf extends ViewGroup implements FocusGlide.Part {
     private void describe() {
         if (covers.isEmpty()) return;
         CharSequence d = listener.describe(sel);
-        setContentDescription(d + ", " + (sel + 1) + " of " + covers.size());
+        setContentDescription(UiZh.text(d + ", " + (sel + 1) + " of " + covers.size()));
     }
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {

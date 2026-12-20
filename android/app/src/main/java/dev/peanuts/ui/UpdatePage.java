@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Insets;
@@ -267,7 +268,7 @@ public final class UpdatePage extends Activity {
         if (!sig.equals(shown)) { shown = sig; state(o, p); }
         numbers();
         if (headTitle != null && !wide) {
-            headTitle.setText(o == null ? "Peanuts Native " + BuildConfig.VERSION_NAME : "Version " + version(o));
+            headTitle.setText(UiZh.text(o == null ? "Peanuts Native " + BuildConfig.VERSION_NAME : "Version " + version(o)));
             headLine.setText(o == null ? "" : facts(o));
             headLine.setVisibility(o == null ? View.GONE : View.VISIBLE);
         }
@@ -386,9 +387,9 @@ public final class UpdatePage extends Activity {
         long all = Math.max(1, Updates.total()), n = Math.min(Updates.done(), all);
         bar.setProgress((int) (n * 1000 / all));
         if (percent != null) percent.setText(n * 100 / all + "%");
-        amount.setText((wide ? "" : n * 100 / all + "%, ") + Math.round(n / 1048576.0) + " of " + Problem.mb(all));
+        amount.setText(UiZh.text((wide ? "" : n * 100 / all + "%, ") + Math.round(n / 1048576.0) + " of " + Problem.mb(all)));
         long s = Updates.left();
-        left.setText(s < 0 ? "" : s < 50 ? "Less than a minute left" : s < 90 ? "About a minute left" : "About " + (s + 30) / 60 + " minutes left");
+        left.setText(UiZh.text(s < 0 ? "" : s < 50 ? "Less than a minute left" : s < 90 ? "About a minute left" : "About " + (s + 30) / 60 + " minutes left"));
         left.setVisibility(s < 0 ? View.GONE : View.VISIBLE);
         explain(Updates.offer(), Updates.problem());
     }

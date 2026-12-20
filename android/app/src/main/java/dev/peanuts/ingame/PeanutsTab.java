@@ -1,5 +1,6 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -195,19 +196,19 @@ public final class PeanutsTab extends LinearLayout {
             played.setText(GameStats.duration((int) (Session.playedMs() / 60000)));
             long total = dev.peanuts.ui.Cracked.total(a);
             count.setText(String.format(Locale.getDefault(), "%,d", total));
-            nuts.setContentDescription(total + " peanuts cracked");
+            nuts.setContentDescription(UiZh.text(total + " peanuts cracked"));
             float f = Session.fps(), l = Session.low1(), w = Session.watts();
             fps[0].setText(Float.isNaN(f) ? NONE : String.format(Locale.ROOT, "%.0f", f));
-            fps[1].setText(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l));
-            pow[0].setText(Session.charging() ? "Charging" : Float.isNaN(w) ? NONE : String.format(Locale.ROOT, "%.1f W", w));
+            fps[1].setText(UiZh.text(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l)));
+            pow[0].setText(UiZh.text(Session.charging() ? "Charging" : Float.isNaN(w) ? NONE : String.format(Locale.ROOT, "%.1f W", w)));
             float avg = Session.average(true, 150);   // the last five minutes
-            pow[1].setText(Float.isNaN(avg) ? "" : String.format(Locale.ROOT, "%.1f W average", avg));
+            pow[1].setText(UiZh.text(Float.isNaN(avg) ? "" : String.format(Locale.ROOT, "%.1f W average", avg)));
             int lv = Session.level(), left = Session.minutesLeft();
             bat[0].setText(lv < 0 ? NONE : lv + " %");
-            bat[1].setText(left > 0 ? GameStats.duration(left) + " left" : "");
+            bat[1].setText(UiZh.text(left > 0 ? GameStats.duration(left) + " left" : ""));
             int s = Session.soc(), pk = Session.socPeak();
             soc[0].setText(s == dev.peanuts.overlay.SocTemp.NONE ? NONE : s + " °C");
-            soc[1].setText(pk == Integer.MIN_VALUE ? "" : "peak " + pk);
+            soc[1].setText(UiZh.text(pk == Integer.MIN_VALUE ? "" : "peak " + pk));
         });
         return card;
     }
@@ -270,19 +271,19 @@ public final class PeanutsTab extends LinearLayout {
         live.add(() -> {
             graph.set(Session.fpsHistory(60));
             float f = Session.fpsAverage(), l = Session.low1Session(), w = Session.wattsAverage();
-            avg[0].setText(Float.isNaN(f) ? NONE : String.format(Locale.ROOT, "%.0f fps", f));
-            avg[1].setText(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l));
+            avg[0].setText(UiZh.text(Float.isNaN(f) ? NONE : String.format(Locale.ROOT, "%.0f fps", f)));
+            avg[1].setText(UiZh.text(Float.isNaN(l) ? "" : String.format(Locale.ROOT, "1%% low %.0f", l)));
             pow[0].setText(Float.isNaN(w) ? NONE : String.format(Locale.ROOT, "%.1f W", w));
-            pow[1].setText(String.format(Locale.ROOT, "%.1f Wh used", Session.whUsed()));
+            pow[1].setText(UiZh.text(String.format(Locale.ROOT, "%.1f Wh used", Session.whUsed())));
             int pk = Session.socPeak();
             peak[0].setText(pk == Integer.MIN_VALUE ? NONE : pk + " °C");
             int st = ShaderWatch.status(a, tid).stutters;
-            peak[1].setText(st == 1 ? "1 stutter" : st + " stutters");
+            peak[1].setText(UiZh.text(st == 1 ? "1 stutter" : st + " stutters"));
             String drv = Session.driverNow(), set = Session.settingsNow();
             StringBuilder s = new StringBuilder();
             if (drv != null) s.append("GPU driver: ").append(drv);
             if (set != null && !set.isEmpty()) s.append(s.length() > 0 ? "\n" : "").append("Settings: ").append(set);
-            facts.setText(s);
+            facts.setText(UiZh.text(s));
             facts.setVisibility(s.length() > 0 ? VISIBLE : GONE);
         });
         return card;
@@ -344,7 +345,7 @@ public final class PeanutsTab extends LinearLayout {
     /** A heading as SidePanel.head (bold 15 sp, an 18 dp gap above, no side padding), with a badge after it */
     private static View head(Context c, String s, String badge) {
         TextView h = new TextView(c);
-        h.setText(s);
+        h.setText(UiZh.text(s));
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
         h.setPadding(0, Look.dp(c, 18), 0, 0);
@@ -374,7 +375,7 @@ public final class PeanutsTab extends LinearLayout {
     /** A note as SidePanel.note (12 sp, light grey) */
     private static TextView note(Context c, String s) {
         TextView n = new TextView(c);
-        n.setText(s);
+        n.setText(UiZh.text(s));
         n.setTextSize(12);
         n.setTextColor(android.graphics.Color.LTGRAY);
         return n;
@@ -405,7 +406,7 @@ public final class PeanutsTab extends LinearLayout {
 
     private static TextView button(Context c, String s, boolean primary) {
         TextView b = text(c, 14, primary ? Look.ON_YELLOW : Look.TEXT, primary);
-        b.setText(s);
+        b.setText(UiZh.text(s));
         b.setGravity(Gravity.CENTER);
         b.setBackground(Look.round(primary ? Look.YELLOW : Look.CHIP, Look.dp(c, 10)));
         b.setFocusable(true);
@@ -421,7 +422,7 @@ public final class PeanutsTab extends LinearLayout {
 
     private static TextView label(Context c, String s) {
         TextView t = text(c, 10, LABEL, true);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setLetterSpacing(0.08f);
         return t;
     }

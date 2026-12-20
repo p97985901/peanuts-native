@@ -116,14 +116,14 @@ public final class SectionUi {
             col.setOrientation(LinearLayout.VERTICAL);
             col.setPadding(dp(14), 0, dp(8), 0);
             TextView t = new TextView(c);
-            t.setText(title);
+            t.setText(dev.peanuts.ui.UiZh.text(title));
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
             t.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, 600, false));
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(t);
             TextView v = new TextView(c);
-            v.setText(value);
+            v.setText(dev.peanuts.ui.UiZh.text(value));
             v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
             v.setMaxLines(2);
             v.setEllipsize(TextUtils.TruncateAt.END);

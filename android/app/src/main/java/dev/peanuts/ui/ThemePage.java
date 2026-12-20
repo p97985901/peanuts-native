@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -113,7 +114,7 @@ public final class ThemePage extends Activity {
         card.setClipToOutline(true);
         card.setFocusable(true);
         card.setClickable(true);
-        card.setContentDescription(Themes.name(k) + (inUse ? ", in use" : ""));
+        card.setContentDescription(UiZh.text(Themes.name(k) + (inUse ? ", in use" : "")));
         Preview preview = new Preview(c, k);
         preview.setMinimumHeight(PUi.dp(c, 112));   // across: as tall as the words, at least this
         if (across) {   // the ready mark on the picture's corner, so the words keep their width
@@ -300,7 +301,7 @@ public final class ThemePage extends Activity {
             @Override public void onStartTrackingTouch(SeekBar s) {}
             @Override public void onStopTrackingTouch(SeekBar s) {}
         });
-        dim.setContentDescription(light ? "Lighten the background" : "Dim the background");
+        dim.setContentDescription(UiZh.text(light ? "Lighten the background" : "Dim the background"));
         PUi.add(card, dim, 6);
 
         card.addView(label(c, "Accent"), topGap(c, 16));
@@ -370,7 +371,7 @@ public final class ThemePage extends Activity {
             s.setBackground(d);
             s.setFocusable(true);
             s.setClickable(true);
-            s.setContentDescription(names[i] + (on ? ", chosen" : ""));
+            s.setContentDescription(UiZh.text(names[i] + (on ? ", chosen" : "")));
             s.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> pick.accept(k)));
             GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
             lp.width = size;

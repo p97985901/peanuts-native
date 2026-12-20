@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -107,7 +108,7 @@ public final class TouchPage extends Activity {
                 String[] names = new String[sizes.length];
                 int at = 0, now = prefs().getInt("grid_size", ControllerSettings.GRID_DP);
                 for (int k = 0; k < sizes.length; k++) { names[k] = sizes[k] + " dp"; if (sizes[k] == now) at = k; }
-                new dev.peanuts.ui.Sheet(this).setTitle("Grid size").setSingleChoiceItems(names, at, (d, w) -> {
+                new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Grid size")).setSingleChoiceItems(names, at, (d, w) -> {
                     prefs().edit().putInt("grid_size", sizes[w]).commit();
                     grid.value(names[w]);
                     d.dismiss();
@@ -127,7 +128,7 @@ public final class TouchPage extends Activity {
 
         LinearLayout show = card(content, "Show");
         PUi.Setting mode = row("eye", "Show", modeLabel(TouchControls.mode(this, titleId)), null).chevron(this);
-        mode.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle("Show")
+        mode.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Show"))
                 .setSingleChoiceItems(TouchControls.MODE_NAMES, TouchControls.mode(this, titleId), (d, w) -> { prefs().edit().putInt(k("mode"), w).commit(); mode.value(modeLabel(w)); d.dismiss(); })
                 .setNegativeButton("Cancel", null).show());
         show.addView(mode.view);
@@ -137,7 +138,7 @@ public final class TouchPage extends Activity {
             String[] names = new String[secs.length];
             int at = 0, now = prefs().getInt(r("hide_after"), ControllerSettings.HIDE_AFTER);
             for (int k = 0; k < secs.length; k++) { names[k] = secs[k] == 0 ? "Off" : secs[k] + " s"; if (secs[k] == now) at = k; }
-            new dev.peanuts.ui.Sheet(this).setTitle("Hide after no touch").setSingleChoiceItems(names, at, (d, w) -> {
+            new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Hide after no touch")).setSingleChoiceItems(names, at, (d, w) -> {
                 prefs().edit().putInt(k("hide_after"), secs[w]).commit();
                 after.value(afterLabel(secs[w]));
                 d.dismiss();
@@ -210,7 +211,7 @@ public final class TouchPage extends Activity {
         PUi.Setting row = row("controller", right ? "Right stick" : "Left stick", null, null).chevron(this);
         Runnable value = () -> row.value(stickLabel(StickFloat.mode(stickNow(right))));
         value.run();
-        row.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(right ? "Right stick" : "Left stick")
+        row.view.setOnClickListener(v -> new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text(right ? "Right stick" : "Left stick"))
                 .setSingleChoiceItems(names, StickFloat.mode(stickNow(right)), (d, w) -> {
                     if (titleId == null) TouchControls.stickMode(this, right, StickFloat.MODES[w]);
                     else prefs().edit().putString(k(right ? "stick_r" : "stick_l"), StickFloat.MODES[w]).commit();   // a game's own: over any layout's mode
@@ -239,13 +240,13 @@ public final class TouchPage extends Activity {
     private void games() {
         java.util.List<String> ids = new java.util.ArrayList<>(GameLayouts.games(prefs().getAll()));
         if (ids.isEmpty()) {
-            new dev.peanuts.ui.Sheet(this).setTitle("Games with their own layout")
-                    .setMessage("None yet. In a game, Edit layout changes that game's own layout first.").setPositiveButton("OK", null).show();
+            new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Games with their own layout"))
+                    .setMessage(UiZh.text("None yet. In a game, Edit layout changes that game's own layout first.")).setPositiveButton("OK", null).show();
             return;
         }
         String[] names = new String[ids.size()];
         for (int k = 0; k < names.length; k++) names[k] = dev.peanuts.build.BuildLogShare.gameName(this, ids.get(k));
-        new dev.peanuts.ui.Sheet(this).setTitle("Games with their own layout")
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Games with their own layout"))
                 .setItems(names, (d, k) -> Ui.confirmDanger(this, "Reset " + names[k] + "'s layout?", "It uses the layout for all games again.", "Reset", () -> {
                     prefs().edit().remove(GameLayouts.key(ids.get(k))).commit();   // only that game's own layout
                     gamesRow.value(gamesLabel(GameLayouts.games(prefs().getAll()).size()));
@@ -264,8 +265,8 @@ public final class TouchPage extends Activity {
     /** A layout moved in groups by an earlier version moves over in the first game, where the picture's place is known: editing here would keep it for a guessed picture */
     private boolean oldLayoutWaits() {
         if (!preview.legacyPending()) return false;
-        new dev.peanuts.ui.Sheet(this).setTitle("Start a game first")
-                .setMessage("The controls you moved in an earlier version move over to the new layout the first time a game runs, because the picture's place is known only there. Edit the layout after that.")
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Start a game first"))
+                .setMessage(UiZh.text("The controls you moved in an earlier version move over to the new layout the first time a game runs, because the picture's place is known only there. Edit the layout after that."))
                 .setPositiveButton("OK", null).show();
         return true;
     }
@@ -365,8 +366,8 @@ public final class TouchPage extends Activity {
 
     private void backdrop() {
         int at = java.util.Arrays.asList(EditorBackdrop.MODES).indexOf(EditorBackdrop.mode(this));
-        new dev.peanuts.ui.Sheet(this).setTitle("Editor background")
-                .setMessage("What the layout editor and the preview show where the game's picture goes. A game's last picture is kept on your phone when you leave the game.")
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Editor background"))
+                .setMessage(UiZh.text("What the layout editor and the preview show where the game's picture goes. A game's last picture is kept on your phone when you leave the game."))
                 .setSingleChoiceItems(EditorBackdrop.NAMES, at, (d, k) -> {
                     d.dismiss();
                     if (EditorBackdrop.OWN.equals(EditorBackdrop.MODES[k]))
@@ -381,7 +382,7 @@ public final class TouchPage extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (ok) { prefs().edit().putString(EditorBackdrop.PREF, EditorBackdrop.OWN).commit(); refresh(); }
-                else new dev.peanuts.ui.Sheet(this).setTitle("Not a picture").setMessage("Nothing was changed. Pick a picture, for example a screenshot.").setPositiveButton("OK", null).show();
+                else new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Not a picture")).setMessage(UiZh.text("Nothing was changed. Pick a picture, for example a screenshot.")).setPositiveButton("OK", null).show();
             });
         }, "backdrop").start();
     }

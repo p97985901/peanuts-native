@@ -1,5 +1,6 @@
 package dev.peanuts;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -96,7 +97,7 @@ public final class ArrangeScreens extends Dialog {
 
     private static TextView label(Context c, String s, int color, int bg) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextColor(color);
         t.setTextSize(15);
         t.setGravity(Gravity.CENTER);

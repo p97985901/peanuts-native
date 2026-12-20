@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -99,7 +100,7 @@ public final class QuickButton {
         int k = key(a);
         if (k == 0) { setUp(a, done); return; }
         new Sheet(a)
-                .setTitle("Quick menu button: " + name(k))
+                .setTitle(UiZh.text("Quick menu button: " + name(k)))
                 .setItems(new CharSequence[] {"Change the button", "Remove it"}, (d, w) -> {
                     if (w == 0) setUp(a, done);
                     else { PeanutsPrefs.quickKey(a, 0); if (done != null) done.run(); }
@@ -111,8 +112,8 @@ public final class QuickButton {
     /** Waits for the button: the controller's next press is it (Back cancels); a button games use asks first */
     public static void setUp(Activity a, Runnable done) {
         AlertDialog d = new Sheet(a)
-                .setTitle("Press a button")
-                .setMessage("Press the button on your controller that should open the quick menu in a game. Back cancels.")
+                .setTitle(UiZh.text("Press a button"))
+                .setMessage(UiZh.text("Press the button on your controller that should open the quick menu in a game. Back cancels."))
                 .setNegativeButton("Cancel", null)
                 .create();
         d.setOnKeyListener((dlg, k, e) -> {
@@ -130,9 +131,9 @@ public final class QuickButton {
     /** A button games use: taken only when the player says so */
     private static void warn(Activity a, int k, Runnable done) {
         new Sheet(a)
-                .setTitle(name(k) + " is a button games use")
-                .setMessage("While it opens the quick menu, the game no longer gets this button: whatever the game does with it stops working. "
-                        + "A button games leave free, such as an extra button on the back of the controller, is better.")
+                .setTitle(UiZh.text(name(k) + " is a button games use"))
+                .setMessage(UiZh.text("While it opens the quick menu, the game no longer gets this button: whatever the game does with it stops working. "
+                        + "A button games leave free, such as an extra button on the back of the controller, is better."))
                 .setPositiveButton("Use it anyway", (x, w) -> take(a, k, done))
                 .setNegativeButton("Pick another", (x, w) -> setUp(a, done))
                 .show();

@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -88,7 +89,7 @@ public final class Toasts {
         lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         lp.y = PUi.dp(a, 12);   // below the status bar: a dialog's window is laid out clear of it
         lp.windowAnimations = style(a, Motion.on() ? "PeanutsNote" : "PeanutsNoteReduced");
-        lp.setTitle("Peanuts note");
+        lp.setTitle(UiZh.text("Peanuts note"));
         w.setAttributes(lp);
         d.setCancelable(false);
         try { d.show(); } catch (RuntimeException e) { Toast.makeText(a, text, ms > 2000 ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show(); return; }

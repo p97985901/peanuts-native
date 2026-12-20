@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.widget.Button;
@@ -59,8 +60,8 @@ final class FixOffer {
         btn[0] = box.under(Ui.button(c, FixFinder.button(r), Ui.Kind.TONAL, x -> {
             set[0] = !set[0];
             AdvancedSettings.set(c, f.name, target, set[0] ? f.value : null);
-            line.setText(set[0] ? FixFinder.doneText(r, f, rec.get("name")) : FixFinder.offerText(r, f));
-            btn[0].setText(set[0] ? "Undo" : FixFinder.button(r));
+            line.setText(UiZh.text(set[0] ? FixFinder.doneText(r, f, rec.get("name")) : FixFinder.offerText(r, f)));
+            btn[0].setText(UiZh.text(set[0] ? "Undo" : FixFinder.button(r)));
         }));
         b.setView(box);
     }

@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.Manifest;
 import android.app.AlertDialog;
 import android.content.ComponentName;
@@ -392,8 +393,8 @@ final class Ondevice {
             String notIncluded = Profile.missing(job.titleId(), job.name());
             boolean failed = "failed".equals(st);
             String unsupported = a.getString(R.string.not_supported_yet);   // PEANUTS: match the Home filter
-            title.setText((metaLine != null ? metaLine + ", " : "") + (notIncluded != null ? unsupported : "done".equals(st) ? "Built" : "pending".equals(st) ? "Not built yet" : failed ? "Build stopped"
-                    : "paused".equals(st) ? "Paused" : "Building") + (job.tryAnyway() ? ", built with Try anyway" : "") + sim);
+            title.setText(UiZh.text((metaLine != null ? metaLine + ", " : "") + (notIncluded != null ? unsupported : "done".equals(st) ? "Built" : "pending".equals(st) ? "Not built yet" : failed ? "Build stopped"
+                    : "paused".equals(st) ? "Paused" : "Building") + (job.tryAnyway() ? ", built with Try anyway" : "") + sim));
             status.setText(notIncluded != null ? notIncluded : failed ? job.failureSummary() : job.statusText(alive));   // PEANUTS: show the tool error beside Share build log
             int pct = (int) Math.round(job.overall() * 1000);
             bar.setProgress(pct);
@@ -405,7 +406,7 @@ final class Ondevice {
             boolean running = alive && ("running".equals(st) || "paused".equals(st) && !"user".equals(job.reason()) && !"timeout".equals(job.reason()));
             boolean noFix = notIncluded != null || failed && PrepareText.FIX_NONE.equals(job.fix());   // nothing in this app can make it work: no Retry that cannot succeed
             boolean broken = failed && !alive && job.brokenApk(Job.installed(a));   // this app build cannot do it: no Retry until another install; an older pack may still play
-            go.setText(running ? "Pause" : "done".equals(st) && !job.apkChanged() ? "Prepare again" : failed ? "Retry" : "pending".equals(st) ? "Start" : "Resume");
+            go.setText(UiZh.text(running ? "Pause" : "done".equals(st) && !job.apkChanged() ? "Prepare again" : failed ? "Retry" : "pending".equals(st) ? "Start" : "Resume"));
             go.setEnabled(!"done".equals(st) || job.apkChanged());
             go.setVisibility(noFix || broken ? View.GONE : View.VISIBLE);
             update.setVisibility(broken && Updater.available(a) ? View.VISIBLE : View.GONE);
@@ -420,7 +421,7 @@ final class Ondevice {
         void tryAnyway() {
             Job j = job;
             if (j == null || alive()) return;
-            new dev.peanuts.ui.Sheet(a).setTitle("Try anyway?").setMessage(PrepareText.ANYWAY_WARNING)
+            new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Try anyway?")).setMessage(PrepareText.ANYWAY_WARNING)
                     .setPositiveButton("Try anyway", (d, w) -> {
                         if (a.needAccess(j.dump())) return;
                         try {
@@ -710,7 +711,7 @@ final class Ondevice {
                     return;
                 }
                 show();
-                new dev.peanuts.ui.Sheet(a).setTitle("Ready to play").setMessage("Its build fits these game files: nothing needs building.\n\nBuild: " + packDir).setPositiveButton("OK", null).show();   // PEANUTS: build text in the player's words (0.1.8)
+                new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Ready to play")).setMessage(UiZh.text("Its build fits these game files: nothing needs building.\n\nBuild: " + packDir)).setPositiveButton("OK", null).show();   // PEANUTS: build text in the player's words (0.1.8)
             } catch (Exception e) {
                 a.error("The app could not use this build: " + e.getMessage() + "\n\nBuild: " + packDir);
             }
@@ -861,7 +862,7 @@ final class Ondevice {
                     .append(pk == null ? ", and the pack (" + j.pack() + ")" : "").append(". Saves are never deleted here.");
             m.append(pk != null ? "\n\nThe game will not start until it is prepared again (about 30-45 minutes)." : "\n\nA new Prepare starts from the beginning.");
             Ui.confirmDanger(a, pk != null ? "Delete the prepared pack?" : "Delete working files?", m, "Delete", () -> {
-                android.app.AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage("Deleting…").setCancelable(false).show();
+                android.app.AlertDialog wait = new dev.peanuts.ui.Sheet(a).setMessage(UiZh.text("Deleting…")).setCancelable(false).show();
                 new Thread(() -> {
                     for (File g : gone) Job.deleteTree(g);
                     Job.deleteTree(j.splitScan(a));   // the split's kept scan results, in the app's own storage

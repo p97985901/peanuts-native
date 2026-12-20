@@ -1,5 +1,6 @@
 package dev.peanuts.mii;
 
+import dev.peanuts.ui.UiZh;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -489,7 +490,7 @@ public final class MiiEditor extends Activity {
         countLine.setVisibility(style ? View.VISIBLE : View.GONE);
         if (!style) return;
         Group g = currentGroup();
-        countLine.setText((g.label != null ? g.label : TABS[tab].name) + " " + (m.get(g.field) + 1) + " of " + g.count);
+        countLine.setText(UiZh.text((g.label != null ? g.label : TABS[tab].name) + " " + (m.get(g.field) + 1) + " of " + g.count));
     }
 
     // ---- Style ----
@@ -681,7 +682,7 @@ public final class MiiEditor extends Activity {
 
     private void leave() {
         if (!changed() || index < 0 && undo.isEmpty()) { setResult(RESULT_CANCELED); finish(); return; }
-        AlertDialog d = new dev.peanuts.ui.Sheet(this).setTitle("Leave without saving?").setMessage("The changes to this Mii are not kept.")
+        AlertDialog d = new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Leave without saving?")).setMessage(UiZh.text("The changes to this Mii are not kept."))
                 .setPositiveButton("Leave", (x, w) -> { setResult(RESULT_CANCELED); finish(); }).setNegativeButton("Keep editing", null).create();
         Feel.dialog(d);
         d.show();
@@ -836,7 +837,7 @@ public final class MiiEditor extends Activity {
         r.addView(PUi.text(this, label, 14, R.color.bn_text, 600), new LinearLayout.LayoutParams(dp(72), ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView value = PUi.text(this, "", 14, R.color.bn_text_2, 700);
         value.setGravity(Gravity.CENTER);
-        Runnable show = () -> value.setText((m.get(field) - fd.min + 1) + " of " + (fd.max - fd.min + 1));
+        Runnable show = () -> value.setText(UiZh.text((m.get(field) - fd.min + 1) + " of " + (fd.max - fd.min + 1)));
         show.run();
         values.add(show);
         View lower = PUi.button(this, less, PUi.Kind.TONAL, Feel.button(v -> change(field, m.get(field) - 1, true)));

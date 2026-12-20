@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
@@ -81,7 +82,7 @@ public final class BuildLogUi {
                 bar.setVisibility(View.GONE);
                 text.setVisibility(View.VISIBLE);
                 if (fm == null || !fm.anything) {
-                    text.setText(fm == null ? "The build log could not be made: " + sentence(fe) : "No build log of " + shown + " yet. A log is written from the next build on.");
+                    text.setText(UiZh.text(fm == null ? "The build log could not be made: " + sentence(fe) : "No build log of " + shown + " yet. A log is written from the next build on."));
                     share.setVisibility(View.GONE);
                     save.setVisibility(View.GONE);
                     d.getButton(AlertDialog.BUTTON_NEGATIVE).setText(dev.peanuts.ui.UiZh.text("OK"));
@@ -119,7 +120,7 @@ public final class BuildLogUi {
             a.startActivity(chooser, onThisDisplay(a));
         } catch (ActivityNotFoundException | SecurityException e) {
             Log.w(TAG, "share build log: " + e);
-            new Sheet(a).setMessage("No app on this phone can share a file. Save it to a folder instead.")
+            new Sheet(a).setMessage(UiZh.text("No app on this phone can share a file. Save it to a folder instead."))
                     .setPositiveButton("Save to a folder", (x, w) -> saveTo(a, zip)).setNegativeButton("Cancel", null).show();
         }
     }

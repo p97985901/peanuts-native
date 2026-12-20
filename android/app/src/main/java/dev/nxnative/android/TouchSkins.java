@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -188,8 +189,8 @@ public final class TouchSkins extends Activity {
         File root = Skins.root(this);
         SkinZip.Skin old = SkinZip.installed(root, s.folder) ? SkinZip.load(root, s.folder) : null;
         if (old == null) { keep(s); return; }
-        new dev.peanuts.ui.Sheet(this).setTitle("Replace " + old.name + "?")
-                .setMessage("The skin " + old.name + (old.version != null ? " " + old.version : "") + " on this device becomes " + s.name + (s.version != null ? " " + s.version : "") + ".")
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Replace " + old.name + "?"))
+                .setMessage(UiZh.text("The skin " + old.name + (old.version != null ? " " + old.version : "") + " on this device becomes " + s.name + (s.version != null ? " " + s.version : "") + "."))
                 .setPositiveButton("Replace", (d, b) -> keep(s))
                 .setNegativeButton("Cancel", null)
                 .setOnDismissListener(d -> SkinZip.discard(root))   // kept: nothing is left to throw away
@@ -210,6 +211,6 @@ public final class TouchSkins extends Activity {
     }
 
     private void failed(String why) {
-        new dev.peanuts.ui.Sheet(this).setTitle("The skin was not imported").setMessage(why + " Nothing was changed.").setPositiveButton("OK", null).show();
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("The skin was not imported")).setMessage(UiZh.text(why + " Nothing was changed.")).setPositiveButton("OK", null).show();
     }
 }

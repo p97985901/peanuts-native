@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.view.View;
@@ -187,7 +188,7 @@ final class Folders {
         if (list.size() == 1) { dialog(a, list.get(0)); return; }
         String[] names = new String[list.size()];
         for (int i = 0; i < names.length; i++) names[i] = list.get(i).name + "  (" + list.get(i).titleId + ")";
-        new dev.peanuts.ui.Sheet(a).setTitle("Folders of which game?").setItems(names, (d, w) -> dialog(a, list.get(w))).setNegativeButton("Cancel", null).show();
+        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Folders of which game?")).setItems(names, (d, w) -> dialog(a, list.get(w))).setNegativeButton("Cancel", null).show();
     }
 
     static void dialog(MainActivity a, Game g) {
@@ -290,8 +291,8 @@ final class Folders {
         File old = save(a, g);
         if (old != null && old.getAbsolutePath().equals(dir.getAbsolutePath())) { dialog(a, g); return; }
         if (isEmpty(dir) && old != null && !isEmpty(old)) {
-            new dev.peanuts.ui.Sheet(a).setTitle("Copy the save?")
-                    .setMessage("The folder you picked is empty. Your current save is in " + old + ".\n\nCopy it into " + dir + "? The current folder stays as it is: nothing is deleted.")
+            new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Copy the save?"))
+                    .setMessage(UiZh.text("The folder you picked is empty. Your current save is in " + old + ".\n\nCopy it into " + dir + "? The current folder stays as it is: nothing is deleted."))
                     .setPositiveButton("Copy and use", (x, w) -> new Thread(() -> {
                         String err = null;
                         try {

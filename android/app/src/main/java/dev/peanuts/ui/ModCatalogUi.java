@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
@@ -251,7 +252,7 @@ public final class ModCatalogUi {
 
     private static void open(Activity a, String link) {
         try { a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link))); }
-        catch (RuntimeException x) { new Sheet(a).setTitle("No browser").setMessage("No app here opens web pages. Open " + link + " on another device.").setPositiveButton("OK", null).show(); }
+        catch (RuntimeException x) { new Sheet(a).setTitle(UiZh.text("No browser")).setMessage(UiZh.text("No app here opens web pages. Open " + link + " on another device.")).setPositiveButton("OK", null).show(); }
     }
 
     private static TextView note(Activity a, CharSequence s) {

@@ -1,5 +1,6 @@
 package dev.peanuts.mods;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -225,7 +226,7 @@ public final class ModsTab {
         };
         if (cheats >= SEARCH_FROM) {
             search = new EditText(a);
-            search.setHint("Search " + cheats + " cheats");
+            search.setHint(UiZh.text("Search " + cheats + " cheats"));
             search.setSingleLine(true);
             search.setTextSize(14);
             search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -567,7 +568,7 @@ public final class ModsTab {
         t.setBackground(g);
         t.setFocusable(false);
         t.setClickable(true);
-        t.setContentDescription(sign.equals("+") ? "One more" : "One less");
+        t.setContentDescription(UiZh.text(sign.equals("+") ? "One more" : "One less"));
         t.setOnClickListener(click);
         return t;
     }
@@ -577,9 +578,9 @@ public final class ModsTab {
         boolean set = changed(b);
         b.field.setText(Long.toString(b.number));
         b.field.setTextColor(set ? YELLOW : TEXT);
-        b.field.setContentDescription(b.cheat.name + ", number " + b.number + (set ? ", the file has " + b.cheat.value() : ""));
+        b.field.setContentDescription(UiZh.text(b.cheat.name + ", number " + b.number + (set ? ", the file has " + b.cheat.value() : "")));
         if (b.mark == null) return;
-        b.mark.setText("File: " + b.cheat.value());
+        b.mark.setText(UiZh.text("File: " + b.cheat.value()));
         b.mark.setVisibility(set ? View.VISIBLE : View.GONE);
     }
 
@@ -642,7 +643,7 @@ public final class ModsTab {
         Context c = db.getContext();
         long max = CheatValues.max(b.cheat.valueWidth);
         EditText e = new EditText(c);   // the field alone: Sheet puts it in its column, on the panel's edges
-        e.setHint("0 to " + max);   // no message line: in landscape the keyboard leaves room for the title, the field and the buttons only
+        e.setHint(UiZh.text("0 to " + max));   // no message line: in landscape the keyboard leaves room for the title, the field and the buttons only
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
         e.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         e.setSingleLine(true);
@@ -821,7 +822,7 @@ public final class ModsTab {
         gb.setCornerRadius(999);
         go.setBackground(gb);
         go.setOnClickListener(v -> {
-            AlertDialog d = dialog(s.a).setTitle("Restart the game?").setMessage("The game stops and starts again with the mods as they are now. Progress since the last save is lost.")
+            AlertDialog d = dialog(s.a).setTitle(UiZh.text("Restart the game?")).setMessage(UiZh.text("The game stops and starts again with the mods as they are now. Progress since the last save is lost."))
                     .setPositiveButton("Restart", (x, w) -> CheatsBridge.restart(s.a)).setNegativeButton("Keep playing", null).create();
             d.setOnKeyListener((di, k, e) -> {
                 if (k != confirmKey && k != backKey) return false;
@@ -847,7 +848,7 @@ public final class ModsTab {
     private static TextView chip(Context c, String s) {
         float dp = c.getResources().getDisplayMetrics().density;
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(11);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setTextColor(QUIET);
@@ -863,7 +864,7 @@ public final class ModsTab {
     /** A heading as SidePanel.head makes it (PanelPolish gives it the panel's heading look) */
     private static TextView head(Context c, String s) {
         TextView h = new TextView(c);
-        h.setText(s);
+        h.setText(UiZh.text(s));
         h.setTypeface(Typeface.DEFAULT_BOLD);
         h.setTextSize(15);
         h.setPadding(0, Math.round(18 * c.getResources().getDisplayMetrics().density), 0, 0);
@@ -873,7 +874,7 @@ public final class ModsTab {
     /** A note as SidePanel.note makes it */
     private static TextView note(Context c, String s) {
         TextView n = new TextView(c);
-        n.setText(s);
+        n.setText(UiZh.text(s));
         n.setTextSize(12);
         n.setTextColor(Color.LTGRAY);
         n.setPadding(0, Math.round(10 * c.getResources().getDisplayMetrics().density), 0, 0);

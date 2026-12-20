@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.AlertDialog;
 import android.os.Handler;
 import android.os.Looper;
@@ -71,7 +72,7 @@ final class UserPicker {
             if (r.offered[i] == 0) continue;
             idx.add(i); labels.add(r.names[i] + (i == r.def ? "  ·  current" : ""));
         }
-        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle("Select a user").setItems(labels.toArray(new String[0]), (x, w) -> finish(r, idx.get(w)))
+        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Select a user")).setItems(labels.toArray(new String[0]), (x, w) -> finish(r, idx.get(w)))
                 .setNegativeButton("Cancel", (x, w) -> finish(r, -1)).setCancelable(true).create();
         d.setCanceledOnTouchOutside(false);
         d.setOnCancelListener(x -> finish(r, -1));   // Back

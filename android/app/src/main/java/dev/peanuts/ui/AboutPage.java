@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -151,8 +152,8 @@ final class AboutPage {
         TextView label = PUi.text(a, "Peanuts cracked", 15, R.color.bn_text, 700);
         label.setGravity(Gravity.CENTER);
         PUi.add(card, label, 0, PUi.wrap());
-        card.setContentDescription(number(Cracked.total(a)) + " peanuts cracked");
-        Runnable update = () -> { long n = Cracked.total(a); count.setText(number(n)); card.setContentDescription(number(n) + " peanuts cracked"); };
+        card.setContentDescription(UiZh.text(number(Cracked.total(a)) + " peanuts cracked"));
+        Runnable update = () -> { long n = Cracked.total(a); count.setText(number(n)); card.setContentDescription(UiZh.text(number(n) + " peanuts cracked")); };
         card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { Cracked.listen(a, update); update.run(); Cracked.settle(a); }
             @Override public void onViewDetachedFromWindow(View v) { Cracked.unlisten(update); }
@@ -331,7 +332,7 @@ final class AboutPage {
         t.setPadding(PUi.dp(a, 14), 0, PUi.dp(a, 14), 0);
         t.setClickable(true);
         t.setFocusable(true);
-        t.setContentDescription(label + ", " + count + (count == 1 ? " game" : " games"));   // a search finds one game often
+        t.setContentDescription(UiZh.text(label + ", " + count + (count == 1 ? " game" : " games")));   // a search finds one game often
         return t;
     }
 
@@ -572,7 +573,7 @@ final class AboutPage {
         v.addView(n, lp);
         v.setClickable(true);
         v.setFocusable(true);
-        v.setContentDescription(name + ", GitHub");
+        v.setContentDescription(UiZh.text(name + ", GitHub"));
         v.setOnClickListener(x -> { Haptics.play(x, Haptics.Word.TICK); open(a, "https://github.com/" + name); });
         return v;
     }
@@ -648,7 +649,7 @@ final class AboutPage {
         r.addView(out, new LinearLayout.LayoutParams(PUi.dp(a, 18), PUi.dp(a, 18)));
         r.setClickable(true);
         r.setFocusable(true);
-        r.setContentDescription(title + (line == null ? "" : ", " + line) + ", opens the browser");
+        r.setContentDescription(UiZh.text(title + (line == null ? "" : ", " + line) + ", opens the browser"));
         r.setOnClickListener(v -> { Haptics.play(v, Haptics.Word.TICK); open(a, url); });
         return r;
     }

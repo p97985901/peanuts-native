@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
@@ -688,7 +689,7 @@ public final class StatsView extends FrameLayout {
         fps.set(Float.isNaN(shown) ? rate : shown);
         fps.view.setTextColor(Float.isNaN(shown) ? fpsCol : accent);
         fpsGame.setVisibility(Float.isNaN(shown) ? View.GONE : View.VISIBLE);
-        if (!Float.isNaN(shown)) fpsGame.setText(String.format(Locale.ROOT, "game %.0f fps", rate));
+        if (!Float.isNaN(shown)) fpsGame.setText(UiZh.text(String.format(Locale.ROOT, "game %.0f fps", rate)));
         // the pill names the cap in effect while a game runs ("120 FPS", "Game owned": what its pop-up changes), else the target the frames are measured against
         boolean named = h != null && cap != -1;
         target.setText(named ? capText(h) : aim > 0 ? "/" + aim : "");
@@ -710,7 +711,7 @@ public final class StatsView extends FrameLayout {
             int shownBars = Math.min(BARS, n);
             float span = 0f;
             for (int i = n - shownBars; i < n; i++) span += frames[i];
-            graphNote.setText(shownBars == 0 ? "Waiting for frames" : "Live");
+            graphNote.setText(UiZh.text(shownBars == 0 ? "Waiting for frames" : "Live"));
         }
     }
 
@@ -725,7 +726,7 @@ public final class StatsView extends FrameLayout {
         // the menu's solid icons are light grey: on a light theme the launcher's icon in the theme's ink
         android.graphics.drawable.Drawable d = dark ? Look.icon(getContext(), name, Look.Ink.MENU) : Icons.get(getContext(), name, Icons.Ink.NORMAL);
         if (d != null) pauseBtn.setImageDrawable(d);
-        pauseBtn.setContentDescription(p == 1 ? "Continue the game" : "Pause the game");
+        pauseBtn.setContentDescription(UiZh.text(p == 1 ? "Continue the game" : "Pause the game"));
     }
 
     /** The GPU, the CPU, the console mode and the state pill, once a second */
@@ -741,12 +742,12 @@ public final class StatsView extends FrameLayout {
         mGpu.peak(gpuPeak < 0 ? -1f : gpuPeak / 100f);
         long cur = device.cpuKHz(), max = device.cpuMaxKHz();
         float cap = device.cpuCap();
-        vCpu.setText(cur <= 0 ? "—" : unit(String.format(Locale.ROOT, "%.1f", cur / 1e6f), max > 0 ? String.format(Locale.ROOT, "/%.1fGHz", max / 1e6f) : "GHz"));
+        vCpu.setText(UiZh.text(cur <= 0 ? "—" : unit(String.format(Locale.ROOT, "%.1f", cur / 1e6f), max > 0 ? String.format(Locale.ROOT, "/%.1fGHz", max / 1e6f) : "GHz")));
         // the cap (scaling_max_freq) is information, not a warning: a performance mode sets it as well as heat (slowStats)
         ((TextView) vCpu.getTag()).setText(!Float.isNaN(cap) && cap < 0.99f ? "CPU cap " + Math.round(cap * 100) + "%" : "CPU");
         mCpu.set(cur > 0 && max > 0 ? (float) cur / max : 0f, cCpu);
         int mode = Bridge.opModeSafe();   // the in-game panel can change it while the game runs
-        modeText.setText((mode == 1 ? "Docked" : mode == 0 ? "Handheld" : "Live") + (GameControls.host() != null && GameControls.host().consoleMode() >= 0 ? " \u25BE" : ""));
+        modeText.setText(UiZh.text((mode == 1 ? "Docked" : mode == 0 ? "Handheld" : "Live") + (GameControls.host() != null && GameControls.host().consoleMode() >= 0 ? " \u25BE" : "")));
         String fg = GameControls.host() != null ? GameControls.host().frameGen() : null;
         fgPill.setVisibility(fg != null ? View.VISIBLE : View.GONE);
         if (fg != null) { fgText.setText(fg + " \u25BE"); fgText.setTextColor(fg.endsWith("off") ? labelCol : accent); }
@@ -765,7 +766,7 @@ public final class StatsView extends FrameLayout {
         View p = (View) thrText.getParent();
         p.setVisibility(now < 0 || !shown.contains(StatsConfig.PILLS) ? View.GONE : View.VISIBLE);
         if (now < 0) return;
-        thrText.setText(now == GameStats.COOL ? "Cool" : now == GameStats.WARM ? "Warm" : now == GameStats.THROTTLING ? "Throttling" : "GPU-bound");
+        thrText.setText(UiZh.text(now == GameStats.COOL ? "Cool" : now == GameStats.WARM ? "Warm" : now == GameStats.THROTTLING ? "Throttling" : "GPU-bound"));
         int col = now == GameStats.COOL ? good : now == GameStats.THROTTLING ? warnRed : warnYellow;
         thrDot.setBackground(PUi.round(col, PUi.dp(getContext(), 3), 0, 0));
     }
@@ -837,7 +838,7 @@ public final class StatsView extends FrameLayout {
         String until = charging || left < 0 ? "" : GameStats.shortDuration(left);
         if (Float.isNaN(w)) {   // no current on this phone: the level is the value, as before
             watts.clear(level + "%");
-            lab.setText(charging ? "Charging" : left < 0 ? "Battery" : PUi.joined("Bat", until));
+            lab.setText(UiZh.text(charging ? "Charging" : left < 0 ? "Battery" : PUi.joined("Bat", until)));
         } else {
             watts.set(w);
             lab.setText(charging ? level + "% ⚡︎" : PUi.joined(level + "%", until));
@@ -857,14 +858,14 @@ public final class StatsView extends FrameLayout {
         long cpu = device.appCpuBytes(pid), gpuMem = device.appGpuBytes(pid);
         long game = cpu < 0 ? -1 : cpu + Math.max(0, gpuMem);
         if (game > ramPeak) ramPeak = game;
-        vRam.setText(game < 0 ? unit(String.format(Locale.ROOT, "%.1f", used / GIB), String.format(Locale.ROOT, "/%.0fGB", mi.totalMem / GIB))
-                : unit(String.format(Locale.ROOT, "%.1f", game / GIB), "GB"));
-        vRam.setContentDescription(String.format(Locale.ROOT, "Game RAM %.1f GB, at most %.1f GB this run; the phone %.1f of %.1f GB in use",
-                Math.max(0, game) / GIB, Math.max(0, ramPeak) / GIB, used / GIB, mi.totalMem / GIB));
+        vRam.setText(UiZh.text(game < 0 ? unit(String.format(Locale.ROOT, "%.1f", used / GIB), String.format(Locale.ROOT, "/%.0fGB", mi.totalMem / GIB))
+                : unit(String.format(Locale.ROOT, "%.1f", game / GIB), "GB")));
+        vRam.setContentDescription(UiZh.text(String.format(Locale.ROOT, "Game RAM %.1f GB, at most %.1f GB this run; the phone %.1f of %.1f GB in use",
+                Math.max(0, game) / GIB, Math.max(0, ramPeak) / GIB, used / GIB, mi.totalMem / GIB)));
         // the value is the game's; the label the phone's RAM in use over all of it, coloured when it runs short (the run's peak is the meter's tick)
         int lv = FrameStats.ramLevel(used, mi.totalMem, mi.lowMemory);
         TextView lab = (TextView) vRam.getTag();
-        lab.setText(game < 0 ? "RAM" : String.format(Locale.ROOT, "%.1f/%.0fGB", used / GIB, mi.totalMem / GIB));
+        lab.setText(UiZh.text(game < 0 ? "RAM" : String.format(Locale.ROOT, "%.1f/%.0fGB", used / GIB, mi.totalMem / GIB)));
         lab.setTextColor(game >= 0 && lv > 0 ? warn(lv) : labelCol);
         vRam.setTextColor(game < 0 ? warn(lv) : text);
         int col = lv > 0 ? warn(lv) : cMem;
@@ -963,7 +964,7 @@ public final class StatsView extends FrameLayout {
             box.addView(section(c, "Console mode"));
             int cur = h.consoleMode();
             PUi.add(box, choices(c, new String[] {"Docked", "Handheld"}, cur, new boolean[] {cur >= 0, cur >= 0},
-                    m -> { h.consoleMode(m); modeText.setText((m == 0 ? "Docked" : "Handheld") + " \u25BE"); closeControl(); }), 8);
+                    m -> { h.consoleMode(m); modeText.setText(UiZh.text((m == 0 ? "Docked" : "Handheld") + " \u25BE")); closeControl(); }), 8);
             if (cur < 0) { TextView n = PUi.small(c, "This game's Resolution sets the mode (Game settings)."); n.setTextColor(labelCol); PUi.add(box, n, 8); }
         } else {
             box.addView(section(c, "Frame rate cap"));
@@ -1455,7 +1456,7 @@ public final class StatsView extends FrameLayout {
         /** The view's text, set only when it is other text (a TextView draws again at every setText) */
         private void write(CharSequence s) {
             CharSequence now = view.getText();
-            if (now == null || !TextUtils.equals(now.toString(), s.toString())) view.setText(s);
+            if (now == null || !TextUtils.equals(now.toString(), s.toString())) view.setText(UiZh.text(s));
         }
 
         /** Shows other text (the battery's level where there is no current) and forgets the value, so the next one does not roll from it */

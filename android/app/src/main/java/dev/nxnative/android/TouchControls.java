@@ -1,5 +1,6 @@
 package dev.nxnative.android;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -666,7 +667,7 @@ final class TouchControls extends View {
         for (int k = 0; k < names.size(); k++) items[k + 1] = names.get(k);
         int at = !forGame || s.active == null ? 0 : names.indexOf(s.active.name) + 1;
         dev.peanuts.ui.Sheet sh = new dev.peanuts.ui.Sheet(getContext());
-        sh.setTitle("Layout to edit").setSingleChoiceItems(items, at, (d, k) -> {
+        sh.setTitle(UiZh.text("Layout to edit")).setSingleChoiceItems(items, at, (d, k) -> {
             d.dismiss();
             if (k == 0) { if (forGame) switchScope(); return; }
             usePresets(Presets.use(s, names.get(k - 1)));
@@ -685,7 +686,7 @@ final class TouchControls extends View {
         android.widget.EditText name = new android.widget.EditText(getContext());
         name.setSingleLine();
         name.setHint(dev.peanuts.ui.UiZh.text("For example Racing"));
-        new dev.peanuts.ui.Sheet(getContext()).setTitle("Save this game's layout as").setView(name)
+        new dev.peanuts.ui.Sheet(getContext()).setTitle(UiZh.text("Save this game's layout as")).setView(name)
                 .setPositiveButton("Save", (d, w) -> {
                     Presets.Set s = presets();
                     ControlsDoc now = s.active != null ? s.active : GameLayouts.with(null, prof, ControlsDoc.copy(editor.controls()));   // none yet: this screen
@@ -777,7 +778,7 @@ final class TouchControls extends View {
         for (String p : Colors.PRESETS) looks.add(Colors.preset(p));
         for (java.util.Map.Entry<String, ControlsDoc.Look> e : Colors.readDesigns(prefs().getString("designs", null)).entrySet()) { names.add(e.getKey()); looks.add(e.getValue()); }
         int at = Colors.CUSTOM.equals(doc.look.preset) ? -1 : Math.max(0, Arrays.asList(Colors.PRESETS).indexOf(doc.look.preset));
-        new dev.peanuts.ui.Sheet(getContext()).setTitle("Colors for all games")
+        new dev.peanuts.ui.Sheet(getContext()).setTitle(UiZh.text("Colors for all games"))
                 .setSingleChoiceItems(names.toArray(new String[0]), at, (d, k) -> { setLook(looks.get(k)); d.dismiss(); })
                 .setNegativeButton("Close", null).show();
     }
@@ -936,7 +937,7 @@ final class TouchControls extends View {
         body.row(dev.peanuts.ui.Sheet.slider(getContext(), "Opacity", OPACITY_NAMES, Float.isNaN(c.opacity) ? 0 : Math.round(c.opacity * 10), "As the others", "100 %",
                 k -> { if (editor.barOpen()) { editor.setOpacity(s, k == 0 ? Float.NaN : k / 10f); invalidate(); } }));
         body.note("Color: " + (c.color == null ? "as the others" : c.color));
-        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(title + ": look").setView(body)
+        android.app.AlertDialog sheet = new dev.peanuts.ui.Sheet(getContext()).setTitle(UiZh.text(title + ": look")).setView(body)
                 .setNeutralButton("Color", (d, b) -> TouchColors.pick(getContext(), title + ": color", c.color, "As the others",
                         hex -> { if (editor.barOpen()) { editor.setColor(s, hex); invalidate(); saveEdits(); } }))
                 .setPositiveButton("Done", null)
@@ -978,7 +979,7 @@ final class TouchControls extends View {
         boolean[] begun = {false};
         Runnable step = () -> { if (!begun[0]) { begun[0] = true; editor.begin(); } };
         dev.peanuts.ui.Sheet b = new dev.peanuts.ui.Sheet(getContext());
-        b.setTitle("Buttons")
+        b.setTitle(UiZh.text("Buttons"))
                 .setMultiChoiceItems(names, on, (d, k, v) -> { step.run(); editor.setShown(at.get(k), v); relayout(); saveEdits(); })
                 .setNeutralButton("Show all", (d, w) -> { step.run(); editor.showAll(); relayout(); saveEdits(); })
                 .setPositiveButton("Done", null)
@@ -1014,8 +1015,8 @@ final class TouchControls extends View {
             if (!(getContext() instanceof Activity)) return;
             if (gameKey == null)
                 Ui.confirmDanger((Activity) getContext(), "Reset the layout?", "Every control on this screen goes back to its default place and size. The picture goes back to its default place.", "Reset", this::resetLayout);
-            else new dev.peanuts.ui.Sheet(getContext()).setTitle("Reset the layout?")   // in a game: which layout
-                    .setMessage("This game: this screen goes back to the layout for all games.\n\nAll games: the layout for all games goes back to the default on this screen, and the picture to its default place. Games with their own layout keep it.")
+            else new dev.peanuts.ui.Sheet(getContext()).setTitle(UiZh.text("Reset the layout?"))   // in a game: which layout
+                    .setMessage(UiZh.text("This game: this screen goes back to the layout for all games.\n\nAll games: the layout for all games goes back to the default on this screen, and the picture to its default place. Games with their own layout keep it."))
                     .setNeutralButton("This game", (d, b) -> resetGame())
                     .setPositiveButton("All games", (d, b) -> { if (forGame) switchScope(); resetLayout(); })
                     .setNegativeButton("Cancel", null).show();
@@ -1426,7 +1427,7 @@ final class TouchControls extends View {
         ss.setMax(90); ss.setProgress(Math.round(scale * 100) - 60);     // 60..150 %
         os.setKeyProgressIncrement(5); ss.setKeyProgressIncrement(5);   // the D-pad's left / right: 5 % a press
         lb.setText(dev.peanuts.ui.UiZh.text("Show the log over the game")); lb.setChecked(showLog(ctx));
-        Runnable labels = () -> { ol.setText("Opacity " + (os.getProgress() + 10) + " %"); sl.setText("Size " + (ss.getProgress() + 60) + " %"); };
+        Runnable labels = () -> { ol.setText(UiZh.text("Opacity " + (os.getProgress() + 10) + " %")); sl.setText(UiZh.text("Size " + (ss.getProgress() + 60) + " %")); };
         labels.run();
         SeekBar.OnSeekBarChangeListener live = new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int v, boolean user) {

@@ -1,4 +1,5 @@
 package dev.nxnative.android;
+import dev.peanuts.ui.UiZh;
 // PEANUTS: new file. Saves for each user on a game's Saves tab (issue #422). Each user has a save of their own (Users.saveDir), but Back up saves, Restore saves,
 // Import save and Delete save data worked on the first user's alone, so an import meant for a second user replaced the first user's save. With two or more
 // users (or the saves of a removed user) the tab shows whose save its rows work on, a card for each, starting at the user playing now; SaveUi takes that
@@ -287,7 +288,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
             c.setFocusable(true);
             c.setClickable(true);
             c.setTag(w.uid);
-            c.setContentDescription(w.name + (sel ? ", picked" : ""));
+            c.setContentDescription(UiZh.text(w.name + (sel ? ", picked" : "")));
             c.addView(dev.peanuts.users.UserFace.box(a, w.name, dev.peanuts.users.UserPictures.of(a.getFilesDir(), w.uid, w.index), 56, 14, false));
             TextView name = Ui.text(a, w.name, 14, R.color.bn_text, 600);
             name.setMaxLines(2);   // a long name, or "Removed user" and the start of its ID, on two lines
@@ -308,7 +309,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
             t.row.addView(c, lp);
             if (w.uid.equals(had)) c.post(c::requestFocus);   // a controller's focus stays on the card it picked
         }
-        if (t.where != null) { File s = save(a, t.g); t.where.setText("The save: " + (s != null ? s.getPath() : "not set")); }
+        if (t.where != null) { File s = save(a, t.g); t.where.setText(UiZh.text("The save: " + (s != null ? s.getPath() : "not set"))); }
         if (t.copy != null) copyLine(a, t.g, t.copy);
         if (base == null) return;
         new Thread(() -> {
@@ -351,7 +352,7 @@ public final class UserSaves {   // public: Settings › Users lists a user's sa
         String[] labels = new String[to.size()];
         for (int i = 0; i < labels.length; i++)
             labels[i] = to.get(i).name + "\n" + (SaveStore.hasFiles(Users.saveDir(base, to.get(i).uid)) ? "Has a save of this game: it is backed up, then replaced" : "No save of this game yet");
-        new dev.peanuts.ui.Sheet(a).setTitle("Copy " + saveOf(a, g, "save") + " to")
+        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Copy " + saveOf(a, g, "save") + " to"))
                 .setItems(labels, (d, w) -> confirmCopy(a, g, src, from, to.get(w)))
                 .setNegativeButton("Cancel", null).show();
     }

@@ -1,5 +1,6 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -154,7 +155,7 @@ public final class OnlineCard {
 
     private static TextView text(Context c, String s, float sp, int color, boolean medium) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
         if (medium) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));

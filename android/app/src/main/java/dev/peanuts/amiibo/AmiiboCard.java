@@ -1,5 +1,6 @@
 package dev.peanuts.amiibo;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
@@ -225,7 +226,7 @@ final class AmiiboCard extends FrameLayout {
 
     private TextView text(String s, float sp, int color, boolean bold) {
         TextView t = new TextView(a);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setTypeface(Typeface.create(Typeface.SANS_SERIF, bold ? 600 : 400, false));

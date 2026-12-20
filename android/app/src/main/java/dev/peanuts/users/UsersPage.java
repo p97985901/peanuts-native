@@ -1,5 +1,6 @@
 package dev.peanuts.users;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -242,7 +243,7 @@ public final class UsersPage {
         r.setBackground(PUi.ripple(a, PUi.round(0, PUi.dp(a, 14), 0, 0)));
         r.setFocusable(true);
         r.setClickable(true);
-        r.setContentDescription(u.name + (open ? ", open" : ""));
+        r.setContentDescription(UiZh.text(u.name + (open ? ", open" : "")));
         r.addView(UserFace.box(a, u.name, UserPictures.of(a.getFilesDir(), u.uid, index), open ? 56 : 46, 13, false));
         LinearLayout text = new LinearLayout(a);
         text.setOrientation(LinearLayout.VERTICAL);
@@ -381,7 +382,7 @@ public final class UsersPage {
             for (int i = 0; i < items.length; i++) items[i] = mine.get(i).name + "\n" + dev.nxnative.android.UserSaves.size(dev.nxnative.android.UserSaves.bytes(mine.get(i).dir));
             a.runOnUiThread(() -> {
                 if (a.isFinishing() || a.isDestroyed()) return;
-                AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(u.name + "'s saves")
+                AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text(u.name + "'s saves"))
                         .setItems(items, (x, w) -> {
                             Feel.picked(x);
                             if (!dev.nxnative.android.UserSaves.open(a, mine.get(w).titleId, u.uid))
@@ -496,7 +497,7 @@ public final class UsersPage {
 
     private void whoPlays() {
         String[] items = {"Ask when the app opens and before games from shortcuts or frontends", "Don't ask"};   // one setting for both questions (WhoPlays)
-        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle("Who's playing?")
+        AlertDialog d = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Who's playing?"))
                 .setSingleChoiceItems(items, UsersPrefs.whoMode(a), (x, w) -> { UsersPrefs.whoMode(a, w); Feel.picked(x); x.dismiss(); refresh(); })
                 .setNegativeButton("Cancel", null).create();
         Feel.dialog(d);

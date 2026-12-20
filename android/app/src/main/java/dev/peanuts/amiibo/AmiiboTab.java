@@ -1,5 +1,6 @@
 package dev.peanuts.amiibo;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.graphics.Outline;
 import android.graphics.Typeface;
@@ -248,7 +249,7 @@ public final class AmiiboTab {
             FrameLayout t = tile(a, x.id, 0, true);
             t.setFocusable(true);
             t.setClickable(true);
-            t.setContentDescription(x.title() + (o != null ? ", yours" : ""));
+            t.setContentDescription(UiZh.text(x.title() + (o != null ? ", yours" : "")));
             t.setOnClickListener(v -> pick(a, o, x));
             cell.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TextView n = text(a, x.title(), 11.5f, Look.QUIET, false);
@@ -324,7 +325,7 @@ public final class AmiiboTab {
 
     private static TextView text(Activity a, String s, float sp, int color, boolean bold) {
         TextView t = new TextView(a);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setTypeface(Typeface.create(Typeface.SANS_SERIF, bold ? 600 : 400, false));

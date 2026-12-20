@@ -1,4 +1,5 @@
 package dev.nxnative.android;
+import dev.peanuts.ui.UiZh;
 // PEANUTS: new file. Settings › Library › Saves folder (dev.peanuts.folders.FolderKinds.SAVES, PeanutsPrefs.saveDir): one folder that holds every game's save,
 // <folder>/<title ID> (issue #1270), so a sync app such as Syncthing can reach them. It lives in this package because SaveStore is package-private.
 
@@ -134,7 +135,7 @@ public final class DefaultSaves {
      * has one (copied and checked as every copy is), so the game plays from the saves folder again. The app's copy stays as it is
      */
     static void refill(Activity a, String id, Runnable done) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("Copying the save").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Saves folder")).setMessage(UiZh.text("Copying the save")).setCancelable(false).show();
         new Thread(() -> {
             String err = null;
             try {
@@ -157,7 +158,7 @@ public final class DefaultSaves {
                 a.runOnUiThread(() -> {
                     try { wait.dismiss(); } catch (RuntimeException x) { /* the activity went */ }
                     if (e != null && !a.isFinishing() && !a.isDestroyed())
-                        new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("The save was not copied: " + e).setPositiveButton("OK", null).show();
+                        new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Saves folder")).setMessage(UiZh.text("The save was not copied: " + e)).setPositiveButton("OK", null).show();
                     done.run();
                 });
             }
@@ -225,7 +226,7 @@ public final class DefaultSaves {
      * is gone stops it (outOfReach); the saves still only in the app's storage are copied in
      */
     public static void changed(Activity a, String from, String to, java.util.function.Consumer<Boolean> after) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("Copying the saves").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Saves folder")).setMessage(UiZh.text("Copying the saves")).setCancelable(false).show();
         new Thread(() -> {
             Result r = copyAll(a, from, to);
             a.runOnUiThread(() -> {
@@ -283,7 +284,7 @@ public final class DefaultSaves {
     }
 
     private static void copyChosen(Activity a, List<Differ> copy, java.util.function.Consumer<Boolean> after) {
-        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage("Copying the saves you chose").setCancelable(false).show();
+        AlertDialog wait = new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Saves folder")).setMessage(UiZh.text("Copying the saves you chose")).setCancelable(false).show();
         new Thread(() -> {
             List<String> done = new ArrayList<>(), failed = new ArrayList<>();
             for (Differ o : copy) {
@@ -307,7 +308,7 @@ public final class DefaultSaves {
                 if (!done.isEmpty()) s.append("Copied: ").append(String.join(", ", done)).append(". The save that was there is backed up: the game's Saves tab › Restore saves lists it.");
                 if (!failed.isEmpty()) s.append(s.length() > 0 ? "\n\n" : "").append("Not copied: ").append(String.join("; ", failed))
                         .append(". ").append(NOT_CHANGED).append(" The one played until now is still where it was, and plays.");
-                new dev.peanuts.ui.Sheet(a).setTitle("Saves folder").setMessage(s).setPositiveButton("OK", null).setOnDismissListener(x -> after.accept(ok)).show();
+                new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text("Saves folder")).setMessage(s).setPositiveButton("OK", null).setOnDismissListener(x -> after.accept(ok)).show();
             });
         }, "nx-save-folder-chosen").start();
     }
@@ -447,6 +448,6 @@ public final class DefaultSaves {
             }
             s.append("\n\nA game with its own save folder (its Folders) keeps that one.");
         }
-        return new dev.peanuts.ui.Sheet(a).setTitle(r.stop != null ? "Saves folder not changed" : to != null ? "Saves folder set" : "Saves folder turned off").setMessage(s);
+        return new dev.peanuts.ui.Sheet(a).setTitle(UiZh.text(r.stop != null ? "Saves folder not changed" : to != null ? "Saves folder set" : "Saves folder turned off")).setMessage(s);
     }
 }

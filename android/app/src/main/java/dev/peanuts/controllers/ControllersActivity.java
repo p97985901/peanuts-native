@@ -1,5 +1,6 @@
 package dev.peanuts.controllers;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -402,7 +403,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         return t;
     }
 
-    private void say(String s) { for (TextView t : hints) t.setText(s); }
+    private void say(String s) { for (TextView t : hints) t.setText(UiZh.text(s)); }
 
     /** The second screen's half: built for its own context (density, theme), or nothing on one screen */
     private void second(Bottom.Builder b) { bottom.set(bottom.dual() ? b : null); }
@@ -506,7 +507,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         for (int i = 0; i < n.length; i++) {
             TextView t = (TextView) seg.getChildAt(i);
             if (compact) { t.setLayoutParams(new LinearLayout.LayoutParams(PUi.dp(this, 44), ViewGroup.LayoutParams.WRAP_CONTENT)); t.setPadding(0, 0, 0, 0); }
-            t.setContentDescription("Player " + (i + 1) + (slots[i] != null ? ", " + name(slots[i]) : ", no controller"));
+            t.setContentDescription(UiZh.text("Player " + (i + 1) + (slots[i] != null ? ", " + name(slots[i]) : ", no controller")));
             if (slots[i] == null) continue;
             android.graphics.drawable.GradientDrawable bar = PUi.round(i == player ? PUi.col(this, R.color.bn_on_banana) : PUi.col(this, R.color.bn_text_2), PUi.dp(this, 2), 0, 0);
             bar.setSize(PUi.dp(this, 14), PUi.dp(this, 3));
@@ -658,7 +659,7 @@ public final class ControllersActivity extends Activity implements InputManager.
             if (d == null || d.getId() != devId) return;
             if (statusText != null) {
                 String state = status(d);
-                statusText.setText(state);
+                statusText.setText(UiZh.text(state));
                 statusText.setVisibility(state.isEmpty() ? View.GONE : View.VISIBLE);
             }
             if (rumbleRow != null) {
@@ -745,7 +746,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         for (InputDevice s : slots) if (s != null) ds.add(s);
         String[] names = new String[ds.size()];
         for (int i = 0; i < names.length; i++) names[i] = name(ds.get(i));
-        new dev.peanuts.ui.Sheet(this).setTitle("Player 1").setItems(names, (x, w) -> {
+        new dev.peanuts.ui.Sheet(this).setTitle(UiZh.text("Player 1")).setItems(names, (x, w) -> {
             String desc = ds.get(w).getDescriptor();
             ControllersBridge.padFirst(this, desc == null ? "" : desc);   // as the in-game panel's Player 1
             scan(); player = 0; render();
@@ -1020,7 +1021,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         for (int i = 0; i < 2; i++) {
             if (!stickViews[i].set(v[i][0], v[i][1])) continue;
             float m = stickViews[i].magnitude();
-            stickNotes[i].setText(m <= 0.02f ? "Rests in the centre." : m <= stickViews[i].dz ? "Rests a little off centre: caught by the dead zone." : "Pushed.");
+            stickNotes[i].setText(UiZh.text(m <= 0.02f ? "Rests in the centre." : m <= stickViews[i].dz ? "Rests a little off centre: caught by the dead zone." : "Pushed."));
         }
     }
 
@@ -1137,7 +1138,7 @@ public final class ControllersActivity extends Activity implements InputManager.
         if (wizard.done()) { finishWizard(); return; }
         InputDevice d = wizardDevice();
         settleUntil = SystemClock.uptimeMillis() + SETTLE_MS;
-        wizardCount.setText(Math.min(wizard.at() + 1, wizard.count()) + " of " + wizard.count());
+        wizardCount.setText(UiZh.text(Math.min(wizard.at() + 1, wizard.count()) + " of " + wizard.count()));
         ((LinearLayout.LayoutParams) wizardBar.getLayoutParams()).weight = wizard.at() + 1;
         wizardBar.requestLayout();
         fillSteps();

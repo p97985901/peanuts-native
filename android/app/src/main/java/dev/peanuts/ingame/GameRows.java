@@ -1,5 +1,6 @@
 package dev.peanuts.ingame;
 
+import dev.peanuts.ui.UiZh;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Outline;
@@ -183,7 +184,7 @@ public final class GameRows extends LinearLayout {
     private TextView button(Context c, String s, View.OnClickListener l) {
         TextView t = text(c, 14, Look.TEXT, false);
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setGravity(Gravity.CENTER);
         t.setBackground(Look.round(Look.ROW, Look.dp(c, 10)));
         t.setFocusable(true);

@@ -1,5 +1,6 @@
 package dev.peanuts;
 
+import dev.peanuts.ui.UiZh;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -321,7 +322,7 @@ final class CompanionPage {
 
     private TextView text(String s, int sp, int color, Typeface face) {
         TextView t = new TextView(getContext());
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setTypeface(face);

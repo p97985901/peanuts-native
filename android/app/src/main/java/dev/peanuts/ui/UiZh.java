@@ -384,6 +384,181 @@ public final class UiZh {
         add("Installed ", "已安装 "); add("In ", "在 "); add("0 to ", "0 到 "); add("Peanuts note", "花生提示");
         add("game code update waits", "等待游戏代码更新"); add("shaders need one update", "着色器需要更新一次");
         add("updating game code", "正在更新游戏代码"); add("updating shaders", "正在更新着色器"); add(" update", " 更新");
+        // Navigation, sort dialog, library and page headings (kept as data by their owning screens).
+        add("Sort", "排序"); add("View", "视图"); add("Find", "查找"); add("Find a game", "查找游戏");
+        add("Last played", "上次游玩"); add("Most recent first", "最近游玩的排在前面"); add("Name A–Z", "名称 A–Z");
+        add("Recently added", "最近添加"); add("Newest in the library first", "最新加入游戏库的排在前面");
+        add("Play time", "游玩时间"); add("Most hours first", "游玩时间最长的排在前面");
+        add("Keep Ready, Build needed and Not supported yet apart", "将“已就绪”“需要构建”和“暂不支持”分开展示");
+        add("Sort by", "排序方式"); add("Sort games", "游戏排序"); add("Build all that need it", "构建所有需要构建的游戏");
+
+        // Game detail tiles and their dynamic status lines.
+        add("Graphics", "图形"); add("Saves", "存档"); add("Back up, restore and import", "备份、恢复和导入存档");
+        add("Companion", "伴侣屏幕"); add("Rumble on", "振动：开"); add("Rumble off", "振动：关"); add("Built", "已构建");
+        add("Back up saves", "备份存档"); add("Restore saves", "恢复存档"); add("Import save", "导入存档");
+        add("Rebuild, import again", "重新构建、重新导入"); add("Not built yet", "尚未构建");
+        add("Import pack, home screen shortcut", "导入资源包、主屏幕快捷方式"); add("Pack, folders and shortcut", "资源包、文件夹和快捷方式");
+        add("Build log and title ID", "构建日志和标题 ID"); add("Share log, title ID and folders", "分享日志、标题 ID 和文件夹");
+        add("For testing. Every switch at Auto", "用于测试。所有选项均为自动"); add("For testing", "用于测试");
+        add(" switch on", " 个开关已启用"); add(" switches on", " 个开关已启用");
+        add(" switches set", " 个开关已设置"); add(" switch set", " 个开关已设置");
+        add(" switches", " 个开关"); add(" switch", " 个开关");
+        add("new in the game", "游戏内新增"); add("in the game", "在游戏中");
+
+        // Mods and cheats labels, sources, counts and explanations.
+        add("Mods", "模组"); add("Mods & Cheats", "模组与金手指"); add("Cheats", "金手指"); add("Cheat", "金手指");
+        add("Code", "代码"); add("From your folder", "来自您的文件夹"); add("Show in the game", "在游戏中显示");
+        add("The Cheats and Mods tabs in the quick menu", "快捷菜单中的“金手指”和“模组”标签页");
+        add("The Cheats and Mods tabs of the quick menu, for this game. Off hides them; the cheats you turned on still run.", "此游戏快捷菜单中的“金手指”和“模组”标签页。关闭后会隐藏标签页，但已启用的金手指仍会运行。");
+        add("Cheats are made for one build of the game, and this game's build is not known yet. Prepare the game, then add its cheats.", "金手指针对特定游戏构建版本制作，目前尚未识别此游戏的构建版本。请先准备游戏，再添加金手指。");
+        add("A cheat switches at once in a running game and is kept for the next start. Cheated values are stored when the game saves.", "金手指会立即在运行中的游戏生效，并保留到下次启动。修改后的数值会在游戏存档时保存。");
+        add("No cheats yet", "还没有金手指"); add("Add a zip, a text file or a folder with cheats for ", "添加包含以下版本金手指的 ZIP、文本文件或文件夹：");
+        add(". Peanuts never downloads any.", "。Peanuts Native 不会自动下载金手指。");
+        add("cheats for this game's build", "适用于此游戏构建版本的金手指"); add("for this game's build", "适用于此游戏构建版本");
+        add("Cheats for ", "适用于以下版本的金手指："); add("From a mod", "来自模组"); add("Comes with the app", "随应用提供");
+        add("Made for ", "适用于游戏版本 "); add("Looking up each cheat's place in ", "正在查找每条金手指在以下版本中的位置：");
+        add("Getting ready for game updates.", "正在为游戏更新做准备。"); add("No cheats for ", "没有适用于以下版本的金手指：");
+        add("No cheats for this game: add them on the game's page, Mods & Cheats.", "此游戏没有金手指。请前往游戏页面的“模组与金手指”添加。");
+        add("Build with mods", "使用模组构建"); add("Rebuild with mods", "使用模组重新构建"); add("No mods installed", "未安装模组");
+        add("Files, cheats and code mods from this device", "此设备中的文件、金手指和代码模组"); add("Order of the mods", "模组排序");
+        add("Show in the game", "在游戏中显示"); add("The game is ready to play", "游戏已准备就绪");
+
+        // Settings hub and its sections/groups: both overview cards and the full section pages.
+        add("Library", "游戏库"); add("Console", "主机"); add("Controls", "控制"); add("Screens", "屏幕");
+        add("Users", "用户"); add("App", "应用"); add("Help", "帮助"); add("Developer", "开发者"); add("About", "关于");
+        add("Folders", "文件夹"); add("Builds", "构建"); add("PC", "电脑"); add("Space", "存储空间");
+        add("Keys and firmware", "密钥与固件"); add("Language", "语言"); add("Clock", "时钟"); add("Driver", "驱动");
+        add("Picture", "画面"); add("Speed", "速度"); add("Touch", "触控"); add("In game", "游戏内");
+        add("Second screen", "第二屏幕"); add("TV", "电视"); add("Display", "显示"); add("Miis", "Mii 角色");
+        add("Look", "外观"); add("Feel", "交互体验"); add("Pop-ups", "弹出提示"); add("In-game panel", "游戏内面板");
+        add("Updates", "更新"); add("Extras", "其他"); add("Checks", "检查"); add("Questions and logs", "常见问题与日志");
+        add("Testing", "测试"); add("More", "更多"); add("Played", "已游玩"); add("Keys", "密钥"); add("Firmware", "固件");
+        add("Firmware added", "固件已添加"); add("Added", "已添加"); add("Missing", "缺失"); add("Not added yet", "尚未添加"); add("Later", "稍后添加");
+        add("Firmware added from ", "已从以下位置添加固件："); add("Keys loaded", "密钥已加载"); add("None connected", "未连接控制器");
+        add("%d connected", "已连接 %d 个"); add("Added where the game cannot read it. Delete it and add the mod's download again", "此处添加的模组无法被游戏读取。请先删除，再重新添加下载的模组。");
+        add("Rescan", "重新扫描"); add("Only while charging", "仅在充电时"); add("Overnight", "夜间"); add("Ignore PCs", "忽略电脑");
+        add("Load NSP / XCI directly", "直接加载 NSP / XCI"); add("Storage", "存储空间"); add("Free up space", "释放空间");
+        add("A new build starts only while the phone charges", "仅在手机充电时开始新的构建任务");
+        add("Builds start from ", "构建任务开始时间："); add("Delete original dumps of games already built", "删除已构建游戏的原始转储文件");
+        add("Game, update and DLC folders, builds, space and play time", "游戏、更新和 DLC 文件夹、构建任务、存储空间与游玩时间");
+        add("Keys, firmware, language and the clock", "密钥、固件、语言和时钟"); add("GPU driver, picture and speed", "GPU 驱动、画面与速度");
+        add("Buttons, touch controls and the controller", "按键、触控和控制器"); add("Both screens, the companion, a TV, rotation, keeping the screen on", "双屏、伴侣屏幕、电视、旋转和保持屏幕常亮");
+        add("Users, Miis and amiibo", "用户、Mii 角色和 amiibo"); add("Home view, theme, haptics, motion, sounds, pop-ups, the in-game panel, updates, Smooth Experience and other apps' sound", "主页视图、主题、触觉反馈、动画、音效、弹出提示、游戏内面板、更新、流畅体验及其他应用的声音");
+        add("Readiness check, self-test, log and answers", "兼容性检查、自检、日志和常见问题"); add("Advanced, tester settings, adb and Developer view", "高级选项、测试设置、ADB 和开发者视图");
+        add("The app, its games, credits, licenses and Peanuts cracked", "应用、游戏、鸣谢、许可协议和花生计数");
+        add("Where the app finds your games, the space they take and the time you played.", "应用查找游戏的位置、游戏占用的空间以及您的游玩时间。");
+        add("What games find on a console of their own: its keys, its firmware, its language and its clock.", "游戏所读取的虚拟主机信息：密钥、固件、语言和时钟。");
+        add("What each screen shows, where the companion goes, and when the screen stays on.", "各屏幕显示的内容、伴侣屏幕的位置，以及屏幕保持常亮的时机。");
+        add("How the app looks and feels, its pop-ups, its in-game panel, and its updates.", "应用的外观和交互体验、弹出提示、游戏内面板及更新设置。");
+        add("Checks for this device, the log, and answers to common questions.", "设备检查、日志和常见问题解答。");
+        add("For testing and for adb. Leave these as they are unless you were asked to change one.", "用于测试和 ADB。除非有人要求修改，否则请保持默认设置。");
+        add("The app, the games in it and the people who made it.", "应用、其中的游戏以及参与制作的人员。");
+        add("Folders, builds and space", "文件夹、构建任务和存储空间"); add("Keys, firmware and the clock", "密钥、固件和时钟");
+        add("Driver, picture and speed", "驱动、画面和速度"); add("Buttons, touch and controller", "按键、触控和控制器");
+        add("Companion, TV and rotation", "伴侣屏幕、电视和旋转"); add("Look, feel and updates", "外观、交互体验和更新");
+        add("Checks, log and answers", "检查、日志和常见问题"); add("Advanced and testing", "高级选项和测试");
+        add("The app, credits and licenses", "应用、鸣谢和许可协议");
+        add("None connected", "未连接"); add("None connected", "未连接"); add("Controllers None connected", "控制器：未连接");
+        add("123 peanuts cracked", "已敲开 123 颗花生"); add("peanuts cracked", "颗花生已敲开"); add(" peanut cracked", " 颗花生已敲开");
+
+        // About tabs, filters, credits and license sections.
+        add("Overview", "概览"); add("Credits", "鸣谢"); add("Licenses", "许可协议"); add("Games", "游戏");
+        add("All", "全部"); add("With a dual-screen companion", "带有双屏伴侣界面的游戏"); add("Everyone on GitHub", "GitHub 上的所有贡献者");
+        add("Made by", "制作团队"); add("Contributors", "贡献者"); add("Built on", "基于以下项目构建"); add("In this app", "应用中包含");
+        add("Thanks to everyone who tested a game on their device and wrote what they saw.", "感谢所有在设备上测试游戏并反馈问题的人。");
+        add("Plays your own Switch games natively on this device.", "在此设备上原生运行您自己的 Switch 游戏。");
+        add("New in ", "新增于 "); add("Website", "官方网站"); add("Forgejo", "Forgejo");
+        add("Built by", "制作方"); add("All games", "所有游戏");
+
+        // Frequently used page-copy and mixed English status phrases found by scanning UI text sinks.
+        add("Controller: in-game panel", "控制器：游戏内面板"); add("Quick menu button", "快捷菜单按钮");
+        add("Games without a companion", "没有伴侣屏幕的游戏"); add("TV and monitors", "电视和显示器");
+        add("Games / Played", "游戏 / 已游玩"); add("Keys / Firmware", "密钥 / 固件"); add("Driver / picture and speed", "驱动 / 画面和速度");
+        add("Companion / TV and rotation", "伴侣屏幕 / 电视和旋转"); add("Checks / log and answers", "检查 / 日志和常见问题");
+        add("Advanced / testing", "高级选项 / 测试"); add("Remove leftovers and old files; never saves", "移除残留和旧文件；不会删除存档");
+        add("Remove leftovers and old files", "移除残留和旧文件"); add("never saves", "不会删除存档");
+        add("Storage", "存储空间"); add("FOLDERS", "文件夹"); add("SPACE", "存储空间"); add("PLAY TIME", "游玩时间");
+        add("Every switch at Auto", "所有选项均为自动"); add("Share log, title ID and folders", "分享日志、标题 ID 和文件夹");
+        add("leftovers and old files", "残留和旧文件"); add("Auto", "自动"); add("testing", "测试");
+        add("Last played on ", "上次游玩于"); add("Last played ", "上次游玩：");
+        add(". Settings: ", "。设置："); add("only; these win over Settings > Advanced. Auto writes nothing. A change applies at the next start.", "仅适用于此处；这些设置优先于“设置 > 高级选项”。自动模式不写入任何内容。更改会在下次启动时生效。");
+        add("Start a new save", "新建存档"); add("Game (.nup file)", "游戏（.nup 文件）"); add("Save folder", "存档文件夹");
+        add("Pack and shader folder (pack.tsv, shaders/)", "资源包和着色器文件夹（pack.tsv、shaders/）");
+        add("(default: in the app's storage)", "（默认：应用存储目录）"); add("(default: beside the game)", "（默认：游戏文件旁）");
+        add("Picture saved", "图片已保存"); add("No save yet", "尚无存档"); add("Backed up first; the game starts from the beginning", "先备份存档；游戏将从头开始");
+        add("From a backup; the current save is backed up first", "从备份恢复；先备份当前存档"); add("A .zip or a save folder", ".zip 文件或存档文件夹");
+        add("Pick the save folder (the one that holds the save's files)", "选择存档文件夹（其中包含存档文件）");
+        add("Gives this save to a user; theirs is backed up first", "将此存档交给其他用户；对方现有存档会先备份");
+        add("As for all games", "与所有游戏的设置相同"); add("Use the settings for all games", "使用适用于所有游戏的设置");
+        add("Use the settings for all games?", "要使用适用于所有游戏的设置吗？"); add("Use them", "使用这些设置");
+        add("Removes what is set here for this game; its own layout stays", "移除此游戏在此处的单独设置；游戏自身的布局会保留");
+        add("It uses the layout for all games again.", "此游戏将重新使用适用于所有游戏的布局。");
+        add("Reset the controls", "重置控制设置"); add("Reset the controls?", "要重置控制设置吗？");
+        add("Size, Opacity, Fit, Vibrate and Spacing back to the defaults; the layout stays", "将尺寸、不透明度、适配、振动和间距恢复为默认值；保留当前布局");
+        add("Export layout", "导出布局"); add("The layouts for all games and each game, the colors, the settings and the skins in use, as a .pnc file", "将所有游戏及各游戏的布局、颜色、设置和正在使用的皮肤导出为 .pnc 文件");
+        add("A .pnc file, an ARMSX2 profile or skin, a RetroArch overlay or a skin (.zip); pick a profile and its skin together", ".pnc 文件、ARMSX2 配置或皮肤、RetroArch 覆盖层或皮肤（.zip）；配置和对应皮肤需一起选择");
+        add("A .zip with skin.json and pictures of the controls, from this device", "此设备导出的 .zip 文件，包含 skin.json 和按键图片");
+        add("Spacing and offset", "间距和偏移"); add("Landscape and portrait", "横屏和竖屏"); add("Buttons shown", "显示的按键");
+        add("In use", "正在使用"); add("Without a skin", "不使用皮肤"); add("Use base color", "使用基础颜色"); add("As the others", "与其他项目相同");
+        add("Use the app's copy", "使用应用自带版本"); add("Its own version only", "仅适用于其自身版本"); add("Not possible here", "此处不可用");
+        add("Use here too", "此处也使用"); add("Moved", "已移动"); add("Only for ", "仅适用于 ");
+        add("Cheats or a mod for this game, from this device. Peanuts never downloads any.", "此设备中适用于该游戏的金手指或模组。Peanuts Native 不会自动下载这些内容。");
+        add("A .zip or a .txt", ".zip 或 .txt 文件"); add("With Atmosphère, Eden or Ryujinx folders, or a mod's", "Atmosphère、Eden 或 Ryujinx 文件夹，或模组的");
+        add("Added ", "已添加 "); add(" cheat", " 个金手指"); add(". Turn on the ones you want.", "。请启用您需要的项目。");
+        add("Kept for another version.", "已为其他版本保留。"); add("This game's build is not known yet", "尚未识别此游戏的构建版本");
+        add("For another version", "适用于其他版本"); add("Its own version only", "仅适用于其自身版本");
+        add("None of its cheats are for this game's build: they start to work when the game is that version.", "没有金手指适用于此游戏当前的构建版本；只有游戏版本匹配时才会生效。");
+        add("They are listed in the in-game panel from the next start.", "从下次启动起，这些内容会显示在游戏内面板中。");
+        add("It is off: its cheats are not in the in-game panel.", "该功能已关闭：金手指不会显示在游戏内面板中。");
+        add("Its cheats leave the in-game panel from the next start, and its files are deleted from this device. The game and its saves are not changed.", "从下次启动起，游戏内面板将不再显示这些金手指，并会从此设备删除相关文件。游戏和存档不会受到影响。");
+        add("Not in this build (built with -PnxLsfg=false).", "此版本未包含该功能（构建参数为 -PnxLsfg=false）。");
+        add("Mode: performance (the only shader set Eden's LSFG uses)", "模式：性能（Eden 的 LSFG 仅使用此着色器组）");
+        add("Building, playing, updating and what to try when something fails (opens the browser)", "构建、游玩、更新以及发生故障时的处理方法（在浏览器中打开）");
+        add("The same look on a game's companion screen", "游戏伴侣屏幕沿用相同外观"); add("Game, pack and save folders", "游戏、资源包和存档文件夹");
+        add("While Home shows a game being prepared", "主页显示游戏正在准备中时"); add("Can this phone run your games?", "此手机能运行您的游戏吗？");
+        add("The newest log", "最新日志"); add("A command from another app was ignored (Settings › ADB control is off)", "已忽略来自其他应用的命令（“设置 › ADB 控制”已关闭）");
+        add("One game runs at a time.", "同一时间只能运行一个游戏。"); add("Picture saved", "图片已保存"); add("Each game's own", "每个游戏各自的");
+        add("Play starts the Switch 2 Edition (its own pack). Same save as the Switch game.", "“开始游戏”将启动 Switch 2 Edition（使用其独立资源包）。存档与 Switch 游戏共用。");
+        add("Play starts the Switch game. Turn on for the Switch 2 Edition; the save is shared.", "“开始游戏”将启动 Switch 游戏。启用后可启动 Switch 2 Edition，两个版本共用存档。");
+        add("Your own values stay: change any setting below.", "保留您设置的值：可在下方更改任意设置。"); add("Recommended puts them back.", "“推荐”会恢复推荐值。");
+        add("Hide Advanced", "收起高级选项"); add(" settings", " 项设置");
+        add("Per segment: the game's timestamps see the real GPU time, so its dynamic resolution can adapt. Per submission: one time for the whole submission (the older behaviour). A DM_NVN_GPU_TS line in env.txt wins.", "按片段计时：游戏时间戳读取真实 GPU 时间，因此动态分辨率可以自适应。按提交计时：整个提交共用一个时间（旧版行为）。env.txt 中的 DM_NVN_GPU_TS 行优先。");
+        add("Menus and text follow the window. Sizes marked about are estimates. The 3D pictures are made from your game files when the game is prepared.", "菜单和文字会随窗口缩放。标注“约”的尺寸为估算值。3D 画面预览会在准备游戏时根据游戏文件生成。");
+        add("The 3D scene as a share of the picture, set through the game's own settings: higher is sharper and slower, menus and text stay sharp.", "通过游戏自身设置调整 3D 场景占画面的比例：数值越高，画面越清晰但速度越慢；菜单和文字始终保持清晰。");
+        add("Sizes are the most the game draws; under load its dynamic resolution lowers them. Applies at the next start. A DM_GAME_ARGS_ADD line in env.txt wins.", "尺寸表示游戏的最大渲染分辨率；负载较高时，动态分辨率会降低尺寸。下次启动时生效。env.txt 中的 DM_GAME_ARGS_ADD 行优先。");
+        add("Made from your game files when the game is prepared; applies at the next start. A DM_ROMFS_OVERLAY line in env.txt wins.", "准备游戏时会根据游戏文件生成；下次启动时生效。env.txt 中的 DM_ROMFS_OVERLAY 行优先。");
+        add("No mod is downloaded or checked against a catalog, only files already on this device are added.", "不会下载模组，也不会与目录核验；只能添加此设备上已有的文件。");
+        add("When two mods that are on have the same file, the one higher in the list wins.", "两个已启用模组包含同名文件时，列表中靠前的模组优先。");
+        add("The new order applies from the game's next start.", "新的排序会在下次启动游戏时生效。"); add("Could not save the order: ", "无法保存排序：");
+        add("The last build was stopped", "上次构建已停止"); add("The last build stopped", "上次构建已停止"); add("The companion did not install", "伴侣屏幕组件未能安装");
+        add("No base game found", "未找到基础游戏"); add("Set the game folder first in Settings › Library", "请先在“设置 › 游戏库”中设置游戏文件夹");
+        add("The newest build of this game, for a bug report", "此游戏最新的构建日志，可用于提交错误报告"); add("Starting the game", "正在启动游戏");
+        add("Starting the companion", "正在启动伴侣屏幕"); add("Now playing", "正在游玩"); add("Waiting: a game is running", "等待中：有游戏正在运行");
+        add("The game is ready to play", "游戏已准备就绪"); add("Your game files and saves do not change.", "游戏文件和存档不会更改。");
+        add("No dual-screen companion for this game yet.", "此游戏尚无双屏伴侣界面。"); add("The companion's screen follows the main screen's brightness", "伴侣屏幕亮度跟随主屏幕");
+        add("Make your own Miis for games", "为游戏创建自己的 Mii 角色"); add("Cheats and mods in the quick menu", "快捷菜单中的金手指和模组");
+        add("Used by games and companions. Missing characters in Android's fonts can prevent a game from starting.", "供游戏和伴侣屏幕使用。Android 字体缺少所需字符时，游戏可能无法启动。");
+        add("Pick your firmware folder", "选择固件文件夹"); add("Pick your firmware zip", "选择固件 ZIP 文件"); add("Keys loaded", "密钥已加载");
+        add("Nothing to free: no built game still has its original game files in your folders (or the library is still scanning).", "无需释放空间：文件夹中已没有已构建游戏的原始文件（或游戏库仍在扫描）。");
+        add("A .zip or a pack folder made elsewhere", "其他设备生成的 .zip 或资源包文件夹"); add("A shortcut that opens this game", "打开此游戏的快捷方式");
+        add("Built with an unsigned build kit: needs a signed kit", "使用未签名构建套件构建：需要签名套件");
+        add("Built with an unsigned kit. Allow unsigned build kits is off: rebuild with a signed kit", "使用未签名套件构建。“允许未签名构建套件”已关闭：请使用签名套件重新构建");
+        add("Display Fill", "填满屏幕"); add("Not tested on this game yet.", "尚未针对此游戏进行测试。"); add("The picture takes the shape of your screen.", "画面会适配屏幕的形状。");
+        add("A game option of its own", "独立游戏选项"); add(" game options of its own", " 个独立游戏选项"); add("Switch 2 Edition", "Switch 2 Edition");
+        add("Reports from players are on GitHub.", "玩家反馈可在 GitHub 上查看。"); add("For the system's graphics driver", "使用系统图形驱动");
+        add("Pick your firmware folder", "选择固件文件夹"); add("Add a folder", "添加文件夹"); add("Use the Games folder", "使用 Games 文件夹");
+        add("Make a Games folder", "创建 Games 文件夹"); add("The Games folder could not be made. Add a folder instead.", "无法创建 Games 文件夹。请改为手动添加文件夹。");
+        add("Keys later: needed before your first build", "密钥可稍后添加：首次构建前必须添加"); add("Firmware later: needed before your first build", "固件可稍后添加：首次构建前必须添加");
+        add("What is in the folder?", "文件夹中有什么？"); add("The app needs All files access to read the games in these folders", "应用需要“所有文件访问权限”才能读取这些文件夹中的游戏");
+        add("The companion's screen follows the main screen's brightness", "伴侣屏幕亮度跟随主屏幕"); add("For two screens", "适用于双屏设备");
+        add("The changelog comes from GitHub and is kept after that. Connect, then try again.", "更新日志来自 GitHub，并会在读取后保留。请连接网络后重试。");
+        add("A picture from your firmware", "来自固件的图片"); add("Picture, name and saves", "头像、名称和存档");
+        add("Every game you start here plays as this user. Switch with the picture at the top right of Home.", "从此处启动的所有游戏都会使用此用户。可通过主页右上角的头像切换用户。");
+        add("Has a save", "已有存档"); add("Skips this question and the one before games from shortcuts or frontends", "从快捷方式或前端启动时跳过此问题及之前的问题");
+        add("Skips this question for this game", "对此游戏跳过此问题"); add("A new save for ", "为以下用户创建新存档："); add(" has a save", "已有存档");
+        add("A user needs a name", "用户需要填写名称"); add("Games no longer offer this user.", "游戏将不再提供此用户。");
+        add("The app could not save this build's progress: ", "应用无法保存此次构建进度：");
+
         KEYS = new ArrayList<>(COPY.keySet());
         KEYS.sort(Comparator.comparingInt(String::length).reversed());
     }
@@ -396,13 +571,22 @@ public final class UiZh {
         String source = value.toString();
         String out = source.replace("Ready " + (char) 183, "就绪：");
         for (String key : KEYS) {
-            // Standalone labels are translated only when they are the whole value, so names and technical identifiers are left alone.
+            // Multiword phrases are replaced inside composed lines; single-word keys only translate as a whole value, preserving game names and identifiers.
             if (key.chars().anyMatch(Character::isWhitespace)) {
                 if (out.contains(key)) out = out.replace(key, COPY.get(key));
             } else if (out.equals(key)) {
                 out = COPY.get(key);
             }
         }
+        // Counts and short status labels are assembled from runtime values, so no exact dictionary key can cover every number.
+        out = out.replaceAll("(?i)(?<![\\p{L}\\p{N}_])Mods\\s+(\\d+)(?![\\p{L}\\p{N}_])", "模组 $1");
+        out = out.replaceAll("(?i)(?<![\\p{L}\\p{N}_])Cheats\\s+(\\d+)(?![\\p{L}\\p{N}_])", "金手指 $1");
+        out = out.replaceAll("(?i)^(\\d+)\\s+games?(?=$|[ .,])", "$1 个游戏");
+        out = out.replaceAll("(?i)(?<![\\p{L}\\p{N}_])on\\s+(\\d+)\\s+mods?(?![\\p{L}\\p{N}_])", "已启用 $1 个模组");
+        out = out.replaceAll("(?i)^All\\s+(\\d+)$", "全部 $1");
+        out = out.replaceAll("(?i)^With a dual-screen companion\\s+(\\d+)$", "带双屏伴侣界面的游戏 $1");
+        out = out.replaceAll("(?i)^(\\d+)\\s+peanuts?\\s+cracked$", "已敲开 $1 颗花生");
+        out = out.replaceAll("(?i)(\\d+)\\s+cheats?\\s+for\\s+([^|]+)", "$1 个金手指，适用于 $2");
         return out.equals(source) ? value : out;
     }
 

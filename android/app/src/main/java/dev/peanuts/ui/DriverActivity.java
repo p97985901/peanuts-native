@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
@@ -287,7 +288,7 @@ public final class DriverActivity extends Activity {
         radio.setFocusable(false);
         radio.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         r.addView(radio, 0);
-        r.setContentDescription(title + (on ? ", in use" : ""));
+        r.setContentDescription(UiZh.text(title + (on ? ", in use" : "")));
         if (d != null) r.addView(PUi.button(this, "Remove", PUi.Kind.QUIET, v -> remove(d)));
         return r;
     }
@@ -405,7 +406,7 @@ public final class DriverActivity extends Activity {
                 boolean open = !openNotes.remove(key);
                 if (open) openNotes.add(key);
                 n.setVisibility(open ? View.VISIBLE : View.GONE);
-                t.setText(open ? "Hide notes" : "Notes");
+                t.setText(UiZh.text(open ? "Hide notes" : "Notes"));
             });
         }
         if (r.assets.size() == 1) card.addView(file(r.assets.get(0), r.title, when, phone, from, toggle));
@@ -443,8 +444,8 @@ public final class DriverActivity extends Activity {
         top.addView(col, PUi.weight());
         Button b = PUi.button(this, installed ? "Install again" : "Install", other || installed ? PUi.Kind.TONAL : PUi.Kind.PRIMARY, v -> {
             if (!other) { download(a); return; }
-            new Sheet(this).setTitle("Install " + a.name + "?").setMessage("It is made for " + gpus + ". This phone's GPU is " + DriverPort.gpu()
-                    + ", so games may not start with it. You can pick System again at any time.").setPositiveButton("Install", (d, w) -> download(a)).setNegativeButton("Cancel", null).show();
+            new Sheet(this).setTitle(UiZh.text("Install " + a.name + "?")).setMessage(UiZh.text("It is made for " + gpus + ". This phone's GPU is " + DriverPort.gpu()
+                    + ", so games may not start with it. You can pick System again at any time.")).setPositiveButton("Install", (d, w) -> download(a)).setNegativeButton("Cancel", null).show();
         });
         b.setEnabled(!installing);
         if (beside != null) top.addView(beside);
@@ -468,7 +469,7 @@ public final class DriverActivity extends Activity {
         if (jobBar == null || job == null) return;
         jobBar.setIndeterminate(job.total <= 0);
         if (job.total > 0) { jobBar.setMax(1000); jobBar.setProgress((int) (job.done * 1000 / job.total)); }
-        jobText.setText(job.done >= job.total && job.total > 0 ? "Installing" : mb(job.done) + " of " + mb(job.total));
+        jobText.setText(UiZh.text(job.done >= job.total && job.total > 0 ? "Installing" : mb(job.done) + " of " + mb(job.total)));
     }
 
     /** Downloads a file into the cache with its progress, installs it through upstream and picks it */

@@ -1,5 +1,6 @@
 package dev.peanuts.ui;
 
+import dev.peanuts.ui.UiZh;
 import android.app.Activity;
 import android.graphics.drawable.Drawable;
 import android.view.View;
@@ -36,7 +37,7 @@ final class UpdateHint {
             Offer o = Updates.offer();
             if (o != null) {
                 b.word.setText(word());
-                b.setContentDescription("Update " + o.version + ". " + line());
+                b.setContentDescription(UiZh.text("Update " + o.version + ". " + line()));
             }
         });
         return b;

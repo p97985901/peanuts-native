@@ -1,5 +1,6 @@
 package dev.peanuts.controllers;
 
+import dev.peanuts.ui.UiZh;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Typeface;
@@ -130,7 +131,7 @@ public final class JoinScreen extends FrameLayout {
         boolean can = s.canEnd;
         String missing = s.missing();
         cont.setEnabled(can);
-        cont.setText(can || missing == null ? "Continue" : missing);
+        cont.setText(UiZh.text(can || missing == null ? "Continue" : missing));
         cont.setBackground(Look.round(can ? Look.YELLOW : Look.CHIP, Look.dp(c, 999)));
         cont.setTextColor(can ? Look.ON_YELLOW : Look.QUIET);
         cont.setCompoundDrawablesRelative(can ? glyph(c, "A", true) : null, null, null, null);
@@ -252,8 +253,8 @@ public final class JoinScreen extends FrameLayout {
             g.setGravity(Gravity.CENTER);
             card.addView(g);
         }
-        card.setContentDescription("Player " + slot.player + ", " + (joined ? name + ", ready" : (tag == null ? "" : tag.toLowerCase(java.util.Locale.ROOT) + ", ")
-                + "open. Press L and R together on a controller to join") + (touch ? ", or play with touch" : "") + (slot.text.isEmpty() ? "" : ", " + slot.text));
+        card.setContentDescription(UiZh.text("Player " + slot.player + ", " + (joined ? name + ", ready" : (tag == null ? "" : tag.toLowerCase(java.util.Locale.ROOT) + ", ")
+                + "open. Press L and R together on a controller to join") + (touch ? ", or play with touch" : "") + (slot.text.isEmpty() ? "" : ", " + slot.text)));
     }
 
     private LinearLayout.LayoutParams pictureParams(Context c) {
@@ -306,7 +307,7 @@ public final class JoinScreen extends FrameLayout {
 
     private static TextView text(Context c, String s, float sp, int colour, boolean bold) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(UiZh.text(s));
         t.setTextSize(sp);
         t.setTextColor(colour);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);

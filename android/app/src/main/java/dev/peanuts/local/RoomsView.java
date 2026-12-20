@@ -1,5 +1,6 @@
 package dev.peanuts.local;
 
+import dev.peanuts.ui.UiZh;
 import dev.nxnative.android.R;
 import dev.peanuts.ui.Feel;
 import dev.peanuts.ui.PUi;
@@ -181,7 +182,7 @@ public final class RoomsView {
                     here = l;
                     names = n;
                     built = b;
-                    emptyText.setText(LocalText.empty(gameName(titleId, "this game")));
+                    emptyText.setText(UiZh.text(LocalText.empty(gameName(titleId, "this game"))));
                     browser.start();
                     render();
                 });
@@ -278,7 +279,7 @@ public final class RoomsView {
             wait.setVisibility(View.GONE);
             end.addView(wait, new FrameLayout.LayoutParams(PUi.dp(a, 24), PUi.dp(a, 24), Gravity.CENTER));
             r.addView(end);
-            r.setContentDescription(title + ", " + sub + ", " + (state == null ? "can join" : state));
+            r.setContentDescription(UiZh.text(title + ", " + sub + ", " + (state == null ? "can join" : state)));
             if (grey) r.setAlpha(0.62f);
             r.setFocusable(true);
             r.setClickable(true);
