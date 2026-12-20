@@ -39,13 +39,23 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          cmdline-tools-version: '12266719'
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
       - name: Install Android SDK components and native build tools
         run: |
           set -euxo pipefail
           sudo apt-get update
           sudo apt-get install -y zsh ninja-build cmake pkg-config libssl-dev
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit 2>/dev/null || true)"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -print -quit 2>/dev/null || true)"
+          fi
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager was not found under $SDK_ROOT/cmdline-tools" >&2
             find "$SDK_ROOT" -maxdepth 5 -iname '*sdkmanager*' -print >&2 || true
