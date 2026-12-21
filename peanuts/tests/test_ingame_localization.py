@@ -50,6 +50,30 @@ class InGameLocalization(unittest.TestCase):
         self.assertIn('打开存储清理', diagnose)
         self.assertIn('StorageUi.dialog', diagnose)
 
+    def test_requested_advanced_and_display_copy_is_in_dictionary(self):
+        words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
+        required = {
+            'GPU timing': 'GPU 计时', 'Instanced draws': '实例化绘制',
+            'Classic render passes': '经典渲染通道', 'RAM saver': '内存节省',
+            'Use fast cores': '使用快速核心', 'Mesh prepass': '网格预处理通道',
+            'Memory pressure guard': '内存压力保护', 'Docked': '底座模式', 'Handheld': '掌机模式',
+            'CRT (scanlines, mask, vignette)': 'CRT（扫描线、遮罩、暗角）',
+            'Curved CRT (as CRT, with a curved screen)': '曲面 CRT（含扫描线、遮罩、暗角与曲面效果）',
+            'Developer view': '开发者视图', 'Tester settings': '测试人员设置',
+        }
+        for source, translated in required.items():
+            self.assertIn(f'add("{source}", "{translated}")', words, source)
+        crt = (JAVA / 'dev/nxnative/android/CrtFilter.java').read_text(encoding='utf-8')
+        self.assertIn('b.setText(dev.peanuts.ui.UiZh.text(MODES[i]))', crt)
+        self.assertIn('add("Dot matrix (a handheld LCD\'s dots)"', words)
+        self.assertIn('add("LCD3x (an LCD\'s RGB subpixels)"', words)
+        for description in (
+            "What the game's GPU timestamps measure: per segment lets its dynamic resolution see the real GPU time",
+            'Repeated meshes drawn as one', 'Less CPU a pass on Qualcomm\'s driver',
+            'Texture data in a file: needs GBs free', 'Busy threads off the small cores',
+        ):
+            self.assertIn(f'add("{description}"', words, description)
+
     def test_player_copy_has_translations_and_dynamic_entry_points(self):
         words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
         for source, translated in (

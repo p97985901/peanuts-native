@@ -63,6 +63,9 @@ public final class UiZh {
         add("On-screen controls", "屏幕虚拟按键"); add("On-screen controller", "屏幕虚拟手柄"); add("Button mapping", "按键映射"); add("Left stick", "左摇杆"); add("Right stick", "右摇杆");
         add("Controllers", "控制器"); add("Controller", "控制器"); add("Vibrate on each step", "每一步都振动"); add("Menu sounds", "菜单音效");
         add("Second screen", "第二屏幕"); add("Bottom screen", "下方屏幕"); add("Swap screens", "切换屏幕"); add("Dual-screen companion", "双屏伴侣");
+        add("CRT (scanlines, mask, vignette)", "CRT（扫描线、遮罩、暗角）"); add("Curved CRT (as CRT, with a curved screen)", "曲面 CRT（含扫描线、遮罩、暗角与曲面效果）");
+        add("Dot matrix (a handheld LCD's dots)", "点阵（掌机 LCD 像素点）"); add("LCD3x (an LCD's RGB subpixels)", "LCD3x（LCD 的 RGB 子像素）");
+        add("Scanlines", "扫描线");
         add("Dual-screen companions", "双屏伴侣"); add("Companion beside the game", "伴侣显示在游戏旁边"); add("Companion on a TV", "伴侣显示在电视上");
         add("Screens off", "关闭屏幕"); add("Screen rotation", "屏幕旋转"); add("Display", "显示"); add("TV and monitors", "电视与显示器");
         add("Home view", "主页视图"); add("Add to home screen", "添加到主屏幕"); add("Start screen", "启动画面"); add("Open settings", "打开设置");
@@ -623,6 +626,23 @@ public final class UiZh {
         // In-game performance and display pages.
         add("Performance", "性能"); add("Display", "显示"); add("General", "通用"); add("Console mode", "主机模式"); add("Docked", "底座模式"); add("Handheld", "掌机模式");
         add("Changes now, as when a Switch leaves its dock, and is kept for this game. A game may take the new picture size only at its next scene, or at its next start.", "设置会立即切换，效果类似 Switch 从底座取下，并仅对此游戏保存。游戏可能要到下一个场景或下次启动时才会采用新的画面尺寸。");
+        add("GPU timing", "GPU 计时"); add("GPU timing · ", "GPU 计时 · ");
+        add("What the game's GPU timestamps measure. Per segment lets its dynamic resolution see the real GPU time.", "游戏 GPU 时间戳的测量内容。按片段计时可让动态分辨率获取真实 GPU 耗时。");
+        add("Draws repeated meshes as one: less work for the GPU. For testing.", "将重复网格合并绘制，以降低 GPU 负载。供测试使用。");
+        add("Render passes as before dynamic rendering: less work on the CPU with Qualcomm's driver. For testing.", "使用动态渲染之前的渲染通道方式，可降低 Qualcomm 驱动的 CPU 开销。供测试使用。");
+        add("Keeps texture data in a file instead of compressed memory. Needs gigabytes free.", "将纹理数据存入文件，而非压缩内存；需要数 GB 可用空间。");
+        add("Keeps the game's busiest threads off the small cores. Faster, and a little warmer.", "避免游戏中最繁忙的线程运行在小核上。速度更快，但设备会略微升温。");
+        add("Instanced draws", "实例化绘制"); add("Classic render passes", "经典渲染通道");
+        add("RAM saver", "内存节省"); add("Use fast cores", "使用快速核心");
+        add("Mesh prepass", "网格预处理通道"); add("Memory pressure guard", "内存压力保护");
+        add("Repeated meshes drawn as one", "将重复网格合并为一次绘制"); add("One draw per mesh", "每个网格分别绘制");
+        add("Less CPU a pass on Qualcomm's driver", "在 Qualcomm 驱动上降低每个渲染通道的 CPU 开销"); add("Dynamic rendering", "动态渲染");
+        add("Texture data in a file: needs GBs free", "将纹理数据存入文件：需要数 GB 可用空间"); add("Texture data in compressed RAM", "将纹理数据存入压缩内存");
+        add("Busy threads off the small cores", "将繁忙线程移出小核"); add("Android places the threads", "由 Android 安排线程");
+        add("What the game's GPU timestamps measure: per segment lets its dynamic resolution see the real GPU time", "设置游戏 GPU 时间戳的测量方式；按片段计时可让动态分辨率获取真实 GPU 耗时");
+        add("Docked: the TV picture, up to 1080p", "底座模式：电视画面，最高 1080p"); add("Handheld: up to 720p, lighter on the GPU", "掌机模式：最高 720p，GPU 负载更低");
+        add("Handheld: this game needs it (touch or pointer)", "掌机模式：此游戏需要触控或指针操作");
+        add("The picture size the game draws at, as on a Switch. Handheld also turns on the game's touch screen. From the next start; while the game runs, its in-game panel changes it at once.", "游戏采用的画面尺寸，与 Switch 上相同。掌机模式还会启用游戏触屏。下次启动时生效；游戏运行期间可在游戏内面板立即切换。");
         add("Frame rate cap", "帧率上限"); add("Game owned", "游戏自身控制"); add("(experimental)", "（实验性）"); add("Above 60 fps is experimental. ", "超过 60 FPS 的设置属于实验性功能。");
         add("Full game speed at low frame rates", "低帧率时保持完整游戏速度"); add("Hold 60 fps: never drop to 30, no frame holds", "保持 60 FPS：不降至 30 FPS，也不重复帧");
         add("A game's own settings (tap its tile) override these.", "游戏自身的设置（轻触游戏卡片进入）优先于此处设置。");
