@@ -19,7 +19,11 @@ public final class LsfgPolicyJvmTest {
         eq(3, LsfgPolicy.sample(r, 10, 15, 15, 15, 10_001, false, false, 4), "ten seconds high-draw cool restores one step");
         eq(3, LsfgPolicy.sample(r, 0, -1, -1, -1, 20_002, false, false, 4), "no samples prevent another recovery step");
         eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, true, false, 4), "yellow caps at 2x");
-        eq(1, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, false, true, 4), "red forces 1x/off");
+        eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, false, true, 4), "red caps at 2x but never disables a user-enabled chain");
+        eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 65, 90, 120, 0, false, true, 4), "red plus a slow GPU still cannot reduce the adaptive multiplier below 2x");
+        eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, false, true, 2), "red preserves the user's 2x selection");
+        LsfgPolicy.State held = new LsfgPolicy.State(); held.multiplier = 2;
+        eq(2, LsfgPolicy.sample(held, 0, -1, -1, -1, 2_000, false, true, 4), "initial thermal evaluation stays 2x without a representative sample");
         System.out.println("ok");
     }
 }

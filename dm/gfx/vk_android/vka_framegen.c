@@ -165,6 +165,14 @@ static int rebuild_now(VkExtent2D e, int flow);
 // On the present thread, which the game's thread waits for: the gates' time stands still meanwhile (vka_gate_host_stall), or a GPU wait for the game's next signal
 // ran out during the chain's 327 ms and banned its event for the rest of the run
 static int rebuild(VkExtent2D e, int flow) { vka_gate_host_stall(1); int ok = rebuild_now(e, flow); vka_gate_host_stall(0); return ok; }
+
+static VkExtent2D chain_extent(int source_w, int source_h, VkExtent2D visible) {
+    if (source_w <= 0 || source_h <= 0 || !visible.width || !visible.height) return (VkExtent2D){(uint32_t)(source_w > 0 ? source_w : 1), (uint32_t)(source_h > 0 ? source_h : 1)};
+    double scale_x = (double)visible.width / source_w, scale_y = (double)visible.height / source_h;
+    double scale = scale_x < scale_y ? scale_x : scale_y;   // fit the game picture to the actual presentation; preserve its aspect ratio
+    uint32_t w = (uint32_t)(source_w * scale + 0.5), h = (uint32_t)(source_h * scale + 0.5);
+    return (VkExtent2D){w ? w : 1, h ? h : 1};
+}
 static int rebuild_now(VkExtent2D e, int flow) {
     teardown();
     VkImage imgs[LSFG_MAX_GENERATIONS];
@@ -176,8 +184,10 @@ static int rebuild_now(VkExtent2D e, int flow) {
     const char *path = getenv("DM_LSFG_DLL");
     const char *base = path ? strrchr(path, '/') : NULL; base = base ? base + 1 : (path ? path : "Lossless.dll");
     char version[96] = "unknown"; vka_env_str("DM_LSFG_DLL_VERSION", version, sizeof version);
-    VLOG("frame generation chain: ready; DLL=%s; version/fingerprint=%s; multiplier=%d; target=%d fps; %ux%u made in %.1f ms",
-         base, version, atomic_load(&g_mult), atomic_load(&g_target), e.width, e.height, (now_ns() - t0) / 1e6);
+    uint32_t flow_scale = flow ? (uint32_t)flow : 100;
+    VLOG("frame generation chain: ready; DLL=%s; version/fingerprint=%s; multiplier=%d; target=%d fps; chain=%ux%u flow=%ux%u (scale %u%%); made in %.1f ms",
+         base, version, atomic_load(&g_mult), atomic_load(&g_target), e.width, e.height,
+         (uint32_t)((uint64_t)e.width * flow_scale / 100), (uint32_t)((uint64_t)e.height * flow_scale / 100), flow_scale, (now_ns() - t0) / 1e6);
     return 1;
 }
 
@@ -287,7 +297,9 @@ int vka_fg_frame(uint64_t serial, const int *crop, double period, uint64_t fence
     }
     if (wv) { static int told; if (!told++) VLOG("frame generation: window texture serial %llu (NVN format %#x, VkFormat %d) shares an image of VkFormat %d (owner serial %llu): copied in its own format",
                                                 (unsigned long long)serial, format, wv, im->f.vk, (unsigned long long)im->serial); }
-    VkExtent2D e = {(uint32_t)cw, (uint32_t)ch};
+    VkExtent2D vka_present_picture_extent(void);
+    VkExtent2D visible = vka_present_picture_extent();
+    VkExtent2D e = chain_extent(cw, ch, visible);
     if (!F.chain || F.ext.width != e.width || F.ext.height != e.height || F.flow != flow) {
         if (!rebuild(e, flow)) { vka_tex_drop(im); unavailable("%s", "the frame generation chain could not be made (see the [RED] lines)"); vka_fps_fg(-1, 1); return 0; }
     }
@@ -330,11 +342,12 @@ int vka_fg_frame(uint64_t serial, const int *crop, double period, uint64_t fence
     VkCommandBufferBeginInfo bi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
     vk.vkBeginCommandBuffer(cb, &bi);
     vka_barrier(cb);   // the replay's writes to the window texture, and the presents still reading the outputs (earlier submissions)
-    if (wv) {   // the same rectangle as the blit (1:1, no flip), without the read in the image's format
+    if (wv && e.width == (uint32_t)cw && e.height == (uint32_t)ch) {   // same rectangle (1:1, no flip), without a format-converting blit
         VkImageCopy c = {{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {cx, cy, 0}, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {0, 0, 0}, {(uint32_t)cw, (uint32_t)ch, 1}};
         vk.vkCmdCopyImage(cb, im->img, VK_IMAGE_LAYOUT_GENERAL, lsfg_chain_input(F.chain, count), VK_IMAGE_LAYOUT_GENERAL, 1, &c);
     } else {
-        VkImageBlit b = {{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{cx, cy, 0}, {cx + cw, cy + ch, 1}}, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {cw, ch, 1}}};
+        // Oversized internal render targets are downsampled to the visible swapchain picture extent before optical flow.
+        VkImageBlit b = {{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{cx, cy, 0}, {cx + cw, cy + ch, 1}}, {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1}, {{0, 0, 0}, {(int32_t)e.width, (int32_t)e.height, 1}}};
         vk.vkCmdBlitImage(cb, im->img, VK_IMAGE_LAYOUT_GENERAL, lsfg_chain_input(F.chain, count), VK_IMAGE_LAYOUT_GENERAL, 1, &b, VK_FILTER_NEAREST);
     }
     if (warm) lsfg_chain_shared(F.chain, cb, count);

@@ -72,7 +72,7 @@ class Catalog(unittest.TestCase):
         path = ROOT / 'peanuts/games.json'
         self.assertEqual(json.loads(path.read_text(encoding='utf-8'))['about'], self.catalog['about'])
         want = catalog_mod.outputs(warn=lambda m: None)
-        self.assertEqual(sorted(want), sorted(('peanuts/games.json', catalog_mod.APP_COPY) + catalog_mod.READMES), 'a README lost its Supported games markers')
+        self.assertEqual(sorted(want), sorted(('peanuts/games.json', catalog_mod.APP_COPY, 'android/app/src/main/java/dev/peanuts/GameNames.java') + catalog_mod.READMES), 'a README or generated game-name source lost its catalog output')
         stale = [n for n, t in want.items() if (ROOT / n).read_text(encoding='utf-8') != t]
         if stale:
             self.skipTest(f'out of date: {", ".join(stale)} (a game, a version or a companion changed): catalog.yml writes them on main, or '
@@ -154,11 +154,11 @@ class Catalog(unittest.TestCase):
             root = Path(d)
             (root / 'peanuts').mkdir()
             (root / 'peanuts/release-titles.txt').write_text('0100000000000001\n', encoding='utf-8')
-            (root / 'peanuts/games.tsv').write_text('0100000000000001\tFirst Game\t\tno\t\t\tFG1, The First\n', encoding='utf-8')
+            (root / 'peanuts/games.tsv').write_text('0100000000000001\tFirst Game\t\tno\t\t\t\tFG1, The First\n', encoding='utf-8')
             (root / 'dm/games/0100000000000001').mkdir(parents=True)
             (root / 'dm/games/0100000000000001/game.tsv').write_text('name\tFIRST GAME\nbuild\tv65536\t1.0.1\n', encoding='utf-8')
             catalog_mod.refresh(root, lambda m: None, fetch=lambda token: {'0100000000000001'})
-            self.assertEqual((root / 'peanuts/games.tsv').read_text(encoding='utf-8'), '0100000000000001\tFirst Game\t\tyes\t\t\tFG1, The First\n')
+            self.assertEqual((root / 'peanuts/games.tsv').read_text(encoding='utf-8'), '0100000000000001\tFirst Game\t\tyes\t\t\t\tFG1, The First\n')
             self.assertEqual(catalog_mod.game_rows(root)['0100000000000001']['aka'], ['FG1', 'The First'])
 
 

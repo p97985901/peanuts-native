@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [arena/7ec44f0f-peanuts-native]
+    branches: [arena/74d24b1d-peanuts-native]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
       - name: Install optional mod-test dependencies
         run: python -m pip install lz4 capstone
 
-      - name: Run F01-F08, kit recovery and localization regressions
+      - name: Run F01-F12, kit recovery and localization regressions
         shell: bash
         run: |
           set -euo pipefail
@@ -68,6 +68,8 @@ jobs:
             echo "::endgroup::"
             return "$result"
           }
+          run_test 'F11/F12 build, resource and regression smoke checks' python peanuts/tests/test_feature_f11_f12.py
+          run_test 'F12 login, LSFG diagnostics and touch-control regression suites' python -m unittest peanuts.tests.test_login_protection peanuts.tests.test_lsfg_check peanuts.tests.test_touch_controls_override
           run_test 'Adaptive graphics and TOTK performance migration' python peanuts/tests/test_adaptive_performance.py
           run_test 'Multi-bone SPIR-V skinning optimizer' make -C dm/host/tests build/t_android_spvpatch
           run_test 'Multi-bone SPIR-V skinning regressions' dm/host/tests/build/t_android_spvpatch
@@ -204,7 +206,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=0.2.3.1-zh-CN \
+            -PnxVersion=0.2.3.2-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -236,7 +238,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-zh-CN-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-F11-F12-zh-CN-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
