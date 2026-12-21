@@ -368,8 +368,8 @@ void TestTotkChainPatch() {
     u32 too_far{};
     Check(!PeanutsHelper::EncodeBranch26(site, site + (1ull << 27), too_far), "target beyond B +/-128 MiB is rejected");
 
-    TotkFrameStepChain chain;
-    TotkProbeInstallation probe;
+    PeanutsHelper::TotkFrameStepChain chain;
+    PeanutsHelper::TotkProbeInstallation probe;
     std::string error;
     Check(!PeanutsHelper::InstallTotkProbe(cfg, probe, error) && !probe.installed,
           "probe is disabled by default and does not patch the frame-step site");
