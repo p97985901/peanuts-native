@@ -501,7 +501,19 @@ static void quad_shfl(uint64_t key, int stage, uint32_t **w, size_t *nb) {
 }
 // PEANUTS end
 // The library's words for a module, made ready for this device: subgroups of one lane where the stage has none (single_lane), a geometry shader's empty runs filled (gs_fill)
+// PEANUTS: dense multi-bone vertex skinning rewrite. Opt-in default is on; unsupported shaders are left byte-for-byte unchanged.
+static void skin_opt(uint64_t key, int stage, uint32_t **w, size_t *nb) {
+    if (stage != DMSH_VK_STAGE_VS || !VKA_ENV("DM_VK_SKIN_OPT", 1)) return;
+    size_t on = 0; int bones = 0, dots = 0; char err[200] = "";
+    uint32_t *out = vka_spv_skin_opt(*w, *nb / 4, &on, &bones, &dots, err, sizeof err);
+    if (!out) { if (err[0]) { static _Atomic int n; if (atomic_fetch_add(&n, 1) < 8) VRED("vertex shader %016llx: skin rewrite skipped: %s", (unsigned long long)key, err); } return; }
+    static _Atomic int n;
+    if (atomic_fetch_add(&n, 1) < 8) VLOG("vertex shader %016llx: %d-bone UBO skinning rewritten as weight-guarded vec4 accumulation (%d transforms, %zu -> %zu words; DM_VK_SKIN_OPT=0 off)", (unsigned long long)key, bones, dots, *nb / 4, on);
+    free(*w); *w = out; *nb = on * 4;
+}
+
 static void prep_words(const dmsh_vk_entry *e, uint64_t key, uint32_t **w, size_t *nb) {
+    skin_opt(key, e->stage, w, nb);
     if (e->stage == DMSH_VK_STAGE_FS) {   // PEANUTS(upstream-candidate): apply depth precision to existing packs and every derived pixel module.
         size_t count = 0;
         uint32_t *precise = vka_spv_precise_depth(*w, *nb / sizeof **w, &count);

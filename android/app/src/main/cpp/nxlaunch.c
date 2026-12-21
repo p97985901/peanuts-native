@@ -61,6 +61,7 @@ void nxhost_motion_sens(float factor);
 #pragma weak nxhost_audio_interrupt
 #pragma weak nxhost_audio_route_changed
 #pragma weak nxhost_fps
+#pragma weak nxhost_perf_sample
 #pragma weak nxhost_overlay_set
 #pragma weak nxhost_overlay_state
 #pragma weak nxhost_presentation_deadline_set   // PEANUTS: active display's compositor queue lead
@@ -537,6 +538,13 @@ JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_fps(JNIEnv *env, jcl
     (void)cls; if (!nxhost_fps || !out) return JNI_FALSE;
     float v[6] = {0, 0, 0, 0, 0, -1}; int n = (*env)->GetArrayLength(env, out); if (n > 6) n = 6;
     int r = nxhost_fps(v, n);
+    (*env)->SetFloatArrayRegion(env, out, 0, n, v);
+    return r ? JNI_TRUE : JNI_FALSE;
+}
+JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_performanceSample(JNIEnv *env, jclass cls, jfloatArray out) {
+    (void)cls; if (!nxhost_perf_sample || !out) return JNI_FALSE;
+    int n = (*env)->GetArrayLength(env, out); if (n > 4) n = 4; if (n < 4) return JNI_FALSE;
+    float v[4] = {0, -1, -1, -1}; int r = nxhost_perf_sample(v, n);
     (*env)->SetFloatArrayRegion(env, out, 0, n, v);
     return r ? JNI_TRUE : JNI_FALSE;
 }

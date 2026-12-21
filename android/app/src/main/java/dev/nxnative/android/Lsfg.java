@@ -105,17 +105,38 @@ final class Lsfg {
     static void migrateTotk(Context c) {
         final String id = "0100F2C0115B6000", marker = "totk_perf_migration";
         SharedPreferences sp = prefs(c);
-        if (sp.getInt(marker, 0) >= 1) return;
+        if (!TotkPerfMigration.shouldMigrate(sp.getInt(marker, 0))) return;
         SharedPreferences.Editor e = sp.edit();
         String cap = Prefs.gameKey("fps_cap", id);
-        if (sp.contains(cap)) e.putInt(cap, TotkPerfMigration.cap(sp.getInt(cap, 0)));
+        if (sp.contains(cap)) {
+            int before = sp.getInt(cap, 0), after = TotkPerfMigration.cap(before);
+            if (before != after) e.putInt(cap, after);
+            Native.note("[migration v2] " + cap + ": " + before + " -> " + after);
+        } else Native.note("[migration v2] " + cap + ": <unset/profile> -> <unset/profile; profile max 60>");
         String target = "lsfg_target";
-        if (sp.contains(target)) e.putInt(target, TotkPerfMigration.target(sp.getInt(target, 0)));
-        int fallback = GameUpscaler.mode(c);
+        if (sp.contains(target)) {
+            int before = sp.getInt(target, 0), after = TotkPerfMigration.target(before);
+            if (before != after) e.putInt(target, after);
+            Native.note("[migration v2] " + target + ": " + before + " -> " + after);
+        } else Native.note("[migration v2] " + target + ": <unset/default 60> -> <unset/default 60>");
+        String window = Prefs.gameKey("window", id);
+        String beforeWindow = sp.getString(window, "<unset>"), afterWindow = "1280x720";
+        if (!afterWindow.equals(beforeWindow)) { e.putString(window, afterWindow); Native.note("[migration v2] " + window + ": " + beforeWindow + " -> " + afterWindow); }
+        String stretch = Prefs.gameKey("stretch", id);
+        boolean beforeStretch = sp.getBoolean(stretch, false);
+        if (beforeStretch) e.putBoolean(stretch, false);
+        Native.note("[migration v2] " + stretch + ": " + (sp.contains(stretch) ? String.valueOf(beforeStretch) : "<default false>") + " -> false");
         String ndsr = Prefs.gameKey("ndsr_choice2", id);
-        if (sp.contains(ndsr)) e.putInt(ndsr, TotkPerfMigration.ndsr(sp.getInt(ndsr, -1), fallback));
-        e.putInt(marker, 1).commit();
-        Native.note("[performance] TOTK one-time settings migration v1: caps/LSFG target above 60 limited to 60; SGSR 1 game override reset to default upscaler");
+        int beforeNdsr = sp.getInt(ndsr, -1);
+        if (!sp.contains(ndsr) || beforeNdsr != 3) e.putInt(ndsr, 3);
+        Native.note("[migration v2] " + ndsr + ": " + (sp.contains(ndsr) ? String.valueOf(beforeNdsr) : "<default>") + " -> 3 (Native; DM_VK_NDSR=0, PRESENT_SGSR=0)");
+        String lsfg = Prefs.gameKey("lsfg", id);
+        boolean beforeLsfg = sp.getBoolean(lsfg, on(c, id));
+        if (!sp.contains(lsfg) || beforeLsfg) e.putBoolean(lsfg, false);
+        Native.note("[migration v2] " + lsfg + ": " + (sp.contains(lsfg) ? String.valueOf(beforeLsfg) : "<inherited " + on(c, null) + ">") + " -> false");
+        Native.note("[migration v2] DM_PRESENT_HZ: <profile/default> -> 60; DM_VSYNC_HZ: <profile/default> -> 60; DM_PRESENT_INTERVAL: <profile/default> -> game");
+        e.putInt(marker, 2).commit();
+        Native.note("[performance] TOTK one-time migration v2 applied; present/vsync forced to 60 Hz for this profile");
     }
 
     static void env(Context c, String titleId, List<String> env) {

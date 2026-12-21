@@ -80,7 +80,7 @@ double vka_env_opt_slow(vka_envc *c, const char *key, const char *opt, double de
 }
 
 // Switches read once (at start, or when a device object is made): a live change is logged as taking effect at the next start
-static const char *const g_restart[] = {"DM_RES_SCALE", "DM_RES_SCALE_POT", /* PEANUTS: the resolution scale (vka_resscale.inc) */ "DM_VK_VALIDATE", "DM_VK_DRIVER", "DM_VK_HOOKDIR", "DM_VK_PLACED", "DM_VK_PREFAULT", "DM_VK_PCACHE", "DM_VK_GUEST_FPCR", "DM_VK_COMPILE_TRACE", /* PEANUTS: compile wrappers are installed at device creation */ "DM_VK_SHLIB", "DM_VK_SHLIB_CHECK", "DM_VK_GS_CLAIM", "DM_VK_GS_FILL", "DM_VK_QUAD_SHFL", /* PEANUTS */ "DM_VK_FB_LOOP", /* PEANUTS: the device extensions (vka_dev.c) */ "DM_VK_SUBGROUP_PIN", "DM_VK_GPL", "DM_VK_MESH", "DM_VK_SUBGROUP_GS", "DM_VK_SHUFFLE_LDS", "DM_VK_ONE_LANE", "DM_VK_ONE_LANE_BASE", "DM_VK_ADPF", "DM_VK_ADPF_PIPELINE", "DM_VK_NANSCAN",
+static const char *const g_restart[] = {"DM_RES_SCALE", "DM_RES_SCALE_POT", /* PEANUTS: the resolution scale (vka_resscale.inc) */ "DM_VK_VALIDATE", "DM_VK_DRIVER", "DM_VK_HOOKDIR", "DM_VK_PLACED", "DM_VK_PREFAULT", "DM_VK_PCACHE", "DM_VK_GUEST_FPCR", "DM_VK_COMPILE_TRACE", /* PEANUTS: compile wrappers are installed at device creation */ "DM_VK_SHLIB", "DM_VK_SHLIB_CHECK", "DM_VK_GS_CLAIM", "DM_VK_GS_FILL", "DM_VK_QUAD_SHFL", "DM_VK_SKIN_OPT", /* PEANUTS: restart-only shader rewrite */ "DM_VK_FB_LOOP", /* PEANUTS: the device extensions (vka_dev.c) */ "DM_VK_SUBGROUP_PIN", "DM_VK_GPL", "DM_VK_MESH", "DM_VK_SUBGROUP_GS", "DM_VK_SHUFFLE_LDS", "DM_VK_ONE_LANE", "DM_VK_ONE_LANE_BASE", "DM_VK_ADPF", "DM_VK_ADPF_PIPELINE", "DM_VK_NANSCAN",
                                         "DM_VK_NANSCAN_STEP", "DM_VK_NANSCAN_DRAWS", "DM_VK_NANSCAN_SERIAL", "DM_VK_NANSCAN_FS", "DM_VK_WORKER",
                                         "DM_VK_WORKER_FRAMES", "DM_VK_TEST_HANG", "DM_LSFG_DLL", "DM_FPS", "NXHOST_VK_SELFTEST", "DM_CTL", "DM_VK_PREWARM", "DM_VK_PREWARM_MAX", "DM_VK_PREWARM_FILE", "DM_VK_LC_GLOBAL",
                                         "DM_VK_PSO_ASYNC", "DM_VK_SPV_OVERRIDE", "DM_VK_TL_HOST", "DM_VK_TABLE_POOL", /* PEANUTS: handle tables through the pool (vka_shader.c tabpool) */ "DM_VK_CS_IMG_UBO", /* PEANUTS: compute UBO_PTR storage images (vka_shader.c csimg_of) */ "DM_VK_XFB", /* PEANUTS: transform feedback (vka_tf.c) */ "DM_VK_UBWC_RAWVIEW", /* PEANUTS: the device extension (vka_dev.c) */ "DM_VK_RC_GPU", /* PEANUTS: the device extension (vka_dev.c, vka_exec.c) */ "DM_VK_DEPTH_ONLY_BLEND", /* PEANUTS: read at pipeline creation (vka_pso.c pstate_fill) */ NULL};
@@ -138,10 +138,38 @@ double mtl_gpu_ms(uint64_t f);
 enum { NREC = 128 };
 typedef struct { uint64_t frame, t, draws, skipped, disp, rp, bar, ops, subs, rec_ns; } frec;   // counters at the start of frame
 static frec g_rec[NREC];
+typedef struct { uint64_t frame; uint32_t draws; double gpu; uint64_t t; } perf_sample;
+static perf_sample g_perf[60];
+static pthread_mutex_t g_perf_mu = PTHREAD_MUTEX_INITIALIZER;
 static _Atomic long g_capture; static uint64_t g_cap_from, g_cap_to; static _Atomic int g_stats;
 static void snap(frec *r, uint64_t f) {
     r->frame = f; r->t = now_ns(); uint64_t pipes; vka_draw_stats(&r->draws, &r->skipped, &r->disp, &pipes);
     r->rp = vka_n_rp; r->bar = vka_n_bar + vka_n_sbar; vka_exec_counts(&r->ops, &r->subs, &r->rec_ns);   // PEANUTS: total barriers
+}
+static int cmp_double(const void *a, const void *b);
+__attribute__((visibility("default"))) int nxhost_perf_sample(float *out, int n) {
+    if (!out || n < 4) return 0;
+    double v[60], max = -1; int count = 0; uint64_t now = now_ns();
+    pthread_mutex_lock(&g_perf_mu);
+    for (int i = 0; i < 60; i++) if (g_perf[i].frame && now - g_perf[i].t <= 2000000000ull && g_perf[i].draws >= 1000 && g_perf[i].gpu >= 0) {
+        v[count++] = g_perf[i].gpu; if (g_perf[i].gpu > max) max = g_perf[i].gpu;
+    }
+    pthread_mutex_unlock(&g_perf_mu);
+    qsort(v, (size_t)count, sizeof v[0], cmp_double);
+    out[0] = (float)count; out[1] = count ? (float)v[(count - 1) / 2] : -1;
+    out[2] = count ? (float)v[(count - 1) * 9 / 10] : -1; out[3] = (float)max;
+    return count > 0;
+}
+static void perf_sample_frame(uint64_t f) {
+    if (f < 9) return;
+    uint64_t at = f - 9;
+    const frec *a = &g_rec[at % NREC], *b = &g_rec[(at + 1) % NREC];
+    if (a->frame != at || b->frame != at + 1) return;
+    double gpu = mtl_gpu_ms(at); if (gpu < 0) return;
+    uint64_t draws = b->draws - a->draws;
+    pthread_mutex_lock(&g_perf_mu);
+    g_perf[at % 60] = (perf_sample){at, draws > UINT32_MAX ? UINT32_MAX : (uint32_t)draws, gpu, now_ns()};
+    pthread_mutex_unlock(&g_perf_mu);
 }
 static void cap_line(uint64_t f) {   // frame f, once its GPU time is in (8 frames on)
     const frec *a = &g_rec[f % NREC], *b = &g_rec[(f + 1) % NREC];
@@ -151,11 +179,19 @@ static void cap_line(uint64_t f) {   // frame f, once its GPU time is in (8 fram
          (unsigned long long)(b->rp - a->rp), (unsigned long long)(b->bar - a->bar), (unsigned long long)(b->ops - a->ops), (unsigned long long)(b->subs - a->subs),
          (b->rec_ns - a->rec_ns) / 1e6, mtl_gpu_ms(f));
 }
+static int cmp_double(const void *a, const void *b) { double x = *(const double *)a, y = *(const double *)b; return (x > y) - (x < y); }
 static void stats_line(uint64_t f) {
     int n = 60; while (n > 1 && g_rec[(f - (uint64_t)n) % NREC].frame != f - (uint64_t)n) n--;
     const frec *a = &g_rec[(f - (uint64_t)n) % NREC], *b = &g_rec[f % NREC];
-    double k = n, gpu = 0; int ng = 0;
-    for (uint64_t i = f - (uint64_t)n; i < f; i++) { double g = mtl_gpu_ms(i); if (g >= 0) { gpu += g; ng++; } }
+    double k = n, gpu = 0, all[60], heavy[60]; int ng = 0, nh = 0;
+    for (uint64_t i = f - (uint64_t)n; i < f; i++) {
+        double g = mtl_gpu_ms(i);
+        uint64_t d = g_rec[(i + 1) % NREC].draws - g_rec[i % NREC].draws;
+        if (g >= 0) { gpu += g; all[ng++] = g; if (d >= 1000) heavy[nh++] = g; }
+    }
+    qsort(all, (size_t)ng, sizeof all[0], cmp_double); qsort(heavy, (size_t)nh, sizeof heavy[0], cmp_double);
+    double p50 = ng ? all[(ng - 1) / 2] : -1, p90 = ng ? all[(ng - 1) * 9 / 10] : -1;
+    double h50 = nh ? heavy[(nh - 1) / 2] : -1, h90 = nh ? heavy[(nh - 1) * 9 / 10] : -1;
     float fps[5] = {0}; nxhost_fps(fps, 5); uint64_t peak, placed = vka_mem_placed_bytes(&peak), img_gw; int img_n; uint64_t img = vka_tex_mem(&img_n, &img_gw);
     char sw[600] = ""; size_t sn = 0;
     pthread_mutex_lock(&g_emu);
@@ -165,6 +201,8 @@ static void stats_line(uint64_t f) {
          "%.0f clears / copies, %.1f submissions, recording %.2f ms, GPU %.2f ms (%d frames); placed memory %.0f MB (peak %.0f); images %.0f MB (%d; GPU-written %.0f MB, from storage %.0f MB); switches set live:%s",
          (unsigned long long)f, n, fps[0], fps[1], (b->t - a->t) / 1e6 / k, (b->draws - a->draws) / k, (b->skipped - a->skipped) / k, (b->disp - a->disp) / k, (b->rp - a->rp) / k,
          (b->bar - a->bar) / k, (b->ops - a->ops) / k, (b->subs - a->subs) / k, (b->rec_ns - a->rec_ns) / 1e6 / k, ng ? gpu / ng : -1.0, ng, placed / 1e6, peak / 1e6, img / 1e6, img_n, img_gw / 1e6, (img - img_gw) / 1e6, sn ? sw : " none");
+    VLOG("ctl: perf window %d frames: %.1f presents fps, %.0f draws/frame, GPU busy p50 %.2f ms p90 %.2f ms (%d samples); high-draw >=1000: %d samples, GPU p50 %.2f ms p90 %.2f ms",
+         n, fps[1], (b->draws - a->draws) / k, p50, p90, ng, nh, h50, h90);
     { char ab[400]; vka_tex_alias_stats(ab, sizeof ab); VLOG("ctl: %s", ab); }
     { char cb[700]; vka_tex_cache_stats(cb, sizeof cb); VLOG("ctl: %s", cb); }
     VLOG("ctl: shader images in their declared format: %u shaders, %u bindings in their own format instead", vka_shader_imgdecl_count(), vka_draw_imgdecl_fallbacks());   // PEANUTS: the exact total (vka_shader.c)
@@ -177,6 +215,7 @@ static void stats_line(uint64_t f) {
 }
 void vka_ctl_frame(uint64_t f) {   // mtl_set_frame: frame f begins
     snap(&g_rec[f % NREC], f);
+    perf_sample_frame(f);
     long c = atomic_load_explicit(&g_capture, memory_order_relaxed);
     if (c > 0) { if (!g_cap_from) { g_cap_from = f; g_cap_to = f + (uint64_t)c; VLOG("ctl: capture of frames %llu-%llu begins", (unsigned long long)f, (unsigned long long)(g_cap_to - 1)); } atomic_store(&g_capture, 0); }
     if (g_cap_from && f >= 9 && f - 9 >= g_cap_from) {   // GPU time is in 8 frames late

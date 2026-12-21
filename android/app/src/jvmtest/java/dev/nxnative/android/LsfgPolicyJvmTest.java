@@ -4,22 +4,22 @@ public final class LsfgPolicyJvmTest {
     private static void eq(int want, int got, String why) { if (want != got) throw new AssertionError(why + ": expected " + want + ", got " + got); }
     public static void main(String[] args) {
         LsfgPolicy.State s = new LsfgPolicy.State();
-        for (int i=0;i<12;i++) LsfgPolicy.sample(s, 28, i*33, false, false, 4);
-        eq(4, s.multiplier, "28 ms boundary does not lower");
-        LsfgPolicy.sample(s, 28.1f, 500, false, false, 4);
-        eq(3, s.multiplier, "above 28 lowers one level");
-        for (int i=0;i<60;i++) LsfgPolicy.sample(s, 41, 1000+i*33, false, false, 4);
-        if (s.multiplier > 2) throw new AssertionError("over 40 ms clamps at 2x");
-        // High load remains held; a single cool sample does not restore.
+        eq(4, LsfgPolicy.sample(s, 12, 28, 28, 28, 0, false, false, 4), "28 ms boundary does not lower");
+        eq(3, LsfgPolicy.sample(s, 12, 28.1f, 28.1f, 28.1f, 500, false, false, 4), "above 28 lowers one tier");
+        eq(2, LsfgPolicy.sample(s, 12, 90.9f, 104, 175, 1000, false, false, 4), "over 40 clamps to 2x or below");
+        // Mixed menu/world periods: the native high-draw window excludes the 192 draws / 0.4 ms menu frames.
+        // The high-draw data remains 4000 draws / ~90 ms, so it must not be diluted into an upshift.
+        LsfgPolicy.State mixed = new LsfgPolicy.State(); mixed.multiplier = 4;
+        eq(2, LsfgPolicy.sample(mixed, 1, 90, 90, 90, 1500, false, false, 4), "192-draw/0.4 ms menu cannot dilute 4000-draw/90 ms world: downgrade");
+        eq(2, LsfgPolicy.sample(mixed, 0, -1, -1, -1, 2000, false, false, 4), "menu-only window with no high-draw samples never restores");
+
         LsfgPolicy.State r = new LsfgPolicy.State();
-        for (int i=0;i<20;i++) LsfgPolicy.sample(r, 15, 1+i*500, false, false, 4);
-        eq(2, r.multiplier, "cool period starts but does not immediately restore");
-        LsfgPolicy.sample(r, 15, 10_001, false, false, 4);
-        eq(3, r.multiplier, "10 seconds cool restores one level");
-        LsfgPolicy.State h = new LsfgPolicy.State();
-        eq(2, LsfgPolicy.sample(h, 10, 0, true, false, 4), "yellow caps at 2");
-        eq(1, LsfgPolicy.sample(h, 10, 500, false, true, 4), "red forces 1x/off");
-        eq(1, LsfgPolicy.sample(h, 10, 1000, false, false, 4), "green starts hysteresis, no instant restore");
+        eq(2, LsfgPolicy.sample(r, 10, 15, 15, 15, 1, false, false, 4), "cool period starts without immediate restore");
+        eq(2, LsfgPolicy.sample(r, 10, 15, 15, 15, 9_999, false, false, 4), "under ten seconds stays put");
+        eq(3, LsfgPolicy.sample(r, 10, 15, 15, 15, 10_001, false, false, 4), "ten seconds high-draw cool restores one step");
+        eq(3, LsfgPolicy.sample(r, 0, -1, -1, -1, 20_002, false, false, 4), "no samples prevent another recovery step");
+        eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, true, false, 4), "yellow caps at 2x");
+        eq(1, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, false, true, 4), "red forces 1x/off");
         System.out.println("ok");
     }
 }

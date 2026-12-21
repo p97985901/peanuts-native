@@ -498,6 +498,29 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * the host's present, which draws them into the game's images (Overlay.Block, redrawn only when the text changed), so the window over the SurfaceView stays still; the
      * views show them only while the present does not (not yet drawn, DM_VK_OVERLAY=0, a failure), the top-right one set again only when its text changed
      */
+    private static String envValue(List<String> env, String key, String fallback) {
+        String found = fallback;
+        for (String line : env) if (line.startsWith(key + "=")) found = line.substring(key.length() + 1);
+        return found;
+    }
+
+    private void logPerformanceConfig(String id, List<String> env) {
+        if (!"0100F2C0115B6000".equals(id)) return;
+        String resolution = Prefs.startWindow(this, id);
+        boolean handheld = ScreenMode.fixed(id) != null || "0".equals(envValue(env, "DM_OPMODE", String.valueOf(1 - ScreenMode.mode(this, id))));
+        String ndsr = envValue(env, "DM_VK_NDSR", "0");
+        String sgsr = envValue(env, "DM_VK_PRESENT_SGSR", "0");
+        String present = envValue(env, "DM_PRESENT_HZ", "display default");
+        String vsync = envValue(env, "DM_VSYNC_HZ", "display default");
+        String fg = envValue(env, "DM_LSFG", Lsfg.on(this, id) ? "1" : "0");
+        String mult = envValue(env, "DM_LSFG_MULT", String.valueOf(Lsfg.multiplier(this)));
+        String stretch = envValue(env, "DM_VK_STRETCH", Prefs.stretch(this, id) ? "1" : "0");
+        String skin = envValue(env, "DM_VK_SKIN_OPT", "1 (default)");
+        Native.note("[perf-config] internal=" + resolution + (handheld ? " handheld" : " base")
+                + "; NDSR=" + ndsr + "; PRESENT_SGSR=" + sgsr + "; PRESENT/VSYNC=" + present + "/" + vsync
+                + "; LSFG=" + fg + " multiplier=" + mult + "; stretch=" + stretch + "; DM_VK_SKIN_OPT=" + skin);
+    }
+
     private void adaptiveGraphicsTick() {
         if (!started || stopped || paused || !resumedNow) return;
         String id = titleId();
@@ -518,13 +541,15 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 } catch (Exception e) { Native.note("[adaptive] NDSR thermal override could not be written: " + e.getMessage()); }
             } else GameUpscaler.push(this, id);
         }
-        float[] frame = new float[6];
-        float gpu = Native.fps(frame) ? frame[5] : -1;
+        float[] perf = new float[4];
+        boolean sampled = Native.performanceSample(perf);
+        int highCount = sampled ? Math.round(perf[0]) : 0;
+        float p50 = sampled ? perf[1] : -1, p90 = sampled ? perf[2] : -1, max = sampled ? perf[3] : -1;
         int requested = Lsfg.multiplier(this);
-        int adapted = LsfgPolicy.sample(lsfgPolicy, gpu, android.os.SystemClock.elapsedRealtime(), yellow, red, requested);
+        int adapted = LsfgPolicy.sample(lsfgPolicy, highCount, p50, p90, max, android.os.SystemClock.elapsedRealtime(), yellow, red, requested);
         if (adapted != lastAdaptiveMult) {
             Native.frameGenSet(Lsfg.on(this, id) && adapted >= 2, Math.max(2, adapted), Lsfg.target(this), Lsfg.flow(this));
-            Native.note("[adaptive] LSFG multiplier " + (lastAdaptiveMult < 0 ? "initial" : lastAdaptiveMult + "x ->") + adapted + "x (GPU " + (gpu < 0 ? "unavailable" : String.format(Locale.ROOT, "%.1f ms", gpu)) + ", thermal " + new String[]{"green", "yellow", "red"}[band] + ")");
+            Native.note("[adaptive] LSFG multiplier " + (lastAdaptiveMult < 0 ? "initial" : lastAdaptiveMult + "x ->") + adapted + "x (high-draw samples=" + highCount + ", GPU p50=" + p50 + " p90=" + p90 + " max=" + max + " ms, thermal " + new String[]{"green", "yellow", "red"}[band] + ")");
             lastAdaptiveMult = adapted;
         }
     }
@@ -811,6 +836,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             // PEANUTS: and a game that starts at its default limit (FrameRateCaps.defaultLimit), which its profile's own limit (none for opt-in present pacing) is not
             if (Prefs.chosenFpsCap(this, id) || FrameRateCaps.ownedBefore(prof)) { int pace = Prefs.paceCap(this, id); env.add("DM_FPS_LIMIT=" + limitRate(pace)); }   // PEANUTS: limitRate, at most the display's highest rate
         } else if (cap >= 0) env.add("DM_FPS_TARGET=" + cap);
+        if ("0100F2C0115B6000".equals(id)) { env.add("DM_PRESENT_INTERVAL=game"); env.add("DM_PRESENT_HZ=60"); env.add("DM_VSYNC_HZ=60"); }
         if (prof != null && prof.thermalCap) env.add("DM_THERMAL_CAP=1");   // PEANUTS: thermal_cap: rates above 30 hold 30 while the phone is hot (opt-in; an env.txt DM_THERMAL_CAP=0 comes later and wins)
         if (prof != null && prof.elapsedFrameStep) env.add("DM_FPS_ELAPSED_STEP=1");   // fps_step_elapsed: the host steps the game clock by elapsed time at a cap (loader.c dm_fps_state_apply; an env.txt line comes later and wins)
         if (Prefs.steps(id) && Prefs.hold60(this, id)) env.add("DM_FPS_HOLD60=1");   // Hold 60 fps: one step a frame at the cap of 60 (the in-game panel changes it live)
@@ -1199,6 +1225,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             if (!testApp() && user.removeIf(kv -> kv.startsWith("DM_TEST_CRASH="))) unknownNotes.add("[nxlaunch] DM_TEST_CRASH not taken: the test app only");
             dev.peanuts.play.PlayMode.complete(this, env, user);   // PEANUTS: a Local start's mods value from what it runs, its Wi-Fi lock and room beacon; online play's lines when the start goes online (PlayMode)
             env.addAll(user);
+            logPerformanceConfig(id, env);
             // oe::ExecuteProgram: the launch parameter the program before this one handed over (ProgramSwitchActivity), after the user's lines so that none replaces it
             String oeParam = getIntent().getStringExtra("oe_launch_param");
             if (oeParam != null) env.add("DM_LAUNCH_PARAM=" + oeParam);

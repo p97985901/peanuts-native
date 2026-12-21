@@ -104,4 +104,6 @@ typedef struct { size_t nwords; int lowered; char why[160]; } vka_addr64_res;
 uint32_t *vka_spv_lower_addr64(vka_addr64_res *lo, const uint32_t *spv, size_t nspv);
 // Whether every module made goes through vka_spv_lower_addr64: sw the DM_VK_I64_ADDR_LOWER value (-1 unset, 0 off, else on), has_int64 the device's shaderInt64
 static inline int vka_spv_addr64_wanted(int sw, int has_int64) { return sw < 0 ? !has_int64 : sw != 0; }
+// Multi-bone vertex skinning rewrite (vka_shader.c): NULL when the module is not a matching matrix-skinning shader.
+uint32_t *vka_spv_skin_opt(const uint32_t *w, size_t nw, size_t *out_nw, int *bones, int *dots, char *err, size_t errn);
 // PEANUTS end

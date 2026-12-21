@@ -363,7 +363,9 @@ static int claim_pass(const uint32_t *w, size_t nw, uint32_t binding, const uint
     // New ids: types missing, the claim buffer's types and variable, the constants, the guard variable
     uint32_t mk_bool = t_bool ? 0 : nb++, mk_i32 = t_i32 ? 0 : nb++; if (!t_bool) t_bool = mk_bool; if (!t_i32) t_i32 = mk_i32;
     uint32_t mk_pin = p_in_i32 && !mk_i32 ? 0 : nb++, mk_ppb = p_priv_bool && !mk_bool ? 0 : nb++, mk_pu = p_uni_u32 ? 0 : nb++;
-    if (mk_pin) p_in_i32 = mk_pin; if (mk_ppb) p_priv_bool = mk_ppb; if (mk_pu) p_uni_u32 = mk_pu;
+    if (mk_pin) p_in_i32 = mk_pin;
+    if (mk_ppb) p_priv_bool = mk_ppb;
+    if (mk_pu) p_uni_u32 = mk_pu;
     uint32_t mk_prim = prim_var ? 0 : nb++; if (!prim_var) prim_var = mk_prim;
     uint32_t rta = nb++, st = nb++, pst = nb++, cvar = nb++, c0 = nb++, c1 = nb++, gvar = nb++;
     if (!put_n(o, w, 5)) FAIL("out of memory");
@@ -2493,7 +2495,8 @@ static int spv_walk(const char *k, const uint32_t *in, size_t len, size_t *j, ui
             case 'l': ++*j; break;
             case 's': { int end = 0;
                         while (*j < len && !end) { uint32_t x = in[(*j)++]; end = !(x & 0xff) || !(x & 0xff00) || !(x & 0xff0000) || !(x & 0xff000000); }
-                        if (!end) return 0; break; }
+                        if (!end) return 0;
+                        break; }
             case 'n': *j = len; break;
             case 'w': if (*j + 2 > len) return 0; pos[(*np)++] = (uint32_t)*j + 1; *j += 2; break;   // a one-word case literal (a 64-bit selector is refused by its type), its label
             case 'g': if (*j + 2 > len) return 0; pos[(*np)++] = (uint32_t)*j; *j += 2; break;
@@ -2591,5 +2594,731 @@ done:
     free(kind); free(type_of); free(vec_of); free(pos);
     if (why) { snprintf(lo->why, sizeof lo->why, "%s", why); free(o.w); lo->lowered = 0; lo->nwords = 0; return NULL; }
     return o.w;   // NULL when the module declares no Int64
+}
+// PEANUTS end
+
+// PEANUTS: targeted multi-bone skinning optimizer from the feature pack; isolated hunk only.
+enum { SK_ExtInstImport = 11, SK_MemoryModel = 14, SK_TypeBool = 20, SK_TypeInt = 21, SK_TypeFloat = 22, SK_TypeVector = 23, SK_TypeArray = 28, SK_TypeStruct = 30,
+       SK_TypePointer = 32, SK_Constant = 43, SK_Function = 54, SK_FunctionParameter = 55, SK_FunctionEnd = 56, SK_FunctionCall = 57, SK_Variable = 59, SK_Load = 61,
+       SK_Store = 62, SK_CopyMemory = 63, SK_CopyMemorySized = 64, SK_AccessChain = 65, SK_InBoundsAccessChain = 66, SK_CompositeExtract = 81, SK_ImageWrite = 99,
+       SK_Bitcast = 124, SK_IAdd = 128, SK_FAdd = 129, SK_IMul = 132, SK_FMul = 133, SK_INotEqual = 171, SK_FUnordNotEqual = 183, SK_ShiftRightLogical = 194,
+       SK_ShiftLeftLogical = 196, SK_BitwiseOr = 197, SK_ControlBarrier = 224, SK_MemoryBarrier = 225, SK_AtomicStore = 228, SK_Phi = 245, SK_LoopMerge = 246,
+       SK_SelectionMerge = 247, SK_Label = 248, SK_Branch = 249, SK_BranchConditional = 250, SK_Switch = 251, SK_Kill = 252, SK_Return = 253, SK_ReturnValue = 254,
+       SK_Unreachable = 255, SK_LifetimeStart = 256, SK_LifetimeStop = 257, SK_TerminateInvocation = 4416, SK_DemoteToHelper = 5380, SK_Fma = 50,
+       SK_SCUniform = 2, SK_SCInput = 1 };
+
+static int sk_lit(uint32_t op, uint32_t k) {
+    if (op == SK_ImageWrite) return k == 4;
+    return pf_lit(op, k);
+}
+static int sk_has_res(uint32_t op) {
+    switch (op) {
+    case SK_Store: case SK_CopyMemory: case SK_CopyMemorySized: case SK_ImageWrite: case SK_AtomicStore:
+    case SK_ControlBarrier: case SK_MemoryBarrier: case SK_LifetimeStart: case SK_LifetimeStop:
+    case SK_SelectionMerge: case SK_LoopMerge: case SK_Branch: case SK_BranchConditional: case SK_Switch:
+    case SK_Kill: case SK_Return: case SK_ReturnValue: case SK_Unreachable: case SK_FunctionEnd:
+    case SK_TerminateInvocation: case SK_DemoteToHelper: case SK_Label:
+    case 218: case 219: case 220: case 221:   // EmitVertex / EndPrimitive / EmitStreamVertex / EndStreamPrimitive
+        return 0;
+    default: return 1;
+    }
+}
+static uint32_t sk_op_first(uint32_t op, uint32_t len) {
+    switch (op) {
+    case SK_Label: case SK_Return: case SK_Kill: case SK_Unreachable: case SK_FunctionEnd:
+    case SK_TerminateInvocation: case SK_DemoteToHelper: case 218: case 219: case 220: case 221:
+        return len;
+    case SK_Function: case SK_FunctionParameter:
+        return len;
+    default:
+        return sk_has_res(op) ? 3u : 1u;
+    }
+}
+
+typedef struct { size_t off; uint32_t len, op, blk, res; uint8_t dead; } sk_inst_t;
+enum { SK_MAX_BONES = 32, SK_MAX_DOTS = 16 };
+typedef struct {
+    uint32_t idx_id, w_id, loc, comp;
+    uint32_t load_id[3][4], ac_id[3][4];
+    uint32_t dot_id[SK_MAX_DOTS], uw_id[SK_MAX_DOTS], row_of[SK_MAX_DOTS];
+    uint32_t vx[SK_MAX_DOTS], vy[SK_MAX_DOTS], vz[SK_MAX_DOTS], vw[SK_MAX_DOTS];
+    uint8_t wkind[SK_MAX_DOTS];   // 0 none, 1 FAdd(u2, c3), 2 Fma(c3, vw, u2)
+    uint32_t idx_in_var, idx_in_comp_c, idx_ac_rtype, idx_ac_inst, idx_ld_inst, idx_bc_inst;
+    uint32_t w_in_var, w_in_comp_c, w_ac_rtype, w_ac_inst, w_ld_inst;
+    uint8_t idx_sinkable, w_sinkable;
+} sk_bone_t;
+
+static uint32_t sk_unbc(uint32_t id, uint32_t bound, const uint32_t *def_inst, const sk_inst_t *insts, const uint32_t *w, uint32_t *chain, int *nc, int maxc) {
+    for (int hop = 0; hop < 8 && id < bound; hop++) {
+        uint32_t ii = def_inst[id];
+        if (ii == UINT32_MAX || insts[ii].op != SK_Bitcast || insts[ii].len != 4) break;
+        if (chain && *nc < maxc) chain[(*nc)++] = id;
+        id = w[insts[ii].off + 3];
+    }
+    return id;
+}
+
+static int sk_trace_word(uint32_t word_id, uint32_t bound, const uint32_t *def_inst, const sk_inst_t *insts, const uint32_t *w,
+                         const uint8_t *isconst, const uint32_t *cval, uint32_t *out_src, uint32_t *out_elem, uint32_t *chain, int *nc, int maxc) {
+    uint32_t w_id = sk_unbc(word_id, bound, def_inst, insts, w, chain, nc, maxc);
+    if (w_id >= bound || def_inst[w_id] == UINT32_MAX) return 0;
+    uint32_t add_w = 0;
+    if (insts[def_inst[w_id]].op == SK_IAdd && insts[def_inst[w_id]].len == 5) {
+        uint32_t a1 = w[insts[def_inst[w_id]].off + 3], a2 = w[insts[def_inst[w_id]].off + 4], next = 0;
+        if (a2 < bound && isconst[a2] && cval[a2] < 4) { add_w = cval[a2]; next = a1; }
+        else if (a1 < bound && isconst[a1] && cval[a1] < 4) { add_w = cval[a1]; next = a2; }
+        else return 0;
+        if (chain && *nc < maxc) chain[(*nc)++] = w_id;
+        w_id = sk_unbc(next, bound, def_inst, insts, w, chain, nc, maxc);
+        if (w_id >= bound || def_inst[w_id] == UINT32_MAX) return 0;
+    }
+    const sk_inst_t *wi = &insts[def_inst[w_id]];
+    if (wi->op != SK_ShiftRightLogical || wi->len != 5) return 0;
+    uint32_t s2b = w[wi->off + 4]; if (s2b >= bound || !isconst[s2b] || cval[s2b] != 2) return 0;
+    if (chain && *nc < maxc) chain[(*nc)++] = w_id;
+    uint32_t b_id = sk_unbc(w[wi->off + 3], bound, def_inst, insts, w, chain, nc, maxc);
+    if (b_id >= bound || def_inst[b_id] == UINT32_MAX) return 0;
+    uint32_t row_b = 0;
+    if (insts[def_inst[b_id]].op == SK_IAdd && insts[def_inst[b_id]].len == 5) {
+        uint32_t a1 = w[insts[def_inst[b_id]].off + 3], a2 = w[insts[def_inst[b_id]].off + 4], next = 0;
+        if (a2 < bound && isconst[a2] && cval[a2] < 48 && (cval[a2] & 3u) == 0) { row_b = cval[a2]; next = a1; }
+        else if (a1 < bound && isconst[a1] && cval[a1] < 48 && (cval[a1] & 3u) == 0) { row_b = cval[a1]; next = a2; }
+        else return 0;
+        if (chain && *nc < maxc) chain[(*nc)++] = b_id;
+        b_id = sk_unbc(next, bound, def_inst, insts, w, chain, nc, maxc);
+        if (b_id >= bound || def_inst[b_id] == UINT32_MAX) return 0;
+    }
+    const sk_inst_t *bi = &insts[def_inst[b_id]];
+    if (bi->op != SK_IMul || bi->len != 5) return 0;
+    uint32_t m1 = w[bi->off + 3], m2 = w[bi->off + 4], src = 0;
+    if (m2 < bound && isconst[m2] && cval[m2] == 48) src = m1;
+    else if (m1 < bound && isconst[m1] && cval[m1] == 48) src = m2;
+    else return 0;
+    if (chain && *nc < maxc) chain[(*nc)++] = b_id;
+    uint32_t bytes = row_b + add_w * 4u;
+    if (bytes & 3u) return 0;
+    uint32_t elem = bytes >> 2;
+    if (elem >= 12) return 0;
+    *out_src = src; *out_elem = elem;
+    return 1;
+}
+
+static int sk_trace_c5(uint32_t ac_ii, uint32_t v_ubo, uint32_t bound, const uint32_t *def_inst, const sk_inst_t *insts, const uint32_t *w,
+                       const uint8_t *isconst, const uint32_t *cval, uint32_t *out_src, uint32_t *out_row, uint32_t *out_col, uint32_t *out_mem0,
+                       uint32_t *chain, int *nc) {
+    const uint32_t *ac = w + insts[ac_ii].off;
+    if ((insts[ac_ii].op != SK_AccessChain && insts[ac_ii].op != SK_InBoundsAccessChain) || insts[ac_ii].len != 7) return 0;
+    if (ac[3] != v_ubo || ac[4] >= bound || !isconst[ac[4]] || cval[ac[4]] != 0 || ac[6] >= bound) return 0;
+    *nc = 0;
+    uint32_t v = sk_unbc(ac[5], bound, def_inst, insts, w, chain, nc, 32);
+    if (v >= bound || def_inst[v] == UINT32_MAX) return 0;
+    const sk_inst_t *vi = &insts[def_inst[v]];
+    if (vi->op != SK_ShiftRightLogical || vi->len != 5) return 0;
+    uint32_t s2 = w[vi->off + 4]; if (s2 >= bound || !isconst[s2] || cval[s2] != 2) return 0;
+    if (*nc < 32) chain[(*nc)++] = v;
+    uint32_t src = 0, elem = 0;
+    if (!sk_trace_word(w[vi->off + 3], bound, def_inst, insts, w, isconst, cval, &src, &elem, chain, nc, 32)) return 0;
+
+    uint32_t col_exp = 0;
+    if (isconst[ac[6]] && cval[ac[6]] < 4) {
+        col_exp = cval[ac[6]];
+    } else if (def_inst[ac[6]] != UINT32_MAX) {
+        const sk_inst_t *ci = &insts[def_inst[ac[6]]];
+        if (ci->op != 199 /*OpBitwiseAnd*/ || ci->len != 5) return 0;
+        uint32_t k1 = w[ci->off + 3], k2 = w[ci->off + 4], cw = 0;
+        if (k2 < bound && isconst[k2] && cval[k2] == 3) cw = k1;
+        else if (k1 < bound && isconst[k1] && cval[k1] == 3) cw = k2;
+        else return 0;
+        if (*nc < 32) chain[(*nc)++] = ac[6];
+        uint32_t c_src = 0, c_elem = 0;
+        if (!sk_trace_word(cw, bound, def_inst, insts, w, isconst, cval, &c_src, &c_elem, chain, nc, 32)) return 0;
+        if (c_src != src) return 0;
+        col_exp = c_elem & 3u;
+    } else return 0;
+
+    if ((elem & 3u) != col_exp) return 0;
+    *out_src = src; *out_row = elem >> 2; *out_col = elem & 3u; *out_mem0 = ac[4];
+    return 1;
+}
+
+uint32_t *vka_spv_skin_opt(const uint32_t *w, size_t nw, size_t *out_nw, int *bones_out, int *dots_out, char *err, size_t errn) {
+#define SK_FAIL(...) do { if (err && errn) snprintf(err, errn, __VA_ARGS__); goto done; } while (0)
+    if (err && errn) err[0] = 0;
+    if (bones_out) *bones_out = 0;
+    if (dots_out) *dots_out = 0;
+    if (out_nw) *out_nw = 0;
+    if (nw < 5 || w[0] != 0x07230203 || !w[3] || w[3] > 0x3fffff) return NULL;
+    uint32_t bound = w[3];
+
+    uint32_t *cval = calloc(bound, 4), *ctype = calloc(bound, 4), *ptee = calloc(bound, 4), *psc = calloc(bound, 4);
+    uint32_t *vsc = calloc(bound, 4), *vtype = calloc(bound, 4), *loc = malloc(bound * 4), *arr_len = calloc(bound, 4);
+    uint32_t *def_inst = malloc(bound * 4), *rtype = calloc(bound, 4), *nuses = calloc(bound, 4), *uoff = calloc((size_t)bound + 1, 4);
+    uint8_t *isconst = calloc(bound, 1), *is_v4arr_st = calloc(bound, 1), *has_deco = calloc(bound, 1), *cand_dead = calloc(bound, 1);
+    sk_inst_t *insts = NULL; uint32_t *ulist = NULL, *lbl_blk = NULL, *blk_lbl = NULL, *cone = NULL;
+    sk_bone_t *bones = calloc(SK_MAX_BONES, sizeof *bones);
+    vec_t o = {0};
+    uint32_t *ret = NULL;
+
+    if (!cval || !ctype || !ptee || !psc || !vsc || !vtype || !loc || !arr_len || !def_inst || !rtype || !nuses || !uoff ||
+        !isconst || !is_v4arr_st || !has_deco || !cand_dead || !bones) SK_FAIL("out of memory");
+    memset(loc, 0xff, bound * 4);
+    memset(def_inst, 0xff, bound * 4);
+
+    // Pass 1: globals, types, constants, UBO struct candidates, and count function instructions
+    uint32_t glsl = 0, t_bool = 0, t_f32 = 0, t_u32 = 0, t_i32 = 0, t_v4f = 0, p_ubo_v4f = 0;
+    uint32_t c_0f = 0, c_0u = 0, c_1u = 0, c_2u = 0, c_3u = 0;
+    size_t first_fn = nw, fn_end = nw, ninst = 0; int nfuncs = 0, mem_ok = 0;
+    uint32_t ubo_cands[32]; int n_uboc = 0;
+    for (size_t i = 5; i < nw;) {
+        uint32_t op = w[i] & 0xffff, len = w[i] >> 16;
+        if (!len || len > nw - i) SK_FAIL("malformed instruction");
+        if (op == SK_Function) {
+            nfuncs++;
+            if (first_fn == nw) first_fn = i;
+        }
+        if (nfuncs == 0) {
+            if (op == SK_ExtInstImport && len >= 6 && !memcmp(w + i + 2, "GLSL.std.450", 13)) glsl = w[i + 1];
+            else if (op == SK_MemoryModel && len == 3 && w[i + 1] == 0 && w[i + 2] == 1) mem_ok = 1;
+            else if (op == SK_TypeBool && len == 2 && !t_bool) t_bool = w[i + 1];
+            else if (op == SK_TypeFloat && len == 3 && w[i + 2] == 32 && !t_f32) t_f32 = w[i + 1];
+            else if (op == SK_TypeInt && len == 4 && w[i + 2] == 32) { if (w[i + 3] && !t_i32) t_i32 = w[i + 1]; else if (!w[i + 3] && !t_u32) t_u32 = w[i + 1]; }
+            else if (op == SK_TypeVector && len == 4 && t_f32 && w[i + 2] == t_f32 && w[i + 3] == 4 && !t_v4f) t_v4f = w[i + 1];
+            else if (op == SK_TypeArray && len == 4 && w[i + 1] < bound && t_v4f && w[i + 2] == t_v4f && w[i + 3] < bound && isconst[w[i + 3]] && cval[w[i + 3]] >= 48) arr_len[w[i + 1]] = 1;
+            else if (op == SK_TypeStruct && len == 3 && w[i + 1] < bound && w[i + 2] < bound && arr_len[w[i + 2]]) is_v4arr_st[w[i + 1]] = 1;
+            else if (op == SK_TypePointer && len == 4 && w[i + 1] < bound) {
+                psc[w[i + 1]] = w[i + 2] + 1; ptee[w[i + 1]] = w[i + 3];
+                if (w[i + 2] == SK_SCUniform && w[i + 3] == t_v4f && t_v4f && !p_ubo_v4f) p_ubo_v4f = w[i + 1];
+            } else if (op == SK_Constant && len == 4 && w[i + 2] < bound) {
+                uint32_t tid = w[i + 1], cid = w[i + 2], val = w[i + 3];
+                ctype[cid] = tid; cval[cid] = val; isconst[cid] = 1;
+                if (t_f32 && tid == t_f32 && val == 0u && !c_0f) c_0f = cid;
+                if (t_u32 && tid == t_u32) {
+                    if (val == 0u && !c_0u) c_0u = cid; else if (val == 1u && !c_1u) c_1u = cid;
+                    else if (val == 2u && !c_2u) c_2u = cid; else if (val == 3u && !c_3u) c_3u = cid;
+                }
+            } else if (op == SK_Variable && len >= 4 && w[i + 2] < bound) {
+                uint32_t vt = w[i + 1], vid = w[i + 2], sc = w[i + 3];
+                vtype[vid] = vt; vsc[vid] = sc + 1;
+                if (sc == SK_SCUniform && vt < bound && psc[vt] == SK_SCUniform + 1 && ptee[vt] < bound && is_v4arr_st[ptee[vt]] && n_uboc < 32)
+                    ubo_cands[n_uboc++] = vid;
+            } else if ((op == OpDecorate || op == OpDecorateId || op == OpDecorateString) && len >= 3 && w[i + 1] < bound) {
+                has_deco[w[i + 1]] = 1;
+                if (op == OpDecorate && len >= 4 && w[i + 2] == DecLocation) loc[w[i + 1]] = w[i + 3];
+            }
+        } else if (nfuncs == 1) {
+            if (fn_end == nw) { ninst++; if (op == SK_FunctionEnd) fn_end = i + len; }
+        }
+        i += len;
+    }
+    if (nfuncs != 1 || first_fn == nw || fn_end != nw || !glsl || !mem_ok || !t_f32 || !t_v4f || !n_uboc || ninst < 64) goto done;
+
+    insts = calloc(ninst, sizeof *insts);
+    if (!insts) SK_FAIL("out of memory");
+    uint32_t nblks = 0, cur_blk = UINT32_MAX;
+    size_t idx = 0;
+    for (size_t i = first_fn; i < nw;) {
+        uint32_t op = w[i] & 0xffff, len = w[i] >> 16;
+        if (op == SK_Label) { if (cur_blk == UINT32_MAX) cur_blk = 0; else cur_blk = nblks; nblks++; }
+        insts[idx] = (sk_inst_t){i, len, op, cur_blk == UINT32_MAX ? 0 : cur_blk, 0, 0};
+        uint32_t r = 0;
+        if (op == SK_Label && len >= 2) r = w[i + 1];
+        else if (sk_has_res(op) && op != SK_Function && op != SK_FunctionParameter && len >= 3) { r = w[i + 2]; if (r < bound) rtype[r] = w[i + 1]; }
+        if (r && r < bound) {
+            if (has_deco[r]) goto done;   // do not touch functions whose local SSA ids are decorated
+            insts[idx].res = r; def_inst[r] = (uint32_t)idx;
+        }
+        uint32_t first = sk_op_first(op, len);
+        for (uint32_t k = first; k < len; k++) {
+            if (sk_lit(op, k)) continue;
+            uint32_t id = w[i + k];
+            if (id < bound) nuses[id]++;
+        }
+        idx++; i += len;
+    }
+    if (!nblks) goto done;
+    lbl_blk = malloc(bound * 4); blk_lbl = calloc(nblks, 4);
+    if (!lbl_blk || !blk_lbl) SK_FAIL("out of memory");
+    memset(lbl_blk, 0xff, bound * 4);
+    for (size_t i = 0; i < ninst; i++) if (insts[i].op == SK_Label && insts[i].len >= 2 && w[insts[i].off + 1] < bound) {
+        lbl_blk[w[insts[i].off + 1]] = insts[i].blk; blk_lbl[insts[i].blk] = w[insts[i].off + 1];
+    }
+
+    uint64_t total_u = 0;
+    for (uint32_t id = 0; id < bound; id++) { uoff[id] = (uint32_t)total_u; total_u += nuses[id]; }
+    uoff[bound] = (uint32_t)total_u;
+    ulist = malloc((total_u ? total_u : 1) * 4);
+    uint32_t *ufill = calloc(bound, 4);
+    if (!ulist || !ufill) SK_FAIL("out of memory");
+    for (size_t i = 0; i < ninst; i++) {
+        uint32_t op = insts[i].op, len = insts[i].len, first = sk_op_first(op, len);
+        for (uint32_t k = first; k < len; k++) {
+            if (sk_lit(op, k)) continue;
+            uint32_t id = w[insts[i].off + k];
+            if (id < bound) ulist[uoff[id] + (ufill[id]++)] = (uint32_t)i;
+        }
+    }
+    free(ufill);
+
+    // Pick the UBO candidate whose every user matches the bone-matrix 48-byte stride load pattern
+    uint32_t v_ubo = 0, struct_mem_0 = 0;
+    int nbones = 0;
+    uint32_t chain_tmp[32]; int nc_tmp = 0;
+    for (int ci = 0; ci < n_uboc && !v_ubo; ci++) {
+        uint32_t cand = ubo_cands[ci];
+        if (nuses[cand] < 48) continue;
+        int ok = 1, tb = 0; uint32_t mem0 = 0;
+        memset(bones, 0, SK_MAX_BONES * sizeof *bones);
+        for (uint32_t ui = uoff[cand]; ui < uoff[cand + 1] && ok; ui++) {
+            uint32_t ac_ii = ulist[ui], ac_res = insts[ac_ii].res;
+            if (!ac_res || nuses[ac_res] != 1) { ok = 0; break; }
+            uint32_t ld_ii = ulist[uoff[ac_res]];
+            if (insts[ld_ii].op != SK_Load || !insts[ld_ii].res || w[insts[ld_ii].off + 1] != t_f32) { ok = 0; break; }
+            uint32_t src = 0, row = 0, col = 0, m0 = 0;
+            if (!sk_trace_c5(ac_ii, cand, bound, def_inst, insts, w, isconst, cval, &src, &row, &col, &m0, chain_tmp, &nc_tmp)) { ok = 0; break; }
+            if (!mem0) mem0 = m0; else if (mem0 != m0) { ok = 0; break; }
+            int bi = -1;
+            for (int b = 0; b < tb; b++) if (bones[b].idx_id == src) { bi = b; break; }
+            if (bi < 0) { if (tb >= SK_MAX_BONES) { ok = 0; break; } bi = tb++; bones[bi].idx_id = src; }
+            if (bones[bi].load_id[row][col]) { ok = 0; break; }
+            bones[bi].load_id[row][col] = insts[ld_ii].res;
+            bones[bi].ac_id[row][col] = ac_res;
+        }
+        if (ok && tb >= 4) {
+            for (int b = 0; b < tb && ok; b++)
+                for (int r = 0; r < 3 && ok; r++) for (int c = 0; c < 4; c++) if (!bones[b].load_id[r][c]) ok = 0;
+            if (ok) { v_ubo = cand; nbones = tb; struct_mem_0 = mem0; }
+        }
+    }
+    if (!v_ubo) goto done;   // not a skinning shader
+
+    // Verify each bone's dot products and weight scaling
+    int ndots = -1;
+    for (int b = 0; b < nbones; b++) {
+        int kd = 0; uint32_t wb = 0;
+        for (uint32_t r = 0; r < 3; r++) {
+            uint32_t c0 = bones[b].load_id[r][0], c1 = bones[b].load_id[r][1], c2 = bones[b].load_id[r][2], c3 = bones[b].load_id[r][3];
+            uint32_t exp_u = nuses[c0];
+            if (!exp_u || nuses[c1] != exp_u || nuses[c2] != exp_u || nuses[c3] > exp_u) SK_FAIL("mismatched row user counts");
+            for (uint32_t ui = uoff[c0]; ui < uoff[c0 + 1]; ui++) {
+                if (kd >= SK_MAX_DOTS) SK_FAIL("too many dots");
+                uint32_t ii0 = ulist[ui]; const sk_inst_t *s0 = &insts[ii0];
+                if (s0->op != SK_FMul || s0->len != 5 || nuses[s0->res] != 1) SK_FAIL("bad c0 user");
+                uint32_t vx = (w[s0->off + 3] == c0) ? w[s0->off + 4] : w[s0->off + 3];
+                uint32_t ii1 = ulist[uoff[s0->res]]; const sk_inst_t *s1 = &insts[ii1];
+                if (s1->op != OpExtInst || s1->len != 8 || w[s1->off + 3] != glsl || w[s1->off + 4] != SK_Fma || nuses[s1->res] != 1) SK_FAIL("bad c1 user");
+                if (w[s1->off + 7] != s0->res || (w[s1->off + 5] != c1 && w[s1->off + 6] != c1)) SK_FAIL("bad c1 fma");
+                uint32_t vy = (w[s1->off + 5] == c1) ? w[s1->off + 6] : w[s1->off + 5];
+                uint32_t ii2 = ulist[uoff[s1->res]]; const sk_inst_t *s2 = &insts[ii2];
+                if (s2->op != OpExtInst || s2->len != 8 || w[s2->off + 3] != glsl || w[s2->off + 4] != SK_Fma || nuses[s2->res] != 1) SK_FAIL("bad c2 user");
+                if (w[s2->off + 7] != s1->res || (w[s2->off + 5] != c2 && w[s2->off + 6] != c2)) SK_FAIL("bad c2 fma");
+                uint32_t vz = (w[s2->off + 5] == c2) ? w[s2->off + 6] : w[s2->off + 5];
+
+                uint32_t ii3 = ulist[uoff[s2->res]]; const sk_inst_t *s3 = &insts[ii3];
+                uint32_t dot_res = s2->res, vw = 0; uint8_t wkind = 0;
+                if (s3->op == SK_FAdd && s3->len == 5 && (w[s3->off + 3] == c3 || w[s3->off + 4] == c3) && (w[s3->off + 3] == s2->res || w[s3->off + 4] == s2->res)) {
+                    wkind = 1; dot_res = s3->res;
+                } else if (s3->op == OpExtInst && s3->len == 8 && w[s3->off + 3] == glsl && w[s3->off + 4] == SK_Fma &&
+                           w[s3->off + 7] == s2->res && (w[s3->off + 5] == c3 || w[s3->off + 6] == c3)) {
+                    wkind = 2; dot_res = s3->res; vw = (w[s3->off + 5] == c3) ? w[s3->off + 6] : w[s3->off + 5];
+                }
+                if (nuses[dot_res] != 1) SK_FAIL("dot has multiple users");
+                uint32_t iiw = ulist[uoff[dot_res]]; const sk_inst_t *sw = &insts[iiw];
+                uint32_t w_cand = 0;
+                if (sw->op == SK_FMul && sw->len == 5) {
+                    w_cand = (w[sw->off + 3] == dot_res) ? w[sw->off + 4] : w[sw->off + 3];
+                } else if (sw->op == OpExtInst && sw->len == 8 && w[sw->off + 3] == glsl && w[sw->off + 4] == SK_Fma &&
+                           (w[sw->off + 5] == dot_res || w[sw->off + 6] == dot_res)) {
+                    w_cand = (w[sw->off + 5] == dot_res) ? w[sw->off + 6] : w[sw->off + 5];
+                } else SK_FAIL("bad dot weight user");
+                if (!wb) wb = w_cand; else if (wb != w_cand) SK_FAIL("bone uses multiple weights");
+                bones[b].row_of[kd] = r; bones[b].vx[kd] = vx; bones[b].vy[kd] = vy; bones[b].vz[kd] = vz;
+                bones[b].vw[kd] = vw; bones[b].wkind[kd] = wkind;
+                bones[b].dot_id[kd] = dot_res; bones[b].uw_id[kd] = sw->res;
+                kd++;
+            }
+        }
+        if (ndots < 0) ndots = kd; else if (kd != ndots) SK_FAIL("bone dot count mismatch");
+        bones[b].w_id = wb;
+    }
+    if (ndots <= 0 || ndots > SK_MAX_DOTS) SK_FAIL("unexpected dot count");
+
+    // Align every bone's dots[0..ndots-1] to bone 0's transform signature
+    for (int b = 1; b < nbones; b++) {
+        uint8_t used[SK_MAX_DOTS] = {0};
+        sk_bone_t aligned = bones[b];
+        for (int k = 0; k < ndots; k++) {
+            int found = -1;
+            for (int m = 0; m < ndots; m++) {
+                if (!used[m] && bones[b].row_of[m] == bones[0].row_of[k] && bones[b].vx[m] == bones[0].vx[k] &&
+                    bones[b].vy[m] == bones[0].vy[k] && bones[b].vz[m] == bones[0].vz[k] &&
+                    bones[b].wkind[m] == bones[0].wkind[k] && bones[b].vw[m] == bones[0].vw[k]) { found = m; break; }
+            }
+            if (found < 0) SK_FAIL("bone signature mismatch");
+            used[found] = 1;
+            aligned.row_of[k] = bones[b].row_of[found]; aligned.vx[k] = bones[b].vx[found];
+            aligned.vy[k] = bones[b].vy[found]; aligned.vz[k] = bones[b].vz[found];
+            aligned.wkind[k] = bones[b].wkind[found]; aligned.vw[k] = bones[b].vw[found];
+            aligned.dot_id[k] = bones[b].dot_id[found]; aligned.uw_id[k] = bones[b].uw_id[found];
+        }
+        bones[b] = aligned;
+    }
+
+    // Trace each transform k's blend tree across all bones to its unique root_id[k]
+    cone = calloc(ninst, 4);
+    if (!cone) SK_FAIL("out of memory");
+    uint32_t roots[SK_MAX_DOTS] = {0};
+    for (int k = 0; k < ndots; k++) {
+        uint32_t gen = (uint32_t)(k + 1);
+        for (int b = 0; b < nbones; b++) {
+            uint32_t ii = def_inst[bones[b].uw_id[k]];
+            if (ii == UINT32_MAX) SK_FAIL("missing uw def");
+            cone[ii] = gen;
+        }
+        // Check FMA uw terms have their addend inside cone, and propagate FAdd(a, b) with both operands in cone
+        int chg = 1;
+        while (chg) {
+            chg = 0;
+            for (size_t i = 0; i < ninst; i++) {
+                if (cone[i] == gen) continue;
+                if (insts[i].op == SK_FAdd && insts[i].len == 5) {
+                    uint32_t a1 = w[insts[i].off + 3], a2 = w[insts[i].off + 4];
+                    if (a1 < bound && a2 < bound && def_inst[a1] != UINT32_MAX && def_inst[a2] != UINT32_MAX &&
+                        cone[def_inst[a1]] == gen && cone[def_inst[a2]] == gen) { cone[i] = gen; chg = 1; }
+                }
+            }
+        }
+        for (int b = 0; b < nbones; b++) {
+            uint32_t ii = def_inst[bones[b].uw_id[k]];
+            if (insts[ii].op == OpExtInst) {
+                uint32_t acc_in = w[insts[ii].off + 7];
+                if (acc_in >= bound || def_inst[acc_in] == UINT32_MAX || cone[def_inst[acc_in]] != gen)
+                    SK_FAIL("fma blend addend outside skinning tree");
+            }
+        }
+        uint32_t rk = 0;
+        for (size_t i = 0; i < ninst; i++) {
+            if (cone[i] != gen) continue;
+            insts[i].dead = 1;   // sum tree node (deleted)
+            uint32_t r = insts[i].res;
+            if (!r) SK_FAIL("sum node has no res");
+            int ext_u = 0, int_u = 0;
+            for (uint32_t ui = uoff[r]; ui < uoff[r + 1]; ui++) {
+                if (cone[ulist[ui]] == gen) int_u++; else ext_u++;
+            }
+            if (int_u && ext_u) SK_FAIL("internal blend node leaks outside tree");
+            if (!int_u) { if (rk) SK_FAIL("multiple roots for blend tree"); rk = r; }
+            else if (nuses[r] != 1) SK_FAIL("internal blend node has multiple users");
+        }
+        if (!rk) SK_FAIL("missing root for blend tree");
+        for (int p = 0; p < k; p++) if (roots[p] == rk) SK_FAIL("duplicate root");
+        roots[k] = rk;
+    }
+
+    // Mark mandatory dead nodes (V_ubo loads, dots) and candidate dead nodes (V_ubo AC + index math)
+    for (int b = 0; b < nbones; b++) {
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) {
+            uint32_t ld_ii = def_inst[bones[b].load_id[r][c]];
+            uint32_t ac_ii = def_inst[bones[b].ac_id[r][c]];
+            insts[ld_ii].dead = 1;
+            cand_dead[bones[b].ac_id[r][c]] = 1;
+            uint32_t d_src = 0, d_row = 0, d_col = 0, d_mem0 = 0;
+            if (sk_trace_c5(ac_ii, v_ubo, bound, def_inst, insts, w, isconst, cval, &d_src, &d_row, &d_col, &d_mem0, chain_tmp, &nc_tmp))
+                for (int j = 0; j < nc_tmp; j++) if (chain_tmp[j] < bound) cand_dead[chain_tmp[j]] = 1;
+        }
+        for (int k = 0; k < ndots; k++) {
+            uint32_t di = def_inst[bones[b].dot_id[k]];
+            insts[di].dead = 1;
+            if (bones[b].wkind[k] != 0) {
+                // also mark s2 (the Fma before FAdd/Fma on c3), s1, s0
+                uint32_t s2_id = w[insts[di].off + (insts[di].op == OpExtInst ? 7 : (w[insts[di].off + 3] == bones[b].load_id[bones[b].row_of[k]][3] ? 4 : 3))];
+                uint32_t s2 = def_inst[s2_id]; insts[s2].dead = 1;
+                uint32_t s1 = def_inst[w[insts[s2].off + 7]]; insts[s1].dead = 1;
+                uint32_t s0 = def_inst[w[insts[s1].off + 7]]; insts[s0].dead = 1;
+            } else {
+                uint32_t s1 = def_inst[w[insts[di].off + 7]]; insts[s1].dead = 1;
+                uint32_t s0 = def_inst[w[insts[s1].off + 7]]; insts[s0].dead = 1;
+            }
+        }
+    }
+
+    // Check which bone_idx / weight inputs are cleanly sinkable (strict all-or-nothing 1-use chains from Input variable)
+    for (int b = 0; b < nbones; b++) {
+        uint32_t wb = bones[b].w_id;
+        bones[b].loc = UINT32_MAX; bones[b].comp = (uint32_t)b;
+        if (wb < bound && def_inst[wb] != UINT32_MAX && nuses[wb] == (uint32_t)ndots) {
+            uint32_t wld_ii = def_inst[wb];
+            if (insts[wld_ii].op == SK_Load && insts[wld_ii].len == 4 && w[insts[wld_ii].off + 1] == t_f32) {
+                uint32_t wac = w[insts[wld_ii].off + 3];
+                if (wac < bound && def_inst[wac] != UINT32_MAX && nuses[wac] == 1) {
+                    uint32_t wac_ii = def_inst[wac];
+                    if ((insts[wac_ii].op == SK_AccessChain || insts[wac_ii].op == SK_InBoundsAccessChain) && insts[wac_ii].len == 5) {
+                        uint32_t inv = w[insts[wac_ii].off + 3], compc = w[insts[wac_ii].off + 4];
+                        if (inv < bound && vsc[inv] == SK_SCInput + 1 && compc < bound && isconst[compc] && cval[compc] < 4) {
+                            bones[b].w_sinkable = 1; bones[b].w_in_var = inv; bones[b].w_in_comp_c = compc;
+                            bones[b].w_ac_rtype = w[insts[wac_ii].off + 1]; bones[b].w_ac_inst = wac_ii; bones[b].w_ld_inst = wld_ii;
+                            bones[b].loc = loc[inv]; bones[b].comp = cval[compc];
+                            cand_dead[wb] = 1; cand_dead[wac] = 1;
+                        }
+                    }
+                }
+            }
+        }
+        uint32_t idx = bones[b].idx_id;
+        if (idx < bound && def_inst[idx] != UINT32_MAX && nuses[idx] == 1) {
+            uint32_t bc_ii = def_inst[idx];
+            if (insts[bc_ii].op == SK_Bitcast && insts[bc_ii].len == 4) {
+                uint32_t ld_id = w[insts[bc_ii].off + 3];
+                if (ld_id < bound && def_inst[ld_id] != UINT32_MAX && nuses[ld_id] == 1) {
+                    uint32_t ld_ii = def_inst[ld_id];
+                    if (insts[ld_ii].op == SK_Load && insts[ld_ii].len == 4 && w[insts[ld_ii].off + 1] == t_f32) {
+                        uint32_t ac_id = w[insts[ld_ii].off + 3];
+                        if (ac_id < bound && def_inst[ac_id] != UINT32_MAX && nuses[ac_id] == 1) {
+                            uint32_t ac_ii = def_inst[ac_id];
+                            if ((insts[ac_ii].op == SK_AccessChain || insts[ac_ii].op == SK_InBoundsAccessChain) && insts[ac_ii].len == 5) {
+                                uint32_t inv = w[insts[ac_ii].off + 3], compc = w[insts[ac_ii].off + 4];
+                                if (inv < bound && vsc[inv] == SK_SCInput + 1 && compc < bound && isconst[compc] && cval[compc] < 4) {
+                                    bones[b].idx_sinkable = 1; bones[b].idx_in_var = inv; bones[b].idx_in_comp_c = compc;
+                                    bones[b].idx_ac_rtype = w[insts[ac_ii].off + 1]; bones[b].idx_ac_inst = ac_ii;
+                                    bones[b].idx_ld_inst = ld_ii; bones[b].idx_bc_inst = bc_ii;
+                                    cand_dead[idx] = 1; cand_dead[ld_id] = 1; cand_dead[ac_id] = 1;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Fixed-point dead elimination on cand_dead
+    for (int pass = 0; pass < 16; pass++) {
+        int chg = 0;
+        for (size_t i = ninst; i-- > 0;) {
+            if (insts[i].dead || !insts[i].res || !cand_dead[insts[i].res]) continue;
+            uint32_t r = insts[i].res; int all_dead = 1;
+            for (uint32_t ui = uoff[r]; ui < uoff[r + 1]; ui++) if (!insts[ulist[ui]].dead) { all_dead = 0; break; }
+            if (all_dead) { insts[i].dead = 1; chg = 1; }
+        }
+        if (!chg) break;
+    }
+    for (int b = 0; b < nbones; b++) {
+        if (bones[b].w_sinkable && !(insts[bones[b].w_ld_inst].dead && insts[bones[b].w_ac_inst].dead)) bones[b].w_sinkable = 0;
+        if (bones[b].idx_sinkable && !(insts[bones[b].idx_bc_inst].dead && insts[bones[b].idx_ld_inst].dead && insts[bones[b].idx_ac_inst].dead)) bones[b].idx_sinkable = 0;
+    }
+
+    // Sort bones by weight input (loc, comp) so each 4-bone group aligns with a single vec4 attribute (in_4, in_5, in_11, in_13)
+    for (int i = 1; i < nbones; i++) {
+        sk_bone_t tmp = bones[i]; int j = i - 1;
+        while (j >= 0 && (bones[j].loc > tmp.loc || (bones[j].loc == tmp.loc && bones[j].comp > tmp.comp))) { bones[j + 1] = bones[j]; j--; }
+        bones[j + 1] = tmp;
+    }
+
+    // Determine blend_blk (either all roots in one block, or earliest root block == 0 which dominates all subsequent blocks) and insert_idx
+    uint32_t blend_blk = insts[def_inst[roots[0]]].blk, max_rblk = blend_blk;
+    for (int k = 1; k < ndots; k++) {
+        uint32_t b = insts[def_inst[roots[k]]].blk;
+        if (b < blend_blk) blend_blk = b;
+        if (b > max_rblk) max_rblk = b;
+    }
+    if (blend_blk != max_rblk && blend_blk != 0) SK_FAIL("roots across multiple non-entry blocks");
+    size_t blk_term = ninst;
+    for (size_t i = 0; i < ninst; i++) if (insts[i].blk == blend_blk && i + 1 < ninst && insts[i + 1].blk != blend_blk) { blk_term = i; break; }
+    if (blk_term == ninst) {
+        for (size_t i = ninst; i-- > 0;) if (insts[i].blk == blend_blk) { blk_term = i; break; }
+    }
+    if (blk_term == 0 || blk_term >= ninst) SK_FAIL("cannot locate blend_blk terminator");
+    size_t split_cap = blk_term;
+    if (split_cap > 0 && (insts[split_cap - 1].op == SK_SelectionMerge || insts[split_cap - 1].op == SK_LoopMerge)) split_cap--;
+    size_t insert_idx = split_cap;
+    for (int k = 0; k < ndots; k++) {
+        uint32_t r = roots[k];
+        for (uint32_t ui = uoff[r]; ui < uoff[r + 1]; ui++) {
+            uint32_t u = ulist[ui];
+            if (insts[u].dead) continue;
+            if (insts[u].blk == blend_blk && u < insert_idx) insert_idx = u;
+        }
+    }
+    while (insert_idx < split_cap && (insts[insert_idx].op == SK_Label || insts[insert_idx].op == SK_Variable ||
+           insts[insert_idx].op == SK_Phi || insts[insert_idx].op == SK_Function || insts[insert_idx].op == SK_FunctionParameter))
+        insert_idx++;
+    // Verify dominance of every non-sinkable input dependency before insert_idx
+    #define SK_DOM(id_) do { uint32_t x_ = (id_); if (x_ < bound && def_inst[x_] != UINT32_MAX) { \
+        uint32_t ii_ = def_inst[x_]; if (insts[ii_].dead) SK_FAIL("input dep is dead"); \
+        if (!(insts[ii_].blk == 0 || (insts[ii_].blk == blend_blk && ii_ < insert_idx))) SK_FAIL("input dep does not dominate insert_idx"); } } while (0)
+    for (int k = 0; k < ndots; k++) {
+        SK_DOM(bones[0].vx[k]); SK_DOM(bones[0].vy[k]); SK_DOM(bones[0].vz[k]);
+        if (bones[0].wkind[k] == 2) SK_DOM(bones[0].vw[k]);
+    }
+    for (int b = 0; b < nbones; b++) {
+        if (!bones[b].w_sinkable) SK_DOM(bones[b].w_id);
+        if (!bones[b].idx_sinkable) SK_DOM(bones[b].idx_id);
+    }
+    #undef SK_DOM
+
+    // Allocate missing types & constants before first_fn
+    uint32_t nb = bound;
+    uint32_t mk_bool = t_bool ? 0 : (t_bool = nb++);
+    uint32_t mk_u32 = t_u32 ? 0 : (t_u32 = nb++);
+    uint32_t mk_pv4 = p_ubo_v4f ? 0 : (p_ubo_v4f = nb++);
+    uint32_t mk_c0f = c_0f ? 0 : (c_0f = nb++);
+    uint32_t mk_c0u = c_0u ? 0 : (c_0u = nb++);
+    uint32_t mk_c1u = c_1u ? 0 : (c_1u = nb++);
+    uint32_t mk_c2u = c_2u ? 0 : (c_2u = nb++);
+    uint32_t mk_c3u = c_3u ? 0 : (c_3u = nb++);
+    uint32_t c_u[4] = {c_0u, c_1u, c_2u, c_3u};
+
+    // Emit module!
+    if (!put_n(&o, w, 5)) SK_FAIL("out of memory");
+    for (size_t i = 5; i < first_fn;) {
+        uint32_t op = w[i] & 0xffff, len = w[i] >> 16;
+        if (op == OpName && len >= 3 && w[i + 1] < bound && def_inst[w[i + 1]] != UINT32_MAX && insts[def_inst[w[i + 1]]].dead) { i += len; continue; }
+        if (!put_n(&o, w + i, len)) SK_FAIL("out of memory");
+        i += len;
+    }
+    if (mk_bool) { uint32_t x[2] = {2u << 16 | SK_TypeBool, mk_bool}; if (!put_n(&o, x, 2)) SK_FAIL("out of memory"); }
+    if (mk_u32)  { uint32_t x[4] = {4u << 16 | SK_TypeInt, mk_u32, 32, 0}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+    if (mk_pv4)  { uint32_t x[4] = {4u << 16 | SK_TypePointer, mk_pv4, SK_SCUniform, t_v4f}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+    if (mk_c0f)  { uint32_t x[4] = {4u << 16 | SK_Constant, t_f32, mk_c0f, 0u}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+    if (mk_c0u)  { uint32_t x[4] = {4u << 16 | SK_Constant, t_u32, mk_c0u, 0u}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+    if (mk_c1u)  { uint32_t x[4] = {4u << 16 | SK_Constant, t_u32, mk_c1u, 1u}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+    if (mk_c2u)  { uint32_t x[4] = {4u << 16 | SK_Constant, t_u32, mk_c2u, 2u}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+    if (mk_c3u)  { uint32_t x[4] = {4u << 16 | SK_Constant, t_u32, mk_c3u, 3u}; if (!put_n(&o, x, 4)) SK_FAIL("out of memory"); }
+
+    for (size_t i = 0; i < insert_idx; i++) {
+        if (!insts[i].dead && !put_n(&o, w + insts[i].off, insts[i].len)) SK_FAIL("out of memory");
+    }
+
+    // Emit guarded bone skinning blocks
+    uint8_t row_used[3] = {0};
+    for (int k = 0; k < ndots; k++) row_used[bones[0].row_of[k]] = 1;
+    uint32_t cur_blk_lbl = blk_lbl[blend_blk];
+    uint32_t cur_acc[SK_MAX_DOTS];
+    for (int k = 0; k < ndots; k++) cur_acc[k] = c_0f;
+
+    #define EMIT(...) do { uint32_t _x[] = {__VA_ARGS__}; if (!put_n(&o, _x, sizeof _x / 4)) SK_FAIL("out of memory"); } while (0)
+    for (int pos = 0; pos < nbones;) {
+        int grp_cnt = (pos + 4 <= nbones) ? 4 : (nbones - pos);
+        uint32_t wg[4] = {0};
+        for (int j = 0; j < grp_cnt; j++) {
+            const sk_bone_t *b = &bones[pos + j];
+            if (b->w_sinkable) {
+                uint32_t ac = nb++, ld = nb++;
+                EMIT(5u << 16 | SK_AccessChain, b->w_ac_rtype, ac, b->w_in_var, b->w_in_comp_c,
+                     4u << 16 | SK_Load, t_f32, ld, ac);
+                wg[j] = ld;
+            } else wg[j] = b->w_id;
+        }
+        int use_grp = (pos > 0 && grp_cnt >= 2);
+        uint32_t grp_hdr = cur_blk_lbl, grp_body = 0, grp_merge = 0, entry_acc[SK_MAX_DOTS] = {0};
+        if (use_grp) {
+            uint32_t oacc = 0;
+            for (int j = 0; j < grp_cnt; j++) {
+                uint32_t u = nb++;
+                EMIT(4u << 16 | SK_Bitcast, t_u32, u, wg[j]);
+                if (!oacc) oacc = u;
+                else { uint32_t o2 = nb++; EMIT(5u << 16 | SK_BitwiseOr, t_u32, o2, oacc, u); oacc = o2; }
+            }
+            uint32_t sh = nb++, gnz = nb++;
+            grp_body = nb++; grp_merge = nb++;
+            EMIT(5u << 16 | SK_ShiftLeftLogical, t_u32, sh, oacc, c_1u,
+                 5u << 16 | SK_INotEqual, t_bool, gnz, sh, c_0u,
+                 3u << 16 | SK_SelectionMerge, grp_merge, 0,
+                 4u << 16 | SK_BranchConditional, gnz, grp_body, grp_merge,
+                 2u << 16 | SK_Label, grp_body);
+            for (int k = 0; k < ndots; k++) entry_acc[k] = cur_acc[k];
+            cur_blk_lbl = grp_body;
+        }
+        for (int j = 0; j < grp_cnt; j++) {
+            const sk_bone_t *b = &bones[pos + j];
+            uint32_t bnz = nb++, b_then = nb++, b_merge = nb++, pre_lbl = cur_blk_lbl;
+            EMIT(5u << 16 | SK_FUnordNotEqual, t_bool, bnz, wg[j], c_0f,
+                 3u << 16 | SK_SelectionMerge, b_merge, 0,
+                 4u << 16 | SK_BranchConditional, bnz, b_then, b_merge,
+                 2u << 16 | SK_Label, b_then);
+            uint32_t u_idx = 0;
+            if (b->idx_sinkable) {
+                uint32_t ac = nb++, ld = nb++; u_idx = nb++;
+                EMIT(5u << 16 | SK_AccessChain, b->idx_ac_rtype, ac, b->idx_in_var, b->idx_in_comp_c,
+                     4u << 16 | SK_Load, t_f32, ld, ac,
+                     4u << 16 | SK_Bitcast, t_u32, u_idx, ld);
+            } else if (b->idx_id < bound && rtype[b->idx_id] == t_u32) {
+                u_idx = b->idx_id;
+            } else {
+                u_idx = nb++;
+                EMIT(4u << 16 | SK_Bitcast, t_u32, u_idx, b->idx_id);
+            }
+            uint32_t base_r = nb++;
+            EMIT(5u << 16 | SK_IMul, t_u32, base_r, u_idx, c_3u);
+            uint32_t c[3][4] = {{0}};
+            for (int r = 0; r < 3; r++) if (row_used[r]) {
+                uint32_t r_idx = base_r;
+                if (r > 0) { r_idx = nb++; EMIT(5u << 16 | SK_IAdd, t_u32, r_idx, base_r, c_u[r]); }
+                uint32_t ptr = nb++, vec = nb++;
+                EMIT(6u << 16 | SK_AccessChain, p_ubo_v4f, ptr, v_ubo, struct_mem_0, r_idx,
+                     4u << 16 | SK_Load, t_v4f, vec, ptr);
+                for (int col = 0; col < 3; col++) { c[r][col] = nb++; EMIT(5u << 16 | SK_CompositeExtract, t_f32, c[r][col], vec, (uint32_t)col); }
+                int need_c3 = 0; for (int k = 0; k < ndots; k++) if (b->row_of[k] == (uint32_t)r && b->wkind[k] != 0) need_c3 = 1;
+                if (need_c3) { c[r][3] = nb++; EMIT(5u << 16 | SK_CompositeExtract, t_f32, c[r][3], vec, 3u); }
+            }
+            uint32_t new_acc[SK_MAX_DOTS] = {0};
+            for (int k = 0; k < ndots; k++) {
+                uint32_t r = b->row_of[k], p0 = nb++, p1 = nb++, p2 = nb++, dot = p2, na = nb++;
+                EMIT(5u << 16 | SK_FMul, t_f32, p0, c[r][0], b->vx[k],
+                     8u << 16 | OpExtInst, t_f32, p1, glsl, SK_Fma, c[r][1], b->vy[k], p0,
+                     8u << 16 | OpExtInst, t_f32, p2, glsl, SK_Fma, c[r][2], b->vz[k], p1);
+                if (b->wkind[k] == 1) { dot = nb++; EMIT(5u << 16 | SK_FAdd, t_f32, dot, p2, c[r][3]); }
+                else if (b->wkind[k] == 2) { dot = nb++; EMIT(8u << 16 | OpExtInst, t_f32, dot, glsl, SK_Fma, c[r][3], b->vw[k], p2); }
+                EMIT(8u << 16 | OpExtInst, t_f32, na, glsl, SK_Fma, dot, wg[j], cur_acc[k]);
+                new_acc[k] = na;
+            }
+            EMIT(2u << 16 | SK_Branch, b_merge,
+                 2u << 16 | SK_Label, b_merge);
+            for (int k = 0; k < ndots; k++) {
+                uint32_t ph = nb++;
+                EMIT(7u << 16 | SK_Phi, t_f32, ph, new_acc[k], b_then, cur_acc[k], pre_lbl);
+                cur_acc[k] = ph;
+            }
+            cur_blk_lbl = b_merge;
+        }
+        if (use_grp) {
+            EMIT(2u << 16 | SK_Branch, grp_merge,
+                 2u << 16 | SK_Label, grp_merge);
+            for (int k = 0; k < ndots; k++) {
+                uint32_t ph = nb++;
+                EMIT(7u << 16 | SK_Phi, t_f32, ph, cur_acc[k], cur_blk_lbl, entry_acc[k], grp_hdr);
+                cur_acc[k] = ph;
+            }
+            cur_blk_lbl = grp_merge;
+        }
+        pos += grp_cnt;
+    }
+    uint32_t tail_lbl = nb++;
+    EMIT(2u << 16 | SK_Branch, tail_lbl, 2u << 16 | SK_Label, tail_lbl);
+    #undef EMIT
+
+    for (size_t i = insert_idx; i < ninst; i++) {
+        if (insts[i].dead) continue;
+        size_t base = o.n;
+        if (!put_n(&o, w + insts[i].off, insts[i].len)) SK_FAIL("out of memory");
+        uint32_t op = insts[i].op, len = insts[i].len, first = sk_op_first(op, len);
+        for (uint32_t k = first; k < len; k++) {
+            if (sk_lit(op, k)) continue;
+            uint32_t id = o.w[base + k];
+            if (op == SK_Phi && (k & 1u) == 0 && id == blk_lbl[blend_blk]) { o.w[base + k] = tail_lbl; continue; }
+            for (int d = 0; d < ndots; d++) if (id == roots[d]) { o.w[base + k] = cur_acc[d]; break; }
+        }
+    }
+    o.w[3] = nb;
+    *out_nw = o.n;
+    if (bones_out) *bones_out = nbones;
+    if (dots_out) *dots_out = ndots;
+    ret = o.w; o.w = NULL;
+
+done:
+    free(o.w); free(cval); free(ctype); free(ptee); free(psc); free(vsc); free(vtype); free(loc); free(arr_len);
+    free(def_inst); free(rtype); free(nuses); free(uoff); free(isconst); free(is_v4arr_st); free(has_deco); free(cand_dead);
+    free(insts); free(ulist); free(lbl_blk); free(blk_lbl); free(cone); free(bones);
+    return ret;
+#undef SK_FAIL
 }
 // PEANUTS end

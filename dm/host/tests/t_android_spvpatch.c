@@ -1234,6 +1234,99 @@ int main(void) {
         }
     }
     // PEANUTS end
+    // PEANUTS begin: vka_spv_skin_opt multi-bone matrix skinning rewrite (4 / 8 / 16 bones, chained vin_retype, non-skinning refusal)
+    {
+        for (int nbones = 4; nbones <= 16; nbones *= 2) {
+            uint32_t *spv = calloc(16384, 4);
+            size_t n = 5;
+            #define S_EMIT(...) do { uint32_t _x[] = {__VA_ARGS__}; memcpy(spv + n, _x, sizeof _x); n += sizeof _x / 4; } while (0)
+            spv[0] = 0x07230203; spv[1] = 0x00010000; spv[2] = 0x00070000; spv[4] = 0;
+            uint32_t glsl = 1, in_pos = 2, out_v = 3, ubo_v = 4, main_id = 5;
+            uint32_t in_w[4] = {6, 7, 8, 9}, in_b[4] = {10, 11, 12, 13};
+            uint32_t t_void = 14, t_fn = 15, t_f32 = 16, t_v4f = 17, t_u32 = 18, t_i32 = 19, t_arr = 20, t_st = 21;
+            uint32_t p_ubo_st = 22, p_ubo_f = 23, p_in_v4f = 24, p_in_f = 25, p_out_v4f = 26;
+            uint32_t c_4096 = 27, c_u[4] = {28, 29, 30, 31}, c_48 = 32, c_0i = 33, c_4 = 34, c_16 = 35, c_32 = 36, c_2 = c_u[2], c_3 = c_u[3];
+            uint32_t nid = 37;
+            S_EMIT(2u << 16 | 17, 1);
+            S_EMIT(6u << 16 | 11, glsl, 0x4c534c47, 0x6474732e, 0x3035342e, 0);
+            S_EMIT(3u << 16 | 14, 0, 1);
+            S_EMIT(13u << 16 | 15, 0, main_id, 0x6e69616d, 0, in_pos, out_v, in_w[0], in_w[1], in_w[2], in_w[3], in_b[0], in_b[1]);
+            spv[n - 13] = (15u << 16) | 15; S_EMIT(in_b[2], in_b[3]);
+            static const uint32_t wloc[4] = {4, 5, 11, 13}, bloc[4] = {6, 7, 14, 15};
+            S_EMIT(4u << 16 | 71, in_pos, 30, 0, 4u << 16 | 71, out_v, 30, 0);
+            for (int g = 0; g < 4; g++) S_EMIT(4u << 16 | 71, in_w[g], 30, wloc[g], 4u << 16 | 71, in_b[g], 30, bloc[g]);
+            S_EMIT(4u << 16 | 71, t_arr, 6, 16, 3u << 16 | 71, t_st, 2, 5u << 16 | 72, t_st, 0, 35, 0);
+            S_EMIT(4u << 16 | 71, ubo_v, 34, 0, 4u << 16 | 71, ubo_v, 33, 0);
+            S_EMIT(2u << 16 | 19, t_void, 3u << 16 | 33, t_fn, t_void, 3u << 16 | 22, t_f32, 32, 4u << 16 | 23, t_v4f, t_f32, 4);
+            S_EMIT(4u << 16 | 21, t_u32, 32, 0, 4u << 16 | 21, t_i32, 32, 1);
+            S_EMIT(4u << 16 | 43, t_u32, c_4096, 4096, 4u << 16 | 43, t_u32, c_48, 48, 4u << 16 | 43, t_i32, c_0i, 0);
+            for (uint32_t q = 0; q < 4; q++) S_EMIT(4u << 16 | 43, t_u32, c_u[q], q);
+            S_EMIT(4u << 16 | 43, t_u32, c_4, 4, 4u << 16 | 43, t_u32, c_16, 16, 4u << 16 | 43, t_u32, c_32, 32);
+            S_EMIT(4u << 16 | 28, t_arr, t_v4f, c_4096, 3u << 16 | 30, t_st, t_arr);
+            S_EMIT(4u << 16 | 32, p_ubo_st, 2, t_st, 4u << 16 | 32, p_ubo_f, 2, t_f32);
+            S_EMIT(4u << 16 | 32, p_in_v4f, 1, t_v4f, 4u << 16 | 32, p_in_f, 1, t_f32, 4u << 16 | 32, p_out_v4f, 3, t_v4f);
+            S_EMIT(4u << 16 | 59, p_in_v4f, in_pos, 1, 4u << 16 | 59, p_out_v4f, out_v, 3, 4u << 16 | 59, p_ubo_st, ubo_v, 2);
+            for (int g = 0; g < 4; g++) S_EMIT(4u << 16 | 59, p_in_v4f, in_w[g], 1, 4u << 16 | 59, p_in_v4f, in_b[g], 1);
+            S_EMIT(5u << 16 | 54, t_void, main_id, 0, t_fn, 2u << 16 | 248, nid++);
+            uint32_t px[4];
+            for (int c = 0; c < 4; c++) { uint32_t ac = nid++, ld = nid++; px[c] = ld; S_EMIT(5u << 16 | 65, p_in_f, ac, in_pos, c_u[c], 4u << 16 | 61, t_f32, ld, ac); }
+            uint32_t rterms[3][16] = {{0}}; uint32_t rc[3] = {c_u[0], c_16, c_32};
+            for (int b = 0; b < nbones; b++) {
+                uint32_t wac = nid++, wld = nid++, bac = nid++, bld = nid++, bu = nid++, bm = nid++;
+                S_EMIT(5u << 16 | 65, p_in_f, wac, in_w[b >> 2], c_u[b & 3], 4u << 16 | 61, t_f32, wld, wac);
+                S_EMIT(5u << 16 | 65, p_in_f, bac, in_b[b >> 2], c_u[b & 3], 4u << 16 | 61, t_f32, bld, bac);
+                S_EMIT(4u << 16 | 124, t_u32, bu, bld, 5u << 16 | 132, t_u32, bm, bu, c_48);
+                for (int r = 0; r < 3; r++) {
+                    uint32_t rb = bm; if (r > 0) { rb = nid++; S_EMIT(5u << 16 | 128, t_u32, rb, bm, rc[r]); }
+                    uint32_t cs[4];
+                    for (int col = 0; col < 4; col++) {
+                        uint32_t w0 = nid++, wi = w0; S_EMIT(5u << 16 | 194, t_u32, w0, rb, c_2);
+                        if (col > 0) { wi = nid++; S_EMIT(5u << 16 | 128, t_u32, wi, w0, c_u[col]); }
+                        uint32_t vi = nid++, ci = nid++, ac = nid++, ld = nid++;
+                        S_EMIT(5u << 16 | 194, t_u32, vi, wi, c_2, 5u << 16 | 199, t_u32, ci, wi, c_3);
+                        S_EMIT(7u << 16 | 65, p_ubo_f, ac, ubo_v, c_0i, vi, ci, 4u << 16 | 61, t_f32, ld, ac);
+                        cs[col] = ld;
+                    }
+                    uint32_t p0 = nid++, p1 = nid++, p2 = nid++, dot = nid++, uw = nid++;
+                    S_EMIT(5u << 16 | 133, t_f32, p0, cs[0], px[0]);
+                    S_EMIT(8u << 16 | 12, t_f32, p1, glsl, 50, cs[1], px[1], p0);
+                    S_EMIT(8u << 16 | 12, t_f32, p2, glsl, 50, cs[2], px[2], p1);
+                    S_EMIT(8u << 16 | 12, t_f32, dot, glsl, 50, cs[3], px[3], p2);
+                    S_EMIT(5u << 16 | 133, t_f32, uw, dot, wld);
+                    rterms[r][b] = uw;
+                }
+            }
+            uint32_t roots[3];
+            for (int r = 0; r < 3; r++) { uint32_t c = rterms[r][0]; for (int b = 1; b < nbones; b++) { uint32_t s = nid++; S_EMIT(5u << 16 | 129, t_f32, s, c, rterms[r][b]); c = s; } roots[r] = c; }
+            uint32_t outv = nid++; S_EMIT(7u << 16 | 80, t_v4f, outv, roots[0], roots[1], roots[2], px[3], 3u << 16 | 62, out_v, outv, 1u << 16 | 253, 1u << 16 | 56);
+            spv[3] = nid;
+            #undef S_EMIT
+
+            size_t sn = 0; int rbones = 0, rdots = 0; char serr[256] = "";
+            uint32_t *so = vka_spv_skin_opt(spv, n, &sn, &rbones, &rdots, serr, sizeof serr);
+            CHECK(so && rbones == nbones && rdots == 3 && !serr[0], "skin opt %d-bone (%s)", nbones, serr);
+            if (so) {
+                int exp_merges = nbones + (nbones > 4 ? (nbones / 4 - 1) : 0);
+                CHECK(count_op(so, sn, 247) == exp_merges, "%d-bone SelectionMerge count (%d == %d)", nbones, count_op(so, sn, 247), exp_merges);
+                CHECK(count_op(so, sn, 245) == exp_merges * 3, "%d-bone OpPhi count (%d == %d)", nbones, count_op(so, sn, 245), exp_merges * 3);
+                if (val) CHECK(validate(so, sn, "skin opt"), "%d-bone rewritten module valid", nbones);
+                size_t vn2 = 0; char verr[256] = "";
+                uint32_t *vr = vka_spv_vin_retype(so, sn, 0xc0c0, 0, &vn2, verr, sizeof verr);
+                CHECK(vr != NULL, "%d-bone skin opt + vin_retype (%s)", nbones, verr);
+                if (vr && val) CHECK(validate(vr, vn2, "skin opt + vin_retype"), "%d-bone vin_retype valid", nbones);
+                free(vr);
+                free(so);
+            }
+            free(spv);
+        }
+        size_t rn = 0; int rb = 0, rd = 0; char rerr[256] = "";
+        uint32_t *noop = vka_spv_skin_opt(SPV_TRI_VERT, sizeof SPV_TRI_VERT / 4, &rn, &rb, &rd, rerr, sizeof rerr);
+        CHECK(!noop && !rerr[0] && rb == 0 && rd == 0, "non-skinning VS untouched");
+        uint32_t tiny[3] = {0x07230203, 0, 0};
+        noop = vka_spv_skin_opt(tiny, 3, &rn, &rb, &rd, rerr, sizeof rerr);
+        CHECK(!noop && !rerr[0], "truncated module safely refused");
+    }
+    // PEANUTS end
     printf("t_android_spvpatch: %s%s\n", g_fail ? "FAILED" : "ok", val ? "" : " (no spirv-val: structure only)");
     return g_fail != 0;
 }

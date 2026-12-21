@@ -69,6 +69,8 @@ jobs:
             return "$result"
           }
           run_test 'Adaptive graphics and TOTK performance migration' python peanuts/tests/test_adaptive_performance.py
+          run_test 'Multi-bone SPIR-V skinning optimizer' make -C dm/host/tests build/t_android_spvpatch
+          run_test 'Multi-bone SPIR-V skinning regressions' dm/host/tests/build/t_android_spvpatch
           run_test 'F02 notice flow' python dm/tools/tests/test_android_noticeflow.py
           run_test 'F04 regressions' python dm/tools/tests/test_android_f04.py
           run_test 'Launcher brand' python peanuts/tests/test_launcher_badge.py
