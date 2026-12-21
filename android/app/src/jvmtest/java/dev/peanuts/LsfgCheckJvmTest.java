@@ -159,7 +159,8 @@ public final class LsfgCheckJvmTest {
         yes(badAlignErr != null && badAlignErr.contains("24 / 25"), "unaligned SPIR-V rejected: " + badAlignErr);
 
         // Both PE32 and PE32+ resource-only Lossless DLLs are legal: the app consumes embedded SPIR-V, not Windows machine code.
-        byte[] valid = buildPe(true, req, validPayloads, false, -1);
+        byte[][] validRequired = Arrays.copyOf(validPayloads, req.length);
+        byte[] valid = buildPe(true, req, validRequired, false, -1);
         File installed = File.createTempFile("lsfg_install_", ".dll"); installed.deleteOnExit();
         Files.write(installed.toPath(), "previous-valid-copy".getBytes("UTF-8"));
         eq("null", LsfgImport.install(new ByteArrayInputStream(valid), installed));
