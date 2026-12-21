@@ -64,7 +64,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private TextView overlay;
     private TextView tag, fps;   // the build tag (top left) and the frame rate with the other items (top right, Overlay) as views over the game, shown only while the host's present does not draw them (fpsTick)
     private Overlay stats;
-    private final dev.peanuts.display.RunningDisplayMode runningDisplayMode = new dev.peanuts.display.RunningDisplayMode();   // PEANUTS: running-cap platform mitigation
+    private final dev.peanuts.display.RunningDisplayMode runningDisplayMode = new dev.peanuts.display.RunningDisplayMode();
+    private final LsfgPolicy.State lsfgPolicy = new LsfgPolicy.State();
+    private int lastAdaptiveMult = -1, lastThermalBand = -1;   // PEANUTS: running-cap platform mitigation
     private Overlay.Block tagBlock, fpsBlock;   // the build tag and the items as pixels for the host's present (fpsTick)
     private String fpsShown;   // the text the top-right view has (Overlay.key): set again only when it changes
     private static Boolean overlayEnv;   // DM_OVERLAY in env.txt: overrides the setting for this run (static: a screen created again keeps it)
@@ -496,12 +498,44 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * the host's present, which draws them into the game's images (Overlay.Block, redrawn only when the text changed), so the window over the SurfaceView stays still; the
      * views show them only while the present does not (not yet drawn, DM_VK_OVERLAY=0, a failure), the top-right one set again only when its text changed
      */
+    private void adaptiveGraphicsTick() {
+        if (!started || stopped || paused || !resumedNow) return;
+        String id = titleId();
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        int status = pm == null ? -1 : pm.getCurrentThermalStatus();
+        int band = status >= android.os.PowerManager.THERMAL_STATUS_MODERATE ? 2 : status >= android.os.PowerManager.THERMAL_STATUS_LIGHT ? 1 : 0;
+        boolean yellow = band == 1, red = band == 2;
+        if (band != lastThermalBand) {
+            Native.note("[adaptive] thermal=" + new String[]{"green", "yellow", "red"}[band] + " (Android status " + status + ")");
+            lastThermalBand = band;
+            if (band > 0) {
+                try {
+                    File ext = getExternalFilesDir(null);
+                    if (ext == null) throw new IOException("external files directory unavailable");
+                    try (java.io.FileWriter w = new java.io.FileWriter(new File(ext, "ctl.txt"), true)) {
+                        w.write("env DM_VK_NDSR=0\n");
+                    }
+                } catch (Exception e) { Native.note("[adaptive] NDSR thermal override could not be written: " + e.getMessage()); }
+            } else GameUpscaler.push(this, id);
+        }
+        float[] frame = new float[6];
+        float gpu = Native.fps(frame) ? frame[5] : -1;
+        int requested = Lsfg.multiplier(this);
+        int adapted = LsfgPolicy.sample(lsfgPolicy, gpu, android.os.SystemClock.elapsedRealtime(), yellow, red, requested);
+        if (adapted != lastAdaptiveMult) {
+            Native.frameGenSet(Lsfg.on(this, id) && adapted >= 2, Math.max(2, adapted), Lsfg.target(this), Lsfg.flow(this));
+            Native.note("[adaptive] LSFG multiplier " + (lastAdaptiveMult < 0 ? "initial" : lastAdaptiveMult + "x ->") + adapted + "x (GPU " + (gpu < 0 ? "unavailable" : String.format(Locale.ROOT, "%.1f ms", gpu)) + ", thermal " + new String[]{"green", "yellow", "red"}[band] + ")");
+            lastAdaptiveMult = adapted;
+        }
+    }
+
     private void fpsTick() {
         dev.peanuts.launch.PlayTime.tick(this, titleId(), started && resumedNow && !stopped && !paused && prewarmCover == null);   // PEANUTS: total play time (only while the game runs, not behind "Preparing shaders")
         dev.peanuts.online.OnlineBeat.tick(this, titleId(), started && resumedNow && !stopped && !paused && prewarmCover == null);   // PEANUTS: an online start's beat to Nextendo, once a minute while it runs
         // PEANUTS: Stable 30 uses a window-local 60 Hz mode; requested FG and the running cap are authoritative.
         if (started && resumedNow && !stopped && !paused) runningDisplayMode.update(this, Native.fpsCapStatus(), Native.frameGenEnabled(), Lsfg.target(this), Lsfg.multiplier(this));
         else runningDisplayMode.clear(this);
+        adaptiveGraphicsTick();
         if (stopped || paused) { ui.postDelayed(this::fpsTick, 2000); return; }   // nothing to show: no readings (thermal, battery, the host's counters) while suspended
         if (started && resumedNow) presentationDeadlineUpdate();   // PEANUTS: reuse the active 500 ms tick, after the mode request
         boolean on = overlayOn() && !dev.peanuts.ui.GameScreen.hidesOverlay(this);   // PEANUTS: && !GameScreen.hidesOverlay (the second screen's stats page is up)

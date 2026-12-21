@@ -39,7 +39,7 @@ final class Lsfg {
     static boolean on(Context c, String titleId) { return titleId == null ? on(c) : prefs(c).getBoolean(Prefs.gameKey("lsfg", titleId), on(c)); }
     static void on(Context c, String titleId, boolean v) { prefs(c).edit().putBoolean(titleId == null ? "lsfg" : Prefs.gameKey("lsfg", titleId), v).commit(); }
     static int multiplier(Context c) { return prefs(c).getInt("lsfg_mult", 2); }
-    static int target(Context c) { return prefs(c).getInt("lsfg_target", 0); }
+    static int target(Context c) { return prefs(c).getInt("lsfg_target", 60); }
     /** Motion estimation resolution, % of the picture: 50 by default (at 1280x720 on an Adreno 740, 3x at the game's own 33 fps where 100 % was not worth one
      *  generated frame). The old Auto (0) was the full size: read as 100 */
     static int flow(Context c) { int v = prefs(c).getInt("lsfg_flow", 50); return v <= 0 ? 100 : v; }
@@ -94,13 +94,32 @@ final class Lsfg {
             if (in == null) return "cannot open " + uri;
             copy(in, privateCopy(c));
         } catch (IOException | SecurityException e) { return e.getMessage(); }
-        if (!looksLikeDll(privateCopy(c))) { privateCopy(c).delete(); return "that file is not a Windows DLL"; }
+        String validation = dev.peanuts.LsfgCheck.validate(privateCopy(c));
+        if (validation != null) { privateCopy(c).delete(); Native.note("[LSFG] import rejected: " + validation); return validation; }
+        Native.note("[LSFG] import validated: PE DLL contains all required performance-mode SPIR-V shaders");
         note = "Lossless.dll: picked by hand";
         return null;
     }
 
     /** The host's switches for a run (env.txt lines come after these and win) */
+    static void migrateTotk(Context c) {
+        final String id = "0100F2C0115B6000", marker = "totk_perf_migration";
+        SharedPreferences sp = prefs(c);
+        if (sp.getInt(marker, 0) >= 1) return;
+        SharedPreferences.Editor e = sp.edit();
+        String cap = Prefs.gameKey("fps_cap", id);
+        if (sp.contains(cap)) e.putInt(cap, TotkPerfMigration.cap(sp.getInt(cap, 0)));
+        String target = "lsfg_target";
+        if (sp.contains(target)) e.putInt(target, TotkPerfMigration.target(sp.getInt(target, 0)));
+        int fallback = GameUpscaler.mode(c);
+        String ndsr = Prefs.gameKey("ndsr_choice2", id);
+        if (sp.contains(ndsr)) e.putInt(ndsr, TotkPerfMigration.ndsr(sp.getInt(ndsr, -1), fallback));
+        e.putInt(marker, 1).commit();
+        Native.note("[performance] TOTK one-time settings migration v1: caps/LSFG target above 60 limited to 60; SGSR 1 game override reset to default upscaler");
+    }
+
     static void env(Context c, String titleId, List<String> env) {
+        migrateTotk(c);
         File dll = find(c);
         if (dll != null) env.add("DM_LSFG_DLL=" + dll.getPath());
         env.add("DM_LSFG=" + (on(c, titleId) ? 1 : 0));
