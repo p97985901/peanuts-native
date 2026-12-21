@@ -434,8 +434,8 @@ void TestPlan(const std::filesystem::path& scratch) {
     Check(verdict(0x20c, Kind::AArch64Adrp, true).find("takes the address of main+0x20c") != std::string::npos, "an address taken in the middle of one: refused too");
     Check(!verdict(0x300, Kind::AArch64Branch26, false).empty() && verdict(0x1000, Kind::AArch64Branch26, false).empty(),
           "no table of moved sequences: a changed word is refused, an unchanged one is not");
-    Check(verdict(0x20208, Kind::AArch64Adrp, true, &counted).empty() && counted == 0, "main's data: not an entry, not counted");
-    Check(verdict(0x20208, Kind::AArch64Branch26, true).find("past the end of main's code") != std::string::npos, "a branch past main's code is an entry all the same: refused");
+    Check(verdict(0x3200208, Kind::AArch64Adrp, true, &counted).empty() && counted == 0, "main's data: not an entry, not counted");
+    Check(verdict(0x3200208, Kind::AArch64Branch26, true).find("past the end of main's code") != std::string::npos, "a branch past main's code is an entry all the same: refused");
     {
         std::vector<Reloc> pair(2);
         pair[0].target = pair[1].target = Target::Main;
