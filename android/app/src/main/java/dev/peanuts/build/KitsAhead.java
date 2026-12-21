@@ -82,8 +82,7 @@ public final class KitsAhead extends JobService {
         if (!Kits.FIX_PENDING.equals(fix)) return fix;
         if (PeanutsPrefs.kitsAhead(c).equals("build")) return Kits.FIX_BUILD;
         if (!mayDownload(c)) return fix;
-        try { Kits.bring(c, titleId, log); }
-        catch (IOException x) { log.line("build kits: the kit of the fix for " + titleId + " waits: " + x.getMessage()); return fix; }
+        Kits.bring(c, titleId, log); // already embedded; no network retry
         return Kits.fix(c, titleId, pack);
     }
 
