@@ -13,6 +13,62 @@ public final class UiZh {
 
     static {
         add("Not Supported Yet", "暂不支持");
+        // Peanuts Local: Players tab and the strings returned by PlayersList, LocalText and RoomCode.
+        add("Ready for local play", "本地游玩已就绪");
+        add("Create or join a room in the game's local play.", "请在游戏的本地联机功能中创建或加入房间。");
+        add("No Wi-Fi", "未连接 Wi-Fi"); add("Rooms nearby", "附近的房间");
+        add("For a room the list does not show", "用于列表中未显示的房间");
+        add("Everyone needs the same Wi-Fi. If a room does not show up, a phone's hotspot works.", "所有人需要连接同一 Wi-Fi。如果房间没有显示，可以使用手机热点。");
+        add("Connect to a Wi-Fi network or turn on a phone's hotspot first. Others join you there.", "请先连接 Wi-Fi 或开启手机热点，其他玩家可连接到该网络。");
+        add("No rooms on this Wi-Fi yet", "此 Wi-Fi 网络中还没有房间");
+        add("Join with code or address", "使用房间码或地址加入"); add("Join", "加入");
+        add("Room code or address", "房间码或地址"); add("Type the room code or the address the host sees.", "请输入房主看到的房间码或地址。");
+        add("Type the room code or the address the host sees.", "请输入房主看到的房间码或地址。");
+        add("Open the game's local play to see players here.", "请打开游戏内的本地联机功能，在此查看玩家。");
+        add("You left the room.", "你已离开房间。"); add("The connection to the room ended.", "与房间的连接已断开。");
+        add("You closed the room.", "你已关闭房间。"); add("The host closed the room.", "房主已关闭房间。");
+        add("The room closed.", "房间已关闭。"); add("Removed by the host.", "已被房主移出房间。");
+        add("Lost the connection to the room. Is the host's screen on and on the same Wi-Fi?", "与房间的连接已断开。房主的屏幕是否亮着，并且连接了同一 Wi-Fi？");
+        add("Local play ended.", "本地联机已结束。");
+        add("In your room", "在你的房间中"); add("In the room", "在房间中");
+        add("Open", "可加入"); add("Full", "已满"); add("Not open", "尚未开放");
+        add("Other mods", "模组不同"); add("Other version", "版本不同"); add("Other Peanuts", "Peanuts 版本不同");
+        add("Other game", "游戏不同"); add("Build first", "请先构建"); add("Room not open yet", "房间尚未开放");
+        add("Cancel", "取消"); add("Room code or address", "房间码或地址");
+        add("That address is not complete. It looks like 192.168.x.y.", "地址不完整，格式应类似 192.168.x.y。");
+        add("That code has a letter codes don't use. Check it with the host.", "房间码含有无效字母，请向房主确认。");
+        add("That's an online room code. Online play comes later.", "这是网络联机房间码；在线游玩功能尚未开放。");
+        add("Room codes have 5 to 12 characters.", "房间码长度应为 5 至 12 个字符。");
+        add("That isn't a room code. Check it with the host.", "这不是有效的房间码，请向房主确认。");
+        add("Type the room code or the address the host sees.", "请输入房主看到的房间码或地址。");
+        add("Room code ", "房间码 "); add(" added. It shows up when the game looks for rooms.", "已添加。游戏搜索房间时会显示。");
+        add("Lost the connection to the room. Is the host's screen on and on the same Wi-Fi?", "与房间的连接已断开。房主的屏幕是否亮着，并且连接了同一 Wi-Fi？");
+        add("Connect to a Wi-Fi network or turn on a phone's hotspot first. Others join you there.", "请先连接 Wi-Fi 或开启手机热点，其他玩家可连接到该网络。");
+        add("Everyone needs the same Wi-Fi. If a room does not show up, a phone's hotspot works.", "所有人需要连接同一 Wi-Fi。如果房间没有显示，可以使用手机热点。");
+        add("Create or join a room in the game's local play.", "请在游戏内的本地联机功能中创建或加入房间。");
+        add("Your room code. Others type it under Join a room.", "你的房间码。其他玩家可在“加入房间”中输入。");
+        add("Join with code or address", "使用房间码或地址加入");
+        add("For a room the list does not show", "用于列表中未显示的房间");
+        add("Everyone", "所有人");
+
+        add("Removing someone takes them out of the game's session, as if their connection dropped. They can join again.", "移除玩家会使其退出游戏会话，就像连接中断一样。对方仍可重新加入。");
+        add("To leave, use the game's own menu. If the host's game stops, the room closes for everyone.", "如需离开，请使用游戏内菜单。若房主停止游戏，房间将对所有人关闭。");
+        add("Remove this player from the room?", "要将这位玩家移出房间吗？");
+        add("The player was removed from the room.", "该玩家已从房间移除。"); add("The player already left the room.", "该玩家已离开房间。");
+        add("Couldn't remove the player. They are still in the room. Try again.", "无法移除该玩家。对方仍在房间中，请重试。");
+        add("Joined just now", "刚刚加入"); add("Joined 1 hour ago", "1 小时前加入");
+        add("This device", "本设备"); add("Host", "房主"); add("Remove", "移除");
+        add("Cancel", "取消"); add("players", "位玩家"); add("player", "位玩家");
+        add("Your room code. Others type it under Join a room.", "你的房间码。其他玩家可在“加入房间”中输入。");
+        add("Room code", "房间码"); add("Room code ", "房间码 ");
+        add("Join with code or address", "使用房间码或地址加入");
+        add("Type the room code or the address the host sees.", "请输入房主看到的房间码或地址。");
+        add("That address is not complete. It looks like 192.168.x.y.", "地址不完整，格式应类似 192.168.x.y。");
+        add("That code has a letter codes don't use. Check it with the host.", "房间码含有无效字母，请向房主确认。");
+        add("That's an online room code. Online play comes later.", "这是网络联机房间码；在线游玩功能尚未开放。");
+        add("Room codes have 5 to 12 characters.", "房间码长度应为 5 至 12 个字符。");
+        add("That isn't a room code. Check it with the host.", "这不是有效的房间码，请向房主确认。");
+        add("For a room the list does not show", "用于列表中未显示的房间");
         add("Playing with you", "正在与你同玩"); add("players", "位玩家"); add("player", "位玩家");
         add("No name", "未命名"); add("Host", "房主"); add("Remove", "移除");
         add("Cancel", "取消"); add("This device", "本设备"); add("Room code", "房间码");
@@ -778,6 +834,27 @@ public final class UiZh {
         if (value == null || value.length() == 0) return value;
         String source = value.toString();
         String out = source.replace("Ready " + (char) 183, "就绪：");
+        // Full dynamic templates (keep user-provided names, counts, codes and version identifiers intact).
+        out = out.replaceAll("(?i)^Joined ([0-9]+) min ago$", "$1 分钟前加入");
+        out = out.replaceAll("(?i)^Joined ([0-9]+) hours ago$", "$1 小时前加入");
+        out = out.replaceAll("(?i)^([0-9]+) of ([0-9]+) players$", "$1/$2 位玩家");
+        out = out.replaceAll("(?i)^([0-9]+) of ([0-9]+) players\. Room code (.+)$", "$1/$2 位玩家。房间码：$3");
+        out = out.replaceAll("(?i)^(.+)'s room$", "$1 的房间");
+        out = out.replaceAll("^Remove (.+) from the room\?$", "要将 $1 移出房间吗？");
+        out = out.replaceAll("^(.+) was removed from the room\.$", "$1 已从房间移除。");
+        out = out.replaceAll("^(.+) already left the room\.$", "$1 已离开房间。");
+        out = out.replaceAll("^Couldn't remove (.+)\. They are still in the room\. Try again\.$", "无法移除$1。对方仍在房间中，请重试。");
+        out = out.replaceAll("^Room (.+) added\. It shows up when the game looks for rooms\.$", "房间码 $1 已添加。游戏搜索房间时会显示。");
+        out = out.replaceAll("^(.+) added\. It shows up when the game looks for rooms\.$", "已添加$1。游戏搜索房间时会显示。");
+        out = out.replaceAll("(?i)(.+)'s room(?=,|$)", "$1 的房间");
+        out = out.replaceAll("(?i), host(?=,|$)", "，房主");
+        out = out.replaceAll("(?i), this device(?=,|$)", "，本设备");
+        out = out.replaceAll("(?i)\\. Remove from the room$", "。移除该玩家");
+        out = out.replaceAll("(?i)joined ([0-9]+) min ago", "$1 分钟前加入");
+        out = out.replaceAll("(?i)joined ([0-9]+) hours ago", "$1 小时前加入");
+        out = out.replaceAll("(?i)([0-9]+) of ([0-9]+) players", "$1/$2 位玩家");
+        out = out.replaceAll("(?i)(?<![\\p{L}\\p{N}_])(\\d+) rooms? nearby", "$1 个附近房间");
+        out = out.replaceAll("(?i)(?<![\\p{L}\\p{N}_])(\\d+) rooms?", "$1 个房间");
         for (String key : KEYS) {
             // Multiword phrases are replaced inside composed lines; single-word keys only translate as a whole value, preserving game names and identifiers.
             if (key.chars().anyMatch(Character::isWhitespace)) {

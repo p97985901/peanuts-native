@@ -210,7 +210,7 @@ public final class PlayersTab extends LinearLayout {
                 add(t);
             }
             TextView n = new TextView(c);   // a note as SidePanel.note makes it (PanelPolish gives it the panel's note look)
-            n.setText(PlayersList.note(r));
+            n.setText(UiZh.text(PlayersList.note(r)));
             n.setTextSize(12);
             n.setTextColor(android.graphics.Color.LTGRAY);
             n.setPadding(0, Look.dp(c, 12), 0, 0);
@@ -257,7 +257,7 @@ public final class PlayersTab extends LinearLayout {
         code.setClickable(true);
         code.setTag("code");
         code.setOnClickListener(v -> askCode(c));
-        code.setContentDescription(LocalText.CODE_BUTTON + ". " + LocalText.CODE_SUB);
+        code.setContentDescription(UiZh.text(LocalText.CODE_BUTTON + ". " + LocalText.CODE_SUB));
         add(code);
         if (codeLine != null) {
             TextView l = text(c, codeLine, 13, codeBad ? Look.BAD : Look.TAN, false);
@@ -280,7 +280,7 @@ public final class PlayersTab extends LinearLayout {
         TextView l = text(c, line, 12, Look.TAN, false);
         l.setPadding(0, Look.dp(c, 3), 0, 0);
         card.addView(l);
-        card.setContentDescription(title + ". " + line);
+        card.setContentDescription(UiZh.text(title + ". " + line));
         card.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         card.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -300,7 +300,7 @@ public final class PlayersTab extends LinearLayout {
         if (mark != null) r.addView(pill(c, mark, go ? Look.YELLOW : Look.CHIP, go ? Look.ON_YELLOW : k == RoomCompat.OK ? Look.QUIET : Look.BAD));
         r.setFocusable(true);   // the controller steps through the list
         r.setTag("room:" + f.service);
-        r.setContentDescription(room + ", " + players + (mark != null ? ", " + mark : ""));
+        r.setContentDescription(UiZh.text(room + ", " + players + (mark != null ? ", " + mark : "")));
         return r;
     }
 
@@ -310,7 +310,7 @@ public final class PlayersTab extends LinearLayout {
      */
     private void askCode(Context c) {
         EditText in = new EditText(c);
-        in.setHint(LocalText.CODE_FIELD);
+        in.setHint(UiZh.text(LocalText.CODE_FIELD));
         in.setSingleLine(true);
         in.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);   // a room code: no names or passwords offered over it
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -319,10 +319,10 @@ public final class PlayersTab extends LinearLayout {
         pad.setPadding(Look.dp(c, 20), Look.dp(c, 4), Look.dp(c, 20), 0);
         pad.addView(in);
         AlertDialog d = new AlertDialog.Builder(c)
-                .setTitle(LocalText.CODE_BUTTON)
+                .setTitle(UiZh.text(LocalText.CODE_BUTTON))
                 .setView(pad)
-                .setPositiveButton(LocalText.JOIN_BUTTON, (x, w) -> typed(in.getText().toString()))
-                .setNegativeButton("Cancel", null)
+                .setPositiveButton(UiZh.text(LocalText.JOIN_BUTTON), (x, w) -> typed(in.getText().toString()))
+                .setNegativeButton(UiZh.text("Cancel"), null)
                 .create();
         in.setOnEditorActionListener((v, action, e) -> {
             if (action != EditorInfo.IME_ACTION_GO) return false;
@@ -433,7 +433,7 @@ public final class PlayersTab extends LinearLayout {
         card.addView(hint, hl);
         StringBuilder spelled = new StringBuilder("Room code");
         for (char ch : code.toCharArray()) spelled.append(' ').append(ch);   // read out one character at a time
-        card.setContentDescription(spelled + ". " + LocalText.CODE_FOR);
+        card.setContentDescription(UiZh.text(spelled + ". " + LocalText.CODE_FOR));
         card.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Look.dp(c, 6);
@@ -455,7 +455,7 @@ public final class PlayersTab extends LinearLayout {
         t.setEllipsize(TextUtils.TruncateAt.END);
         h.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         if (count != null) h.addView(text(c, count, 12, Look.QUIET, true));
-        h.setContentDescription(count != null ? title + ", " + count + " " + unit : title);
+        h.setContentDescription(UiZh.text(count != null ? title + ", " + count + " " + unit : title));
         h.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         h.setAccessibilityHeading(true);
         return h;
@@ -483,7 +483,7 @@ public final class PlayersTab extends LinearLayout {
         }
         r.setFocusable(true);   // every row: the controller steps through the list
         r.setTag("node:" + w.node.index);
-        r.setContentDescription(desc);
+        r.setContentDescription(UiZh.text(desc));
         return r;
     }
 
