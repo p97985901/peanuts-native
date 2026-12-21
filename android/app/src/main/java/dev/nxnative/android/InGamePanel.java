@@ -685,6 +685,14 @@ public final class InGamePanel {
         if (scrim != null && scrim != sheet) scrim.animate().alpha(0f).setDuration(Look.CLOSE_MS).setInterpolator(Look.IN).start();
     }
 
+    /** Open the per-game controller button mapping from another in-game tab. */
+    public static void openPlayerButtonMapping(Activity activity) {
+        if (activity instanceof GameActivity) {
+            GameActivity game = (GameActivity) activity;
+            PadMapUi.forGame(activity, game.game(), () -> {});
+        }
+    }
+
     /** SidePanel.padKey's back key, the header's back button: back to the game menu when that opened the quick menu, else to the game */
     static void panelBack(SidePanel p) {
         if (p == bottomPanel || p == rightPanel) { p.close(); return; }

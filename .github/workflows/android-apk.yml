@@ -4,6 +4,11 @@ on:
   push:
     branches: [arena/74d24b1d-peanuts-native]
   workflow_dispatch:
+    inputs:
+      nxVersion:
+        description: Release version name
+        required: true
+        default: 0.2.3.5-zh-CN
 
 permissions:
   contents: read
@@ -35,7 +40,7 @@ jobs:
           python-version: '3.14'
 
       - name: Install optional mod-test dependencies
-        run: python -m pip install lz4 capstone 'aiohttp>=3.9,<4'
+        run: python -m pip install lz4 capstone 'aiohttp>=3.9,<4' pytest
 
       - name: Run F01-F12, kit recovery and localization regressions
         shell: bash
@@ -68,6 +73,9 @@ jobs:
             echo "::endgroup::"
             return "$result"
           }
+          run_test 'TOTK probe branch, mailbox and stub standalone checks' bash -c 'g++ -std=c++20 -Idm/peanuts/third_party -Idm/peanuts/rt dm/peanuts/rt/test/chain_patch_standalone.cpp -o "$RUNNER_TEMP/chain_patch_standalone" && "$RUNNER_TEMP/chain_patch_standalone"'
+          run_test 'Players page dual-entry checks' python -m pytest peanuts/tests/test_players_dual_entry.py -q
+          run_test 'Peanuts runtime chain-patch integration tests' bash -c 'cmake -S dm/peanuts/rt -B "$RUNNER_TEMP/peanuts-rt-gaps" -DPEANUTS_RT_TEST=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build "$RUNNER_TEMP/peanuts-rt-gaps" --target gaps_test -j2 && "$RUNNER_TEMP/peanuts-rt-gaps/gaps_test" "$RUNNER_TEMP/peanuts-rt-gaps/gaps_test.scratch"'
           run_test 'Server relay unit and WebSocket smoke tests' python -m unittest discover -s server -p 'test_*.py'
           run_test 'Java co-op client, mailbox and menu contract' python -m unittest peanuts.tests.test_coop_client
           run_test 'F11/F12 build, resource and regression smoke checks' python peanuts/tests/test_feature_f11_f12.py
@@ -220,7 +228,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=0.2.3.4-zh-CN \
+            -PnxVersion=${{ inputs.nxVersion || '0.2.3.5-zh-CN' }} \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -247,7 +255,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
           python peanuts/tests/test_baked_kits.py "$normalized"
           badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$normalized")"
-          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200304' versionName='0.2.3.4-zh-CN'"
+          expected_version='${{ inputs.nxVersion || '0.2.3.5-zh-CN' }}'
+          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200305' versionName='$expected_version'"
           file "$normalized"
           sha256sum "$normalized"
           du -h "$normalized"

@@ -7,15 +7,21 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <thread>
+#include <cmath>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <span>
 #include <string>
 #include <vector>
+
+#include <nlohmann/json.hpp>
 
 #include "common/fs/path_util.h"
 #include "common/hex_util.h"
@@ -26,6 +32,7 @@
 #include "core/mods/mod_module.h"
 #include "core/mods/mod_runtime.h"
 #include "peanuts_helper.h"
+#include "coop_probe_bridge.h"
 #include "peanuts_rt.h"
 
 namespace Core::Mods {
@@ -79,6 +86,11 @@ struct PnRtAccess {
 
 struct PnRt {
     PnRtMemory memory{};
+    PnRtConfig probe_config{};
+    PeanutsHelper::TotkProbeInstallation probe_installation{};
+    std::jthread probe_bridge;
+    PeanutsHelper::CoopProbeMailbox* probe_mailbox{};
+    std::mutex probe_mutex;
     PnRtPad pad{};
     PnRtHaptics haptics{};
     Core::System system;
@@ -110,6 +122,80 @@ struct PnRt {
 };
 
 namespace {
+using Json = nlohmann::json;
+
+std::filesystem::path ProbeStatePath(const PnRtConfig& c) {
+    if (!c.data_dir || !*c.data_dir) return {};
+    return std::filesystem::path{c.data_dir}.parent_path() / "coop_state.json";
+}
+bool ReadProbeInput(const std::filesystem::path& path, PeanutsHelper::CoopProbeInput& input) {
+    std::ifstream in(path);
+    if (!in) return false;
+    Json root = Json::parse(in, nullptr, false);
+    return !root.is_discarded() && PeanutsHelper::ParseCoopProbeInput(root, input);
+}
+template <typename T> T ProbeLoad(const T* p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
+template <typename T> void ProbeStore(T* p, T v) { __atomic_store_n(p, v, __ATOMIC_RELEASE); }
+bool WriteProbeOutput(const std::filesystem::path& path, const PeanutsHelper::CoopProbeMailbox& mb) {
+    std::ifstream in(path);
+    Json root = in ? Json::parse(in, nullptr, false) : Json::object();
+    if (!root.is_object() || root.is_discarded()) return false;
+    PeanutsHelper::CoopProbeMailbox snapshot{};
+    snapshot.local_x = ProbeLoad(&mb.local_x); snapshot.local_y = ProbeLoad(&mb.local_y); snapshot.local_z = ProbeLoad(&mb.local_z);
+    snapshot.local_yaw = ProbeLoad(&mb.local_yaw); snapshot.local_anim = ProbeLoad(&mb.local_anim);
+    snapshot.status = ProbeLoad(&mb.status); snapshot.error = ProbeLoad(&mb.error); snapshot.frame_counter = ProbeLoad(&mb.frame_counter);
+    PeanutsHelper::MergeCoopProbeOutput(root, snapshot);
+    const auto tmp = path.string() + ".native.tmp";
+    { std::ofstream out(tmp, std::ios::binary | std::ios::trunc); if (!out) return false; out << root.dump(); out.flush(); if (!out) return false; }
+    std::error_code ec; std::filesystem::rename(tmp, path, ec); if (ec) { std::filesystem::remove(tmp); return false; }
+    return true;
+}
+void ProbeBridgeLoop(PnRt& rt, std::stop_token stop) {
+    const auto path = ProbeStatePath(rt.probe_config); if (path.empty()) return;
+    bool previous_enabled = false, have_enabled = false, gate_rejected = false; uint32_t previous_status = ~0u, previous_error = ~0u;
+    auto last_update_log = std::chrono::steady_clock::now() - std::chrono::seconds(2);
+    while (!stop.stop_requested()) {
+        PeanutsHelper::CoopProbeInput input{};
+        if (ReadProbeInput(path, input)) {
+            const bool requested = input.enabled;
+            std::scoped_lock lock(rt.probe_mutex);
+            if (!requested) gate_rejected = false;
+            if (requested && !rt.probe_installation.installed && !gate_rejected) {
+                PnRtConfig enabled_config = rt.probe_config; enabled_config.coop_probe_enabled = 1; std::string error;
+                if (PeanutsHelper::InstallTotkProbe(enabled_config, rt.probe_installation, error)) {
+                    rt.probe_mailbox = static_cast<PeanutsHelper::CoopProbeMailbox*>(rt.memory.pointer_at(rt.memory.user, rt.probe_installation.mailbox, sizeof(PeanutsHelper::CoopProbeMailbox)));
+                    LOG_INFO(Core, "[coop-probe] installed stub={:#x} mailbox={:#x}", rt.probe_installation.block, rt.probe_installation.mailbox);
+                } else {
+                    const bool gate = error.find("gate") != std::string::npos;
+                    LOG_WARNING(Core, "[coop-probe] {}: {}", gate ? "gate rejected" : "install failed", error);
+                    gate_rejected = gate;
+                }
+            }
+            if (rt.probe_mailbox) {
+                auto& mb = *rt.probe_mailbox; ProbeStore(&mb.probe_enabled, static_cast<uint32_t>(requested));
+                if (requested && input.has_remote) {
+                    ProbeStore(&mb.remote_x, input.x); ProbeStore(&mb.remote_y, input.y); ProbeStore(&mb.remote_z, input.z);
+                    ProbeStore(&mb.remote_yaw, input.yaw); ProbeStore(&mb.remote_anim, input.anim);
+                }
+                const uint32_t status = ProbeLoad(&mb.status), error = ProbeLoad(&mb.error);
+                if (!have_enabled || requested != previous_enabled) { LOG_INFO(Core, "[coop-probe] {}", requested ? "enabled" : "disabled"); previous_enabled = requested; have_enabled = true; }
+                if (status != previous_status) {
+                    if (status == PeanutsHelper::CoopProbeSpawned) LOG_INFO(Core, "[coop-probe] spawn actor={:#x}", ProbeLoad(&mb.actor));
+                    else if (status == PeanutsHelper::CoopProbeDespawned) LOG_INFO(Core, "[coop-probe] despawn");
+                    else if (status == PeanutsHelper::CoopProbeError) LOG_WARNING(Core, "[coop-probe] error code={}", error);
+                    else LOG_INFO(Core, "[coop-probe] status={}", status);
+                    previous_status = status;
+                }
+                if (error != previous_error) { LOG_WARNING(Core, "[coop-probe] error code={}", error); previous_error = error; }
+                const auto now = std::chrono::steady_clock::now();
+                if (now - last_update_log >= std::chrono::seconds(1)) { LOG_INFO(Core, "[coop-probe] update frame={} remote=({:.2f},{:.2f},{:.2f})", ProbeLoad(&mb.frame_counter), ProbeLoad(&mb.remote_x), ProbeLoad(&mb.remote_y), ProbeLoad(&mb.remote_z)); last_update_log = now; }
+                WriteProbeOutput(path, mb);
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+}
+
 /// The tick thread only: reads the runtime, then stores the line under the lock.
 void RefreshStatus(PnRt& rt) {
     char line[512];
@@ -204,6 +290,7 @@ PnRt* pn_rt_create(const PnRtConfig* config) {
 
     auto rt = std::make_unique<PnRt>();
     rt->memory = config->memory;
+    rt->probe_config = *config;
     rt->pad = config->pad;
     rt->haptics = config->haptics;
     auto& sys = rt->system;
@@ -291,6 +378,16 @@ PnRt* pn_rt_create(const PnRtConfig* config) {
                   config->package_dir, config->title_id);
         return nullptr;
     }
+    if (config->coop_probe_enabled) {
+        std::string probe_error;
+        if (PeanutsHelper::InstallTotkProbe(*config, rt->probe_installation, probe_error)) {
+            rt->probe_mailbox = static_cast<PeanutsHelper::CoopProbeMailbox*>(rt->memory.pointer_at(rt->memory.user, rt->probe_installation.mailbox, sizeof(PeanutsHelper::CoopProbeMailbox)));
+            LOG_INFO(Core, "[coop-probe] installed stub={:#x} mailbox={:#x}", rt->probe_installation.block, rt->probe_installation.mailbox);
+        } else {
+            const bool gate = !PeanutsHelper::CoopProbeGateMatches(config->title_id, config->build_id_hex);
+            LOG_WARNING(Core, "[coop-probe] {}: {}", gate ? "gate rejected" : "install failed", probe_error);
+        }
+    }
     // The package's load plan (its mailbox and guest helper), before the runtime loads the package's module: the module
     // takes the mailbox from the system when it is configured (mod_module_services.cpp)
     // A manifest's patches: what main holds at their sites is noted before the load plan writes anything (peanuts_patches.h)
@@ -308,11 +405,18 @@ PnRt* pn_rt_create(const PnRtConfig* config) {
     rt->runtime.emplace(sys, std::move(*manifest));
     rt->runtime->SetMainMemoryParameters(config->main_base, config->main_size);
     rt->runtime->Initialize();
+    rt->probe_bridge = std::jthread([p = rt.get()](std::stop_token stop) { ProbeBridgeLoop(*p, stop); });
     RefreshStatus(*rt);
     return rt.release();
 }
 
 void pn_rt_destroy(PnRt* rt) {
+    if (rt && rt->probe_bridge.joinable()) { rt->probe_bridge.request_stop(); rt->probe_bridge.join(); }
+    if (rt && rt->probe_installation.installed) {
+        std::string error;
+        if (!PeanutsHelper::RemoveTotkProbe(rt->probe_config, rt->probe_installation, error))
+            LOG_WARNING(Core, "[coop-probe] uninstall failed: {}", error);
+    }
     delete rt;
 }
 

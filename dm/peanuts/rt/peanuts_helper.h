@@ -6,12 +6,41 @@
 
 #include "common/common_types.h"
 #include "peanuts_rt.h"
+#include "coop_probe_mailbox.h"
+#include "coop_probe_stub.h"
 
 namespace Core {
 class System;
 }
 
 namespace PeanutsHelper {
+
+/// Rewriter chain for the one verified TOTK 1.4.3 frame-step site. No automatic install: callers must explicitly request it.
+struct TotkFrameStepChain {
+    u64 site{};
+    u64 original_target{};
+    u64 guest_stub{};
+    u32 original_branch{};
+    bool installed{};
+};
+
+/// Encode/decode an AArch64 unconditional B (not BL). Returns false on an invalid/out-of-range encoding.
+[[nodiscard]] bool EncodeBranch26(u64 site, u64 target, u32& word);
+[[nodiscard]] bool DecodeBranch26Target(u64 site, u32 word, u64& target);
+
+/// Explicitly chain only TOTK title 0100F2C0115B6000 / build 277178b7dba1b6d4949a84778d4abc58 at main+0x2daa54.
+[[nodiscard]] bool InstallTotkFrameStepChain(const PnRtConfig& config, u64 guest_stub, TotkFrameStepChain& chain, std::string& error);
+/// Restore the exact original B after verifying the site still contains this chain's branch.
+[[nodiscard]] bool RemoveTotkFrameStepChain(const PnRtConfig& config, TotkFrameStepChain& chain, std::string& error);
+
+struct TotkProbeInstallation {
+    TotkFrameStepChain chain{};
+    u64 block{};
+    u64 mailbox{};
+    bool installed{};
+};
+[[nodiscard]] bool InstallTotkProbe(const PnRtConfig& config, TotkProbeInstallation& installation, std::string& error);
+[[nodiscard]] bool RemoveTotkProbe(const PnRtConfig& config, TotkProbeInstallation& installation, std::string& error);
 
 struct Result {
     bool installed{};  ///< the plan is in place and the mailbox is set on the system
