@@ -501,7 +501,10 @@ public final class Kits {
         // Explicit player-approved files remain an override. Signed kits are never fetched over a network.
         if (isUnsigned(c, titleId)) {
             try { unsignedInfo(c, unsigned(c, titleId), "", BuildConfig.NX_PROFILES); }
-            catch (IOException | RuntimeException e) { throw new BuildListener.Failure("游戏“" + name + "”的未签名套件无法使用：" + e.getMessage(), BuildListener.OTHER); }
+            catch (IOException | RuntimeException e) {
+                log.line("build kit: the unsigned kit of this game is not used: " + e.getMessage());
+                throw new BuildListener.Failure("The unsigned build kit of " + name + " cannot be used any more: " + e.getMessage() + ". Remove unsigned kits or turn Allow unsigned build kits off, then build it again.", BuildListener.OTHER);
+            }
             log.line(UNSIGNED_LOG + unsignedWhat(c, titleId));
             return unsigned(c, titleId);
         }
