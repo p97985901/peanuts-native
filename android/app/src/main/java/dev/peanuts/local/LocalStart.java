@@ -60,8 +60,20 @@ public final class LocalStart {
      * play; the adb control: its play). Makes the player ID here, in the launcher, which owns Peanuts' preferences. false when the file could not be written
      */
     public static boolean arm(Context c, String titleId, RoomCode.Endpoint join) {
-        // Server-only co-op supersedes Peanuts Local; never arm a LAN host/join session.
-        return false;
+        playerId(c, PlayerId.FIRST);
+        ArmedStart s = join == null ? ArmedStart.host(titleId, SystemClock.elapsedRealtime()) : ArmedStart.join(titleId, join, SystemClock.elapsedRealtime());
+        File f = armedFile(c), tmp = new File(f.getPath() + ".tmp");
+        try {
+            File dir = f.getParentFile();
+            if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("cannot create " + dir);
+            Files.write(tmp.toPath(), s.text().getBytes(StandardCharsets.UTF_8));
+            if (!tmp.renameTo(f)) throw new IOException("cannot write " + f);
+            return true;
+        } catch (IOException e) {
+            Log.w(TAG, "not armed: " + e);
+            tmp.delete();
+            return false;
+        }
     }
 
     /**

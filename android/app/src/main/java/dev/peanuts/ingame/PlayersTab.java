@@ -42,7 +42,7 @@ import dev.peanuts.local.RoomState;
  * marked, the names as the game set them. The host also sees the room code, when each other player joined (PlayersList.joined, T1), and Remove on every
  * other row, asked once inline (Bridge.localKick), with the
  * result under the list. While there is no room, a line in the list's place: waiting for the game's local play, or why the room was left (PlayersList).
- * dev.nxnative.android.ModsPanel adds the tab while the run has Peanuts Local (LocalStart.on, or a co-op node: Bridge.localRoomSafe().present) and hands it the panel's box. The room is
+ * dev.nxnative.android.ModsPanel adds the tab while the run has Peanuts Local (LocalStart.on, or a local room: Bridge.localRoomSafe().present) and hands it the panel's box. The room is
  * read at most twice a second and only while the tab is in sight; in a run started without choosing (LocalGame), before a room, the tab shows in the same
  * look a card (ready, or no Wi-Fi, or why the last room ended), the rooms nearby as rows with a mark whether each shows up in the game, and a row for a room
  * code the list does not find, in the same words for every game; the list is built again only when what it shows changed, the controller's focus
@@ -166,15 +166,6 @@ public final class PlayersTab extends LinearLayout {
         Object at = f != null ? f.getTag() : null;   // the controller's place (a row's or a button's tag), to put it back after the rebuild
         removeAllViews();
         Context c = getContext();
-        TextView coop = text(c, "服务器联机", 15, Look.TEXT, true);
-        coop.setFocusable(true);
-        coop.setClickable(true);
-        coop.setPadding(Look.dp(c, 12), Look.dp(c, 10), Look.dp(c, 12), Look.dp(c, 10));
-        coop.setBackground(Look.round(Look.PEANUT, Look.dp(c, 12)));
-        coop.setContentDescription("打开服务器联机菜单");
-        coop.setTag("coop:menu");
-        coop.setOnClickListener(v -> CoopMenu.show(c));
-        add(coop);
         if (online) {
             View v = card.view(c);   // its fresh check changes the card's key: the next read builds the tab again
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

@@ -13,6 +13,23 @@ public final class UiZh {
 
     static {
         add("Not Supported Yet", "暂不支持");
+        add("Playing with you", "正在与你同玩"); add("players", "位玩家"); add("player", "位玩家");
+        add("No name", "未命名"); add("Host", "房主"); add("Remove", "移除");
+        add("Cancel", "取消"); add("This device", "本设备"); add("Room code", "房间码");
+        add("Keep this screen on, or everyone leaves the room.", "请保持此屏幕常亮，否则所有人都会离开房间。");
+        add("Open the game's local play to see players here.", "请启动游戏的本地联机功能，以在此处查看玩家。");
+        add("You left the room.", "你已离开房间。"); add("The connection to the room ended.", "与房间的连接已断开。");
+        add("You closed the room.", "你已关闭房间。"); add("The host closed the room.", "房主已关闭房间。");
+        add("The room closed.", "房间已关闭。"); add("Removed by the host.", "已被房主移出房间。");
+        add("Local play ended.", "本地联机已结束。"); add("In your room", "在你的房间中"); add("In the room", "在房间中");
+        add("Removing someone takes them out of the game's session, as if their connection dropped. They can join again.", "移除玩家会使其退出游戏会话，就像连接中断一样。对方仍可重新加入。");
+        add("To leave, use the game's own menu. If the host's game stops, the room closes for everyone.", "如需离开，请使用游戏内菜单。若房主停止游戏，房间将对所有人关闭。");
+        add("Remove ", "移除"); add(" from the room?", "？"); add("The player", "该玩家");
+        add(" was removed from the room.", "已从房间移除。"); add(" already left the room.", "已离开房间。");
+        add("Couldn't remove ", "无法移除"); add(". They are still in the room. Try again.", "。对方仍在房间中，请重试。");
+        add("Joined just now", "刚刚加入"); add("Joined ", "加入于 "); add(" min ago", " 分钟前");
+        add("Joined 1 hour ago", "1 小时前加入"); add(" hours ago", " 小时前加入");
+        add("Cannot remove ", "无法移除"); add("Room", "房间"); add("Rooms", "房间");
         add("Cheats", "金手指"); add("Cheat files", "金手指文件"); add("Cheat file", "金手指文件");
         add("Cheated values are stored when the game saves.", "修改后的数值会在游戏存档时保存。");
         add("Cheated values are stored when the game saves", "修改后的数值会在游戏存档时保存");

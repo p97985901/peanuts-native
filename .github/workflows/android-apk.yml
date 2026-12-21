@@ -8,7 +8,7 @@ on:
       nxVersion:
         description: Release version name
         required: true
-        default: 0.2.3.6-zh-CN
+        default: 0.2.3.7-zh-CN
 
 permissions:
   contents: read
@@ -75,16 +75,13 @@ jobs:
             echo "::endgroup::"
             return "$result"
           }
-          run_test 'TOTK probe branch, mailbox and stub standalone checks' bash -c 'g++ -std=c++20 -Idm/peanuts/third_party -Idm/peanuts/rt dm/peanuts/rt/test/chain_patch_standalone.cpp -o "$RUNNER_TEMP/chain_patch_standalone" && "$RUNNER_TEMP/chain_patch_standalone"'
-          run_test 'Players, rail controls and co-op probe observability checks' python -m pytest peanuts/tests/test_players_dual_entry.py peanuts/tests/test_coop_probe_observability.py -q
           run_test 'Peanuts runtime chain-patch integration tests' bash -c 'cmake -S dm/peanuts/rt -B "$RUNNER_TEMP/peanuts-rt-gaps" -DPEANUTS_RT_TEST=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build "$RUNNER_TEMP/peanuts-rt-gaps" --target gaps_test -j2 && "$RUNNER_TEMP/peanuts-rt-gaps/gaps_test" "$RUNNER_TEMP/peanuts-rt-gaps/gaps_test.scratch"'
-          run_test 'Server relay unit and WebSocket smoke tests' python -m unittest discover -s server -p 'test_*.py'
-          run_test 'Java co-op client, mailbox and menu contract' python -m unittest peanuts.tests.test_coop_client
           run_test 'F11/F12 build, resource and regression smoke checks' python peanuts/tests/test_feature_f11_f12.py
           run_test 'F12 login, LSFG diagnostics and touch-control regression suites' python -m unittest peanuts.tests.test_login_protection peanuts.tests.test_lsfg_check peanuts.tests.test_touch_controls_override
           run_test 'Adaptive graphics and TOTK performance migration' python peanuts/tests/test_adaptive_performance.py
           run_test 'Multi-bone SPIR-V skinning optimizer' make -C dm/host/tests build/t_android_spvpatch
           run_test 'Multi-bone SPIR-V skinning regressions' dm/host/tests/build/t_android_spvpatch
+          run_test 'Removed server co-op and probe regressions' python -m pytest peanuts/tests/test_removed_coop_probe.py peanuts/tests/test_players_dual_entry.py -q
           run_test 'F02 notice flow' python dm/tools/tests/test_android_noticeflow.py
           run_test 'F04 regressions' python dm/tools/tests/test_android_f04.py
           run_test 'Launcher brand' python peanuts/tests/test_launcher_badge.py
@@ -230,7 +227,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=${{ inputs.nxVersion || '0.2.3.6-zh-CN' }} \
+            -PnxVersion=${{ inputs.nxVersion || '0.2.3.7-zh-CN' }} \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -257,8 +254,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
           python peanuts/tests/test_baked_kits.py "$normalized"
           badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$normalized")"
-          expected_version='${{ inputs.nxVersion || '0.2.3.6-zh-CN' }}'
-          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200306' versionName='$expected_version'"
+          expected_version='${{ inputs.nxVersion || '0.2.3.7-zh-CN' }}'
+          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200307' versionName='$expected_version'"
           file "$normalized"
           sha256sum "$normalized"
           du -h "$normalized"
@@ -266,7 +263,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-F11-F12-${{ inputs.nxVersion || '0.2.3.6-zh-CN' }}-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-F11-F12-${{ inputs.nxVersion || '0.2.3.7-zh-CN' }}-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

@@ -27,15 +27,9 @@
 #include "hid_core/hid_core.h"
 #include "hid_core/resources/npad/dsmod_pad_gate.h"
 #include "peanuts_rt.h"
-#include "peanuts_helper.h"
-#include "coop_probe_stub.h"
 
 namespace PeanutsHelper {
 bool ReadMovedSequences(const char* sites_tsv, std::vector<std::pair<u64, u64>>& out);
-bool EncodeBranch26(u64 site, u64 target, u32& word);
-bool DecodeBranch26Target(u64 site, u32 word, u64& target);
-bool InstallTotkFrameStepChain(const PnRtConfig& config, u64 guest_stub, TotkFrameStepChain& chain, std::string& error);
-bool RemoveTotkFrameStepChain(const PnRtConfig& config, TotkFrameStepChain& chain, std::string& error);
 std::string CheckMainTargets(const PnRtConfig& config, const std::vector<Core::Mods::ModLoadPlan::Relocation>& relocs,
                              const std::vector<std::pair<u64, u64>>& moved, bool have_moved, std::vector<u64>& seen, u32& checked);
 } // namespace PeanutsHelper
@@ -231,7 +225,7 @@ void TestPad() {
 // ---- 3: a load plan on a synthetic main ---------------------------------------------------------
 constexpr u64 TitleId = 0x01006BB00C6F0000ULL;
 const std::string Build = std::string{"909E904AF78AC1B8"} + std::string(48, '0');
-constexpr u64 RegionSize = 0x4000000, MainSize = 0x4000000, TextEnd = 0x3000000, BlockAt = 0x3800000;
+constexpr u64 RegionSize = 0x100000, MainSize = 0x40000, TextEnd = 0x10000, BlockAt = 0x80000;
 constexpr u32 Nop = 0xD503201F;
 u8* g_region{};
 
@@ -338,70 +332,6 @@ bool OnPage(PnRt* rt, const char* id) {
     char status[256];
     pn_rt_status(rt, status, sizeof status);
     return std::strstr(status, (std::string{"page="} + id).c_str()) != nullptr;
-}
-
-int ChainCodeRewritten(void*, uint64_t addr, size_t len) {
-    return addr == reinterpret_cast<u64>(g_region) + 0x2daa54 && len == 4;
-}
-
-void TestTotkChainPatch() {
-    std::printf("-- gated TOTK frame-step chain patch\\n");
-    constexpr u64 site_off = 0x2daa54;
-    constexpr u64 stub_off = 0x2dc000;
-    auto cfg = PlanConfig("", nullptr, nullptr);
-    cfg.title_id = 0x0100F2C0115B6000ull;
-    cfg.build_id_hex = "277178b7dba1b6d4949a84778d4abc58";
-    cfg.main_base = reinterpret_cast<u64>(g_region);
-    cfg.main_size = MainSize;
-    cfg.helper.code_rewritten = &ChainCodeRewritten;
-    cfg.memory = {nullptr, &MemRead, &MemWrite, &MemPointer, nullptr};
-    FakeGuest guest;
-    cfg.guest = guest.Callbacks();
-    const u64 site = cfg.main_base + site_off;
-    const u64 original_target = cfg.main_base + 0x2db18c;
-    u32 original{};
-    Check(PeanutsHelper::EncodeBranch26(site, original_target, original), "B encoder accepts nearby aligned target");
-    u64 decoded{};
-    Check(PeanutsHelper::DecodeBranch26Target(site, original, decoded) && decoded == original_target,
-          "B decoder round-trips original frame-step destination");
-    Check(!PeanutsHelper::DecodeBranch26Target(site, 0xd503201fu, decoded), "non-B instruction is rejected");
-    u32 too_far{};
-    Check(!PeanutsHelper::EncodeBranch26(site, site + (1ull << 27), too_far), "target beyond B +/-128 MiB is rejected");
-
-    PeanutsHelper::TotkFrameStepChain chain;
-    PeanutsHelper::TotkProbeInstallation probe;
-    std::string error;
-    Check(!PeanutsHelper::InstallTotkProbe(cfg, probe, error) && !probe.installed,
-          "probe is disabled by default and does not patch the frame-step site");
-    const auto saved_code_block = cfg.helper.code_block;
-    cfg.helper.code_block = nullptr;
-    cfg.coop_probe_enabled = 1;
-    Check(!PeanutsHelper::InstallTotkProbe(cfg, probe, error) && !probe.installed && error.find("allocator") != std::string::npos,
-          "enabled probe reaches install entry and exposes its missing-allocator reason");
-    cfg.coop_probe_enabled = 0;
-    cfg.helper.code_block = saved_code_block;
-    std::memcpy(reinterpret_cast<void*>(site), &original, sizeof(original));
-    const auto saved_gate = cfg.build_id_hex;
-    cfg.build_id_hex = "00000000000000000000000000000000";
-    Check(!PeanutsHelper::InstallTotkFrameStepChain(cfg, cfg.main_base + stub_off, chain, error) && !chain.installed,
-          "non-gated build is rejected before writing");
-    cfg.build_id_hex = saved_gate;
-    std::memcpy(reinterpret_cast<void*>(site), &Nop, sizeof(Nop));
-    Check(!PeanutsHelper::InstallTotkFrameStepChain(cfg, cfg.main_base + stub_off, chain, error), "install rejects non-B site");
-    std::memcpy(reinterpret_cast<void*>(site), &original, sizeof(original));
-    Check(PeanutsHelper::InstallTotkFrameStepChain(cfg, cfg.main_base + stub_off, chain, error), "gated site installs B to guest stub");
-    u32 active{}; std::memcpy(&active, reinterpret_cast<void*>(site), sizeof(active));
-    Check(PeanutsHelper::DecodeBranch26Target(site, active, decoded) && decoded == cfg.main_base + stub_off,
-          "installed B targets requested guest stub");
-    Check(PeanutsHelper::RemoveTotkFrameStepChain(cfg, chain, error), "uninstall restores original B");
-    u32 restored{}; std::memcpy(&restored, reinterpret_cast<void*>(site), sizeof(restored));
-    Check(restored == original && !chain.installed, "original frame-step branch is restored exactly");
-    const auto stub_words = PeanutsHelper::BuildCoopProbeStub(cfg.main_base + stub_off, cfg.main_base + stub_off + 0x1000, original_target);
-    u64 final_target{};
-    Check(stub_words.size() == PeanutsHelper::CoopProbeStubWords.size() && PeanutsHelper::DecodeBranch26Target(cfg.main_base + stub_off + PeanutsHelper::CoopProbeFinalBranchWord * 4, stub_words.back(), final_target) &&
-          final_target == original_target, "deterministic guest stub ends with B to decoded original frame-step target");
-    const auto again = PeanutsHelper::BuildCoopProbeStub(cfg.main_base + stub_off, cfg.main_base + stub_off + 0x1000, original_target);
-    Check(stub_words == again, "guest stub bytes are deterministic for fixed addresses");
 }
 
 void TestPlan(const std::filesystem::path& scratch) {
@@ -561,7 +491,6 @@ int main(int argc, char** argv) {
     }
     TestStop();
     TestPad();
-    TestTotkChainPatch();
     TestPlan(scratch);
     {
         std::printf("-- companions off for the launch\n");

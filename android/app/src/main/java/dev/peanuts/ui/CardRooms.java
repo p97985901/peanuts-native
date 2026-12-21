@@ -32,7 +32,7 @@ final class CardRooms {
 
     /** Browses this game's rooms (null: none, the browse ends); changed runs when the line changed */
     static void browse(Context c, String id, Runnable onChange) {
-        // Nearby LAN room discovery is intentionally disabled; server rooms are handled by CoopClient.
+        // Nearby room discovery is intentionally disabled.
         changed = onChange;
         UI.removeCallbacks(start); UI.removeCallbacks(end); end.run(); titleId = null; line = null;
     }

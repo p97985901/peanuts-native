@@ -49,7 +49,7 @@ final class ModsPanel {
         if (shows) names.add(CHEATS);
         if (mods) names.add(MODS);
         if (dev.peanuts.amiibo.AmiiboTab.wanted(a, titleId)) names.add(dev.peanuts.amiibo.AmiiboTab.NAME);   // PEANUTS: the amiibo tab for a game that uses amiibo (#582)
-        names.add(PLAYERS);   // Peanuts server co-op: its own rail icon and page, independent of the controller settings
+        if (dev.peanuts.local.LocalStart.on() || dev.peanuts.Bridge.localRoomSafe().present) names.add(PLAYERS);   // Peanuts Local: player list, independent of Controls
         names.add("通用");
         names.add("控制");   // Keep the original controller icon/page anchored at the rail's bottom.
         SidePanel.TAB_NAMES = names.toArray(new String[0]);

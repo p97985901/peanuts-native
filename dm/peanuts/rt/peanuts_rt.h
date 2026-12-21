@@ -187,8 +187,6 @@ typedef struct PnRtConfig {
     PnRtCode helper;
     /// Optional: the host's stop of the game's threads; see PnRtGuest. One per process (the runtime's stop is process-wide state).
     PnRtGuest guest;
-    /// Explicit opt-in for the disabled-by-default TOTK development probe. The host sets this only from its private coop mailbox.
-    int coop_probe_enabled;
 } PnRtConfig;
 
 /// Creates a runtime for `config`. NULL when the package has no usable manifest for the title
