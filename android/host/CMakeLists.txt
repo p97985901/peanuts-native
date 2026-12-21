@@ -44,17 +44,14 @@ endforeach()
 file(GLOB HOST_C CONFIGURE_DEPENDS ${HOST}/*.c)
 list(REMOVE_ITEM HOST_C ${HOST}/hle_movie_avc.c)   # VideoToolbox: dm/host/plat/movie_avc_android.c stands in
 list(APPEND HOST_C ${HOST}/plat/plat_android.c ${HOST}/plat/movie_avc_android.c ${HOST}/plat/front_android.c)
-# Local wireless (nn::ldn) over IP: pokopia-native's portable co-op module, wired by dm/host/hle_coop.c and inert unless DM_COOP is set. The module is a pinned
-# third-party source the tree vendors separately (dm/third_party/pokopia-coop by default; -DNX_COOP_VENDOR_DIR=<dir> builds against a copy elsewhere). Where it is absent
-# the host builds as before: NX_COOP_VENDOR=0, dm_coop_node() is NULL and every hook keeps its offline answer
-# Tested dependency: Dittobyte/Recompia runtime/third_party/pokopia-coop at 75dae2f2ccdada74e6b8ba12ea7de30560a84221.
-# Preserve the MIT originals' notices and Recompia extension attribution. Vendoring/licence changes are a separate maintainer-owned version bump.
+# Legacy nn::ldn direct/LAN transport is explicitly opt-in. Peanuts server-only APKs leave it disabled, so hle_coop gets NX_COOP_VENDOR=0 and DM_COOP cannot activate LAN. The source remains for native regression work; its GPL Recompia relay extensions are not used by the new Java WebSocket client.
+option(NX_ENABLE_LAN_COOP "Enable the legacy direct/LAN co-op transport (server-only Peanuts builds leave this off)" OFF)
 set(NX_COOP_VENDOR_DIR "${ROOT}/dm/peanuts/coop" CACHE PATH "The portable co-op module's sources (coop.h and its .c files)")   # PEANUTS: Peanuts Co-op
 if(NOT EXISTS "${NX_COOP_VENDOR_DIR}/coop.h" AND EXISTS "${ROOT}/dm/peanuts/coop/coop.h")   # PEANUTS: a build tree configured with an earlier default
   set(NX_COOP_VENDOR_DIR "${ROOT}/dm/peanuts/coop" CACHE PATH "The portable co-op module's sources (coop.h and its .c files)" FORCE)   # PEANUTS
 endif()   # PEANUTS
 set(NX_COOP_VENDOR 0)
-if(EXISTS "${NX_COOP_VENDOR_DIR}/coop.h")
+if(NX_ENABLE_LAN_COOP AND EXISTS "${NX_COOP_VENDOR_DIR}/coop.h")
   set(COOP_C)
   if(NOT EXISTS "${NX_COOP_VENDOR_DIR}/coop_int.h")
     message(FATAL_ERROR "Incomplete co-op module: missing coop_int.h in NX_COOP_VENDOR_DIR")
@@ -68,7 +65,7 @@ if(EXISTS "${NX_COOP_VENDOR_DIR}/coop.h")
   list(APPEND HOST_C ${COOP_C})
   set(NX_COOP_VENDOR 1)
 else()
-  message(STATUS "co-op module not found at ${NX_COOP_VENDOR_DIR}: local wireless stays offline (NX_COOP_VENDOR=0)")
+  message(STATUS "legacy direct/LAN co-op disabled (NX_COOP_VENDOR=0); server co-op is handled by the Android Java client")
 endif()
 # Audio (AAudio, in hle_audio.c), AAC and H.264 (AMediaCodec), input, motion, rumble and the JNI bindings: dm/host/android
 file(GLOB HOST_ANDROID_C CONFIGURE_DEPENDS ${HOST}/android/*.c)

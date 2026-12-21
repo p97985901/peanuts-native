@@ -166,6 +166,15 @@ public final class PlayersTab extends LinearLayout {
         Object at = f != null ? f.getTag() : null;   // the controller's place (a row's or a button's tag), to put it back after the rebuild
         removeAllViews();
         Context c = getContext();
+        TextView coop = text(c, "服务器联机…", 15, Look.TEXT, true);
+        coop.setFocusable(true);
+        coop.setClickable(true);
+        coop.setPadding(Look.dp(c, 12), Look.dp(c, 10), Look.dp(c, 12), Look.dp(c, 10));
+        coop.setBackground(Look.round(Look.PEANUT, Look.dp(c, 12)));
+        coop.setContentDescription("打开服务器联机菜单");
+        coop.setTag("coop:menu");
+        coop.setOnClickListener(v -> CoopMenu.show(c));
+        add(coop);
         if (online) {
             View v = card.view(c);   // its fresh check changes the card's key: the next read builds the tab again
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);

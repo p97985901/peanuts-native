@@ -50,7 +50,7 @@ final class ModsPanel {
         if (shows) names.add(CHEATS);
         if (mods) names.add(MODS);
         if (dev.peanuts.amiibo.AmiiboTab.wanted(a, titleId)) names.add(dev.peanuts.amiibo.AmiiboTab.NAME);   // PEANUTS: the amiibo tab for a game that uses amiibo (#582)
-        if (dev.peanuts.local.LocalStart.on() || dev.peanuts.Bridge.localRoomSafe().present || dev.peanuts.play.PlayMode.online().offered()) names.add(PLAYERS);   // Peanuts Local: who is in the room (dev.peanuts.ingame.PlayersTab); PEANUTS: from the start, not only once the game made its node
+        names.add(PLAYERS);   // Peanuts server co-op: available in the Players tab for every running game, independent of Nextendo or legacy LAN state
         names.add("控制");
         names.add("通用");
         SidePanel.TAB_NAMES = names.toArray(new String[0]);

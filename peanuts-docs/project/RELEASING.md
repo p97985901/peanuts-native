@@ -10,7 +10,7 @@ Version numbers, tags, version codes, hotfix branches and the beta channel of th
 - `Y` is a large release (0.2.0), `Z` a regular one (0.1.11).
 - `W` is a hotfix of `X.Y.Z` (0.1.11.1): fixes only, nothing new. A version without it is `W` = 0 and is written with three numbers.
 
-For every app release or hotfix, increment the numeric version before building; never reuse a published version. In particular, increment `W` by one for the next hotfix (for example, `0.2.3.2` → `0.2.3.3-zh-CN`) and update numeric `peanuts/VERSION`, every workflow's explicit `-PnxVersion` (including any channel/locale suffix), build defaults, release/about documentation, and version-sensitive fixtures together. The version-code formula derives the code from all four numeric components, so incrementing `W` raises it by one; do not pin a stale `-PnxVersionCode`.
+For every app release or hotfix, increment the numeric version before building; never reuse a published version. In particular, increment `W` by one for the next hotfix (for example, `0.2.3.3` → `0.2.3.4-zh-CN`) and update numeric `peanuts/VERSION`, every workflow's explicit `-PnxVersion` (including any channel/locale suffix), build defaults, release/about documentation, and version-sensitive fixtures together. The version-code formula derives the code from all four numeric components, so incrementing `W` raises it by one; do not pin a stale `-PnxVersionCode`.
 
 After a change to `peanuts/VERSION`, run `peanuts/scripts/games_catalog.py` and `peanuts/scripts/issue_forms.py` (CI checks both).
 

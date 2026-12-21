@@ -32,31 +32,8 @@ final class CardRooms {
 
     /** Browses this game's rooms (null: none, the browse ends); changed runs when the line changed */
     static void browse(Context c, String id, Runnable onChange) {
+        // Nearby LAN room discovery is intentionally disabled; server rooms are handled by CoopClient.
         changed = onChange;
-        if (Objects.equals(id, titleId)) return;
-        UI.removeCallbacks(start);
-        UI.removeCallbacks(end);
-        end.run();
-        titleId = id;
-        line = null;
-        if (id == null) return;
-        Context app = c.getApplicationContext();
-        start = () -> {
-            RoomBrowser[] b = new RoomBrowser[1];
-            b[0] = new RoomBrowser(app, rooms -> {
-                if (browser != b[0]) return;   // ended meanwhile
-                // this title's rooms on protocol 1, whatever their version, mods or players: the sheet's Join row counts the same way
-                Predicate<RoomBrowser.Found> ours = f -> f.txt.version == RoomTxt.VERSION && f.txt.titleId != null && f.txt.titleId.equalsIgnoreCase(id);
-                int n = RoomBrowser.nearby(rooms, id);   // the sheet's Join row counts with the same rule
-                String l = PlayTogetherCard.nearby(n, rooms.stream().filter(ours).map(f -> f.txt.name).findFirst().orElse(null));
-                if (Objects.equals(l, line)) return;
-                line = l;
-                if (changed != null) changed.run();
-            });
-            browser = b[0];
-            browser.start();
-            UI.postDelayed(end, BROWSE_MS);
-        };
-        UI.postDelayed(start, REST_MS);
+        UI.removeCallbacks(start); UI.removeCallbacks(end); end.run(); titleId = null; line = null;
     }
 }

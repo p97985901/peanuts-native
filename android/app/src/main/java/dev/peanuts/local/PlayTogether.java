@@ -55,22 +55,8 @@ public final class PlayTogether {
      * that laid again during the read is told too). Main thread only; read once per main image.
      */
     public static Boolean offered(String titleId, String packDir, Runnable known) {
-        if (titleId == null || packDir == null) return false;
-        File main = new File(packDir, "main.patched.bin");
-        String key = main.getPath() + "\t" + main.length() + "\t" + main.lastModified();
-        Boolean on = OFFERED.get(key);
-        if (on != null) return on;
-        java.util.List<Runnable> waiting = READING.get(key);
-        if (waiting != null) { waiting.add(known); return null; }
-        READING.put(key, waiting = new java.util.ArrayList<>());
-        waiting.add(known);
-        READ.execute(() -> {
-            boolean ldn;
-            try { ldn = LdnGames.offered(titleId, new File(packDir)); } catch (java.io.IOException e) { ldn = false; android.util.Log.w(LocalStart.TAG, "nn::ldn imports: " + e); }
-            boolean v = ldn;
-            UI.post(() -> { OFFERED.put(key, v); for (Runnable r : READING.remove(key)) r.run(); });
-        });
-        return null;
+        // Server-only co-op supersedes Peanuts Local; never expose the LAN/LDN tile.
+        return false;
     }
 
     /** The game the sheet is for: its page's facts and its Play */

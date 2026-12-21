@@ -35,7 +35,7 @@ jobs:
           python-version: '3.14'
 
       - name: Install optional mod-test dependencies
-        run: python -m pip install lz4 capstone
+        run: python -m pip install lz4 capstone 'aiohttp>=3.9,<4'
 
       - name: Run F01-F12, kit recovery and localization regressions
         shell: bash
@@ -68,6 +68,8 @@ jobs:
             echo "::endgroup::"
             return "$result"
           }
+          run_test 'Server relay unit and WebSocket smoke tests' python -m unittest discover -s server -p 'test_*.py'
+          run_test 'Java co-op client, mailbox and menu contract' python -m unittest peanuts.tests.test_coop_client
           run_test 'F11/F12 build, resource and regression smoke checks' python peanuts/tests/test_feature_f11_f12.py
           run_test 'F12 login, LSFG diagnostics and touch-control regression suites' python -m unittest peanuts.tests.test_login_protection peanuts.tests.test_lsfg_check peanuts.tests.test_touch_controls_override
           run_test 'Adaptive graphics and TOTK performance migration' python peanuts/tests/test_adaptive_performance.py
@@ -218,7 +220,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=0.2.3.3-zh-CN \
+            -PnxVersion=0.2.3.4-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -245,7 +247,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
           python peanuts/tests/test_baked_kits.py "$normalized"
           badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$normalized")"
-          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200303' versionName='0.2.3.3-zh-CN'"
+          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200304' versionName='0.2.3.4-zh-CN'"
           file "$normalized"
           sha256sum "$normalized"
           du -h "$normalized"
