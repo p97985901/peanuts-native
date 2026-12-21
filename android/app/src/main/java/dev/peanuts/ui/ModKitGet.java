@@ -39,7 +39,7 @@ public final class ModKitGet {
             String failed = null;
             boolean may = ModKits.fetches() && Kits.allowed(app);
             if (may) {
-                say.accept("Getting the mod kit…");
+                say.accept("正在获取模组套件…");
                 ModKits.refresh(app, log);
                 ModKits.Kit k = ModKits.newest(app, mod.titleId, mod.port, false);
                 if (k != null && !ModKits.here(app, k)) {
@@ -71,7 +71,7 @@ public final class ModKitGet {
             box.text(here != null ? mod.name + " installs with its mod kit. Version " + here.version + " is on this device. Allow downloads to install with the newest one."
                     : !ModKits.fetches() ? mod.name + " was made for another version of the game. Its mod kit converts it, and this app does not download kits. Pick the kit's file."
                     : !may ? mod.name + " was made for another version of the game. Its mod kit converts it for yours and is downloaded once, " + size + "."
-                    : "Version " + k.version + " of " + mod.name + "'s mod kit could not be downloaded" + (failed == null ? "." : " (" + failed + ")."));
+                    : "无法下载或校验模组套件：" + mod.name + "（版本 " + k.version + "）" + (failed == null ? "。" : "（" + failed + "）。")));
             box.note("Kits come from Peanuts Native's releases on GitHub, and Settings turns downloads off again. The mod itself is never downloaded.");
             AlertDialog.Builder d = PUi.sheet(a, here != null ? mod.name + "'s mod kit" : may ? "Mod kit not downloaded" : mod.name + " needs its mod kit", box);
             if (ModKits.fetches()) d.setPositiveButton(may ? "Try again" : "Allow downloads", Feel.confirm((x, w) -> answer.offer(may ? Answer.AGAIN : Answer.ALLOW)));

@@ -438,7 +438,7 @@ plays. A kit is data only. It holds no code, nothing of the game and nothing of 
 | It comes | when the game is built | when the mod is added |
 
 Signing, downloading, the player's yes, the cache and **Use a kit file…** are the build kits' (`dev.peanuts.build.Kits`), and `kits.py` and
-`release-kits.sh` make and publish both kinds; there is no second system.
+`release-kits.sh` make and publish both kinds; there is no second system. The `kit` row's `file` value is also the release asset URL basename, without a second normalization step: `modkit-<16 uppercase hex title ID>-<canonical lowercase port slug>-<first 12 lowercase SHA-256 hex>.zip`. Port slugs are `[a-z0-9-]{1,32}`; spaces, underscores, uppercase, and version suffixes are not aliases and are rejected rather than rewritten. `kits.py` emits this spelling, `ModKits.parse` validates it through `assetName`, and the downloader requests that exact manifest value. Keep the producer and consumer rule covered by `ModKitsJvmTest`.
 
 ### When a mod is added
 

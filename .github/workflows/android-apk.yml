@@ -79,6 +79,7 @@ jobs:
           run_test 'Mod author metadata and ZIP export' python peanuts/tests/test_mod_author.py
           run_test 'Mods section wiring' python peanuts/tests/test_mod_sections.py
           run_test 'Mod importer' python peanuts/tests/test_mod_importer.py
+          run_test 'GameBanana feed, previews and on-device translation' python -m unittest peanuts.tests.test_gamebanana_feed peanuts.tests.test_gamebanana_previews peanuts.tests.test_gamebanana_translation
           run_test 'Mod hardening' python peanuts/tests/test_mod_hardening.py
           run_test 'Mod store' python peanuts/tests/test_mod_store.py
           run_test 'Mod builds' python peanuts/tests/test_mod_build.py
@@ -203,7 +204,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=0.2.3.0-zh-CN \
+            -PnxVersion=0.2.3.1-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -235,7 +236,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Xingzhan-Peanuts-F01-F02-F04-F05-F07-F08-zh-CN-fix-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-zh-CN-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30

@@ -179,15 +179,15 @@ public final class KitsJvmTest {
         check(Kits.tag("0.1.10").equals("kits") && Kits.tag("0.1.11.1").equals("kits") && Kits.tag("0.1-bringup").equals("kits") && Kits.tag("").equals("kits") && Kits.tag(null).equals("kits"), "0.1.x reads the kits release");
         check(Kits.tag("0.2.0").equals("kits-0.2") && Kits.tag("0.2.2.1").equals("kits-0.2") && Kits.tag("0.2.3-test").equals("kits-0.2") && Kits.tag("1.0.0").equals("kits-1.0"), "a later line reads its own; 0.2.2.1 is published under kits-0.2");
         check(Kits.tag("0.99999999999.0").equals("kits"), "an overlong number is no line, and no class load fails on it");
-        check(Kits.versionCore("0.2.3.0-zh-CN").equals("0.2.3.0") && Kits.compatibleApp("0.2.2.1", "0.2.3.0-zh-CN"), "localized app versions resolve numeric kit assets and accept an earlier same-line publish");
-        check(!Kits.compatibleApp("0.2.3.1", "0.2.3.0-zh-CN") && !Kits.compatibleApp("0.3.0", "0.2.3.0-zh-CN"), "never use a newer or different-line manifest");
-        check(Kits.newestPublishedVersionInMetadata("{\"assets\":[{\"name\":\"kits-0.2.1.tsv\"},{\"name\":\"kits-index-0.2.3.0.tsv\"},{\"name\":\"kits-0.2.2.1.tsv\"}]}", "0.2.3.0-zh-CN").equals("0.2.2.1"), "fallback selects newest published same-line manifest only");
+        check(Kits.versionCore("0.2.3.1-zh-CN").equals("0.2.3.1") && Kits.compatibleApp("0.2.2.1", "0.2.3.1-zh-CN"), "localized app versions resolve numeric kit assets and accept an earlier same-line publish");
+        check(!Kits.compatibleApp("0.2.3.2", "0.2.3.1-zh-CN") && !Kits.compatibleApp("0.3.0", "0.2.3.1-zh-CN"), "never use a newer or different-line manifest");
+        check(Kits.newestPublishedVersionInMetadata("{\"assets\":[{\"name\":\"kits-0.2.1.tsv\"},{\"name\":\"kits-index-0.2.3.1.tsv\"},{\"name\":\"kits-0.2.2.1.tsv\"}]}", "0.2.3.1-zh-CN").equals("0.2.2.1"), "fallback selects newest published same-line manifest only");
         check(Kits.BASE.equals("https://github.com/igawa6/peanuts-native/releases/download/kits/"), "this app (0.1.10) reads the kits release");
         String good = manifest("0.1.10", row(ID, 1, kit), row(OTHER, 2, other));
         Map<String, Kits.Kit> m = Kits.parse(good, "0.1.10");
         check(m != null && m.size() == 2 && m.get(OTHER).version.equals("1.2.0") && m.get(ID).size == kit.length, "a good manifest");
-        Map<String, Kits.Kit> previousLine = Kits.parse(manifest("0.2.2.1", row(ID, 1, kit)), "0.2.2.1", "0.2.3.0-zh-CN");
-        check(previousLine != null && previousLine.containsKey(ID) && Kits.parse(manifest("0.2.3.1", row(ID, 1, kit)), "0.2.3.1", "0.2.3.0-zh-CN") == null,
+        Map<String, Kits.Kit> previousLine = Kits.parse(manifest("0.2.2.1", row(ID, 1, kit)), "0.2.2.1", "0.2.3.1-zh-CN");
+        check(previousLine != null && previousLine.containsKey(ID) && Kits.parse(manifest("0.2.3.2", row(ID, 1, kit)), "0.2.3.2", "0.2.3.1-zh-CN") == null,
                 "same-line prior manifests are compatible, but future manifests are not");
         String digest = "ab".repeat(32);
         Map<String, Kits.Kit> wider = Kits.parse(manifest("0.1.10", row(ID, 1, kit) + "\t" + digest + "\t" + digest + "\t3"), "0.1.10");

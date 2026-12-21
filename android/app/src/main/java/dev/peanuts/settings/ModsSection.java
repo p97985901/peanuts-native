@@ -33,6 +33,7 @@ import dev.peanuts.build.ModBuildPipeline;
 import dev.peanuts.build.ModBuildRequest;
 import dev.peanuts.build.ModdedBuild;
 import dev.peanuts.mods.ModAddedTime;
+import dev.peanuts.mods.GameBananaTranslator;
 import dev.peanuts.mods.ModImportUi;
 import dev.peanuts.mods.ModRuntime;
 import dev.peanuts.mods.ModStore;
@@ -86,6 +87,8 @@ public final class ModsSection {
     private final File game, pack, home;   // the dump folder or .nup, its pack (null: not built), and the game's folder the mods are in (ModRuntime.home, as GameActivity finds it)
     private final LinearLayout body;
     private boolean showDisabledMods;
+    private final Map<String, String> translatedModNames = new HashMap<>();
+    private final Set<String> requestedModTranslations = new HashSet<>();
     /** Run when a mod was installed or deleted (Mods & Cheats builds its page again: its Mods count); null: nothing to tell */
     public static Runnable listChanged;
     private boolean ownInstall = true;   // its own "Install mod…" button: off on Mods & Cheats, whose Add installs a mod (dev.peanuts.mods.CheatImportUi)
@@ -470,7 +473,7 @@ public final class ModsSection {
     private void appendModRows(List<ModStore.Mod> mods, boolean interactive, boolean built) {
         for (ModStore.Mod m : mods) {
             boolean raw = dev.peanuts.ui.ModKitUi.convertible(a, titleId, m) != null;   // added as it is, made for another version of the game
-            body.addView(modRow(m, m.name == null ? m.dir.getName() : m.name, interactive, raw, built), SectionUi.lp(8, 0));
+            body.addView(modRow(m, localizedName(m), interactive, raw, built), SectionUi.lp(8, 0));
             View kit = dev.peanuts.ui.ModKitUi.row(a, (value, tap) -> icon(ui.setting("", "模组套件", value, tap), "kit"), titleId, m, interactive, new dev.peanuts.ui.ModKitUi.Actions() {   // its mod kit, and What's new
                 @Override public void change(dev.peanuts.build.ModKits.Kit k) { changeKit(m, k); }
                 @Override public void convert(dev.peanuts.build.ModKits.Mod of) { askConvert(m, of, null); }
@@ -481,6 +484,24 @@ public final class ModsSection {
     }
 
     /** Current profile and small management controls; all state lives beside the mod manifests, not in copies of the mod trees. */
+    private String localizedName(ModStore.Mod mod) {
+        String original = mod.name == null ? mod.dir.getName() : mod.name;
+        String key = mod.dir.getName() + "\n" + original;
+        String cached = translatedModNames.get(key);
+        if (cached != null) return cached;
+        if (requestedModTranslations.add(key)) GameBananaTranslator.translate(a, original, result -> {
+            if (!result.translated || result.text == null || result.text.trim().isEmpty()) {
+                android.util.Log.w("peanuts", "On-device mod-name translation unavailable; original retained");
+                if (current == this && !a.isFinishing() && !a.isDestroyed())
+                    Toast.makeText(a, "设备端翻译暂不可用，模组名称保留原文。", Toast.LENGTH_LONG).show();
+                return;
+            }
+            translatedModNames.put(key, result.text);
+            if (current == this && !a.isFinishing() && !a.isDestroyed()) renderCurrent();
+        });
+        return original;
+    }
+
     private void profileControls(boolean locked) {
         try {
             ModProfiles.State state = ModProfiles.state(ModRuntime.modsRoot(home), titleId);
@@ -493,6 +514,11 @@ public final class ModsSection {
             SectionUi.add(buttons, ui.button("新建方案", SectionUi.QUIET, v -> promptProfileName(null)), !locked);
             body.addView(buttons, SectionUi.lp(0, 0));
             if ("0100F2C0115B6000".equalsIgnoreCase(titleId)) {
+                if ("0100F2C0115B6000".equalsIgnoreCase(titleId)) {
+                    View online = ui.button("浏览 GameBanana", SectionUi.QUIET, v -> GameBananaUi.open(a, titleId, gameName));
+                    online.setEnabled(!locked);
+                    body.addView(online, SectionUi.lp(0, 0));
+                }
                 View optimizer = ui.button("TotK 优化器", SectionUi.QUIET, v -> dev.peanuts.settings.TotkOptimizerUi.open(a, home, titleId));
                 optimizer.setEnabled(!locked);
                 body.addView(optimizer, SectionUi.lp(0, 0));
@@ -1035,6 +1061,19 @@ public final class ModsSection {
      * the same import state (a Mods section that shows says it is installing, and a second import waits), the same kit question, build with mods and end.
      * zip is deleted after when own (a copy in the cache). Why it cannot start, or null: then done is called on the main thread, however it ends
      */
+    public static boolean installGameBanana(Activity a, String titleId, File archive, String displayName) {
+        ModsSection s = current;
+        if (!"0100F2C0115B6000".equalsIgnoreCase(titleId) || s == null || s.home == null || !s.titleId.equalsIgnoreCase(titleId) || whyNotAdd() != null) return false;
+        pickFor = s;
+        s = startImport();
+        if (s == null) return false;
+        final ModsSection importing = s;
+        ModImportUi.importDownloadedArchive(a, archive, ModRuntime.modsRoot(importing.home), importing.titleId, displayName,
+                ModdedBuild.buildIds(importing.pack), importing.gameFiles(), ModsSection::importProgress,
+                (ok, message) -> importDone(a, importing, ok, message));
+        return true;
+    }
+
     public static String installShared(Activity a, String titleId, String gameName, String gameDir, String packDir, File zip, boolean own, String displayName,
                                        ModImportUi.ProgressUi progress, ModImportUi.Callback done, java.util.function.Consumer<File> installed) {
         ModsSection s = new ModsSection(a, new SectionUi(a), titleId, gameName, gameDir, packDir);

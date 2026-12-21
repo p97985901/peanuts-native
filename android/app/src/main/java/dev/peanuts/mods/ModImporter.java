@@ -85,10 +85,9 @@ public final class ModImporter {
         File dest = null;   // the mod's folder once it is being written: taken away again when the install does not end well
         try {
             Layout layout = detect(staging, titleId);
-            if (layout == null) return Result.fail("No romfs, exefs or cheats folder found. Point to the mod's own folder (with romfs/exefs inside), "
-                    + "an Atmosphère-layout folder (atmosphere/contents/<title ID>/...), a Ryujinx-layout folder with one mod (mods/contents/<title ID>/<mod>/...), or its zip.");
-            if (layout.mismatchedTitleId != null) return Result.fail("This mod is for title ID " + layout.mismatchedTitleId + ", not this game ("
-                    + titleId.toUpperCase(Locale.ROOT) + "). Not imported.");
+            if (layout == null) return Result.fail("未找到 romfs、exefs 或 cheats 模组文件夹。请选择模组本身的文件夹（其中应包含 romfs 或 exefs）、Atmosphère 目录结构（atmosphere/contents/<游戏 Title ID>/...）、包含单个模组的 Ryujinx 目录（mods/contents/<游戏 Title ID>/<模组>/），或 ZIP 压缩包。");
+            if (layout.mismatchedTitleId != null) return Result.fail("此模组适用于 Title ID " + layout.mismatchedTitleId + "，而非当前游戏（"
+                    + titleId.toUpperCase(Locale.ROOT) + "），未导入。");
             // A pick named after one of the game's add-ons (atmosphere/contents/<add-on ID>/ picked on its own) holds that add-on's files, which went over the
             // game's own RomFS instead (#2569)
             int pickAddOn = layout.root == staging && layout.addOns.isEmpty() && layout.romfs.isDirectory()

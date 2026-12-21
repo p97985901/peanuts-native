@@ -48,7 +48,7 @@ public final class ModKitsJvmTest {
 
     static String row(String version, int needs, byte[] zip) {
         String s = ModKits.sha(zip);
-        return "kit\t" + ID + "\t" + PORT + "\t" + version + "\t2026-12-24\t" + needs + "\tmodkit-" + ID + "-" + PORT + "-" + s.substring(0, 12) + ".zip\t" + zip.length + "\t" + s + "\n";
+        return "kit\t" + ID + "\t" + PORT + "\t" + version + "\t2026-12-24\t" + needs + "\t" + ModKits.assetName(ID, PORT, s) + "\t" + zip.length + "\t" + s + "\n";
     }
 
     static ModKits.Kit of(String version, int needs, byte[] zip) { return ModKits.parse(ModKits.HEAD + "\n" + row(version, needs, zip)).kits.get(0); }
@@ -90,6 +90,11 @@ public final class ModKitsJvmTest {
         List<KitNotes.Note> notes = ModKits.notes(c, ID, PORT);
         check(notes.get(0).kind.equals(KitNotes.ABOUT) && notes.stream().anyMatch(x -> x.kind.equals(KitNotes.NEW)) && notes.stream().anyMatch(x -> x.kind.equals(KitNotes.NOT)), "its notes");
 
+        // Manifest asset name is the canonical release URL basename (port is a lowercase ASCII slug; no case/space/underscore aliasing).
+        String digest = "abcdef012345" + "0".repeat(52);
+        check(ModKits.assetName(ID, PORT, digest).equals("modkit-" + ID + "-" + PORT + "-abcdef012345.zip"), "manifest filename becomes identical request filename");
+        check(ModKits.assetName(ID, "CTGP DX", digest) == null && ModKits.assetName(ID, "ctgp_dx", digest) == null
+                && ModKits.assetName(ID.toLowerCase(), PORT, digest) == null, "noncanonical manifest names rejected rather than normalized to another URL");
         // a list is well formed or not used at all
         byte[] z = kit("1.1.0", 1, RECIPE);
         String good = ModKits.HEAD + "\n" + row("1.1.0", 1, z) + "note\t" + ID + "\t" + PORT + "\t1.1.0\tnew\tBetter.\n";

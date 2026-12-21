@@ -36,6 +36,13 @@ public final class ModKits {
 
     static final String LIST = "modkits.tsv", BAKED = "kits/mods/", HEAD = "# mod kits\tformat 1";
     static final int MAX_KIT = 1 << 20, MAX_LIST = 1 << 20;
+
+    /** Manifest and release-asset naming are identical: title IDs are uppercase hex, port IDs are canonical lowercase slugs (a-z, 0-9, hyphen), and the digest prefix is lowercase. */
+    static String assetName(String titleId, String port, String sha256) {
+        if (titleId == null || !titleId.matches("[0-9A-F]{16}") || port == null || !port.matches("[a-z0-9-]{1,32}")
+                || sha256 == null || !sha256.matches("[0-9a-f]{64}")) return null;
+        return "modkit-" + titleId + "-" + port + "-" + sha256.substring(0, 12) + ".zip";
+    }
     /** Counts the lists and kits that came in this process: what was read from them before is old then (dev.peanuts.ui.ModKitUi) */
     public static volatile int changes;
 
@@ -104,7 +111,7 @@ public final class ModKits {
             if (!KitNotes.VERSION.matcher(c[3]).matches()) return null;
             if (c[0].equals("kit") && c.length == 9) {
                 if (!c[4].matches("\\d{4}-\\d{2}-\\d{2}") || !c[5].matches("[1-9]\\d?") || !c[8].matches("[0-9a-f]{64}") || !c[7].matches("[1-9]\\d{0,6}") || Integer.parseInt(c[7]) > MAX_KIT
-                        || !c[6].equals("modkit-" + c[1] + "-" + c[2] + "-" + c[8].substring(0, 12) + ".zip")) return null;   // another port's kit, or a download without end
+                        || !c[6].equals(assetName(c[1], c[2], c[8]))) return null;   // another port's kit, or a download without end
                 for (Kit k : b.kits) if (k.titleId.equals(c[1]) && k.port.equals(c[2]) && k.version.equals(c[3])) return null;
                 b.kits.add(new Kit(c[1], c[2], c[3], c[4], Integer.parseInt(c[5]), c[6], Integer.parseInt(c[7]), c[8]));
             } else if (c[0].equals("note") && KitNotes.note(c) != null) {

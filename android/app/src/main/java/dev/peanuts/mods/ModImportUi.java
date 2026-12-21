@@ -69,7 +69,7 @@ public final class ModImportUi {
         String path = treeToPath(tree);
         if (path == null) { done.onDone(false, path("refused", tree)); return; }
         File staging = new File(path);
-        progress.onProgress(0, 0, "Checking free space…");
+        progress.onProgress(0, 0, "正在检查可用空间…");
         ModImportHold.hold(a);   // the process stays while the page goes (ModImportHold)
         // The free-space check walks the whole source tree (ModImporter.freeSpaceProblem → estimateSize), which for a multi-GB romfs mod is real
         // disk I/O: off the UI thread, same as the copy that follows it, never a synchronous stat walk on the main thread
@@ -135,6 +135,25 @@ public final class ModImportUi {
         String displayName = displayNameHint == null ? null : ModImporter.nameFromPickedDisplayName(displayNameHint);
         boolean tkcl = isTkclName(displayNameHint) || TkclReader.hasMagic(zip);
         extractAndImport(a, zip, own ? zip : null, modsRoot, titleId, displayName, gameBuilds, gameFiles, true, tkcl, progress, done);
+    }
+
+    /** Installs a verified GameBanana archive via the same hardened importer; its manifest starts disabled. */
+    public static void importDownloadedArchive(Activity a, File archive, File modsRoot, String titleId, String displayName,
+                                               Map<String, String> gameBuilds, ModPort.GameFiles gameFiles,
+                                               ProgressUi progress, Callback done) {
+        if (archive == null || !archive.isFile()) { done.onDone(false, "GameBanana 暂存文件不存在；请重新下载。"); return; }
+        String lower = archive.getName().toLowerCase(java.util.Locale.ROOT);
+        boolean tkcl = isTkclName(lower) || TkclReader.hasMagic(archive);
+        if (!tkcl && !lower.endsWith(".zip")) { done.onDone(false, "只支持 ZIP 或 TKCL；文件仍保留在暂存区。"); return; }
+        android.util.Log.i("peanuts", "GameBanana: importing verified staged archive " + archive.getName());
+        extractAndImport(a, archive, null, modsRoot, titleId, ModImporter.nameFromPickedDisplayName(displayName),
+                gameBuilds, gameFiles, false, tkcl, progress, new Callback() {
+                    @Override public void installed(File mod) { done.installed(mod); }
+                    @Override public void onDone(boolean ok, String message) {
+                        if (!ok) android.util.Log.w("peanuts", "GameBanana archive install failed: " + message);
+                        done.onDone(ok, message);
+                    }
+                });
     }
 
     public static String localPath(android.content.Context c, Uri doc) {
