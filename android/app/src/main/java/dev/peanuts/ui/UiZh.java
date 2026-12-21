@@ -173,7 +173,7 @@ public final class UiZh {
         add("Add a file…", "添加文件…"); add("Add again", "再次添加"); add("Add another", "添加其他项目"); add("Add folder…", "添加文件夹…"); add("Add keys…", "添加密钥…");
         add("Add user", "添加用户"); add("Add your game", "添加游戏"); add("Added", "已添加"); add("Added by you: ", "由您添加：");
         add("Advanced", "高级"); add("All", "全部"); add("All games", "所有游戏"); add("All done at about ", "预计全部完成时间："); add("All set. Try it.", "已全部设置完成，请试用。");
-        add("Allow", "允许"); add("Allow alarms", "允许闹钟"); add("Allow build kit downloads", "允许下载构建套件"); add("Allow installs", "允许安装");
+        add("Allow", "允许"); add("Allow alarms", "允许闹钟"); add("Allow installs", "允许安装");
         add("Allow unsigned build kits?", "要允许未签名的构建套件吗？"); add("Also used by", "同时用于"); add("Another dump of ", "另一个转储版本："); add("Another game", "其他游戏");
         add("Ask me when I build", "构建时询问我"); add("Auto: ", "自动："); add("Background: ", "背景："); add("Banner", "横幅"); add("Beta", "测试版"); add("Brightness", "亮度");
         add("Build destination", "构建位置"); add("Builds", "构建记录"); add("Buttons", "按键"); add("Cannot start ", "无法启动 "); add("Change", "更改");

@@ -930,6 +930,7 @@ if (nxGenericHost) {
             def skip = { String rel -> rel.startsWith('mod_ports/') || rel in ['README.md', 'vk_prewarm.bin', 'vk_programs.bin', 'pc_build.tsv'] || rel.split('/').any { it in ['__pycache__', '.DS_Store', 'bin', 'obj'] } || rel.endsWith('.py') }   // tools.zip's excludes, and code: patches.py comes only with the APK's tools.zip (Kits.place keeps it)
             def time = new GregorianCalendar(1980, 1, 1).timeInMillis
             def rows = []
+            long rawKitBytes = 0L
             def kitInputs = kitIndex.readLines().findAll { !it.startsWith('#') }.collectEntries { def c = it.split('\t', -1); [(c[0]): c[3]] }   // each game's shader inputs digest, as its index row names it
             def kitGames = 'dm/games/'   // kit format
             nxGames.each { g ->
@@ -940,6 +941,7 @@ if (nxGenericHost) {
                     if (!skip(rel)) files["${kitGames}${g}/$rel".toString()] = f.bytes
                 }
                 ['profile.bin', 'seed', 'programs'].each { x -> def f = new File(genDir.get().asFile, "${g}.$x"); if (f.isFile()) files["profiles/${g}.$x".toString()] = f.bytes }
+                rawKitBytes += files.values().sum(0L) { it.length }
                 def profile = files["profiles/${g}.profile.bin".toString()]
                 // two digests over the files' SHA-256: what a build reads (dm/games/ kit format) and what play reads (profiles/). A fix that changes only the second needs no rebuild.
                 // The shader delta manifest (vk_delta.tsv) is in neither: it shortens the shader update after an app update and changes no library, so a kit that only
@@ -989,18 +991,20 @@ if (nxGenericHost) {
             project.delete(baked); baked.mkdirs()
             new File(baked, 'manifest.tsv').text = manifest
             new File(baked, 'index.tsv').setText(kitIndex, 'UTF-8')
+            def filesDir = new File(baked, 'files'); filesDir.mkdirs()
+            out.listFiles().findAll { it.isFile() && it.name.endsWith('.zip') }.each { z -> new File(filesDir, z.name).bytes = z.bytes }
             // the SHA-256 of each game's patches.tsv (its patch tables), which a remote tools.zip lacks: a kit file no manifest names must have the app's own (Kits.uncheckedProblem)
             new File(baked, 'patches-sha256.tsv').text = (['# patch tables\tformat 1'] + nxGames.findAll { new File(repo, "dm/games/$it/patches.tsv").isFile() }.collect { g -> "$g\t${sha(new File(repo, "dm/games/$g/patches.tsv").bytes)}" }).join('\n') + '\n'
             def history = new ProcessBuilder(['python3', new File(repo, 'peanuts/scripts/kits.py').path, 'history', new File(baked, 'history.tsv').path]).redirectErrorStream(true).start()
             def said = history.inputStream.text
             if (history.waitFor() != 0) throw new GradleException("build kit history: $said")
-            logger.lifecycle("build kits: ${rows.size()} in $out, ${String.format('%.1f', out.listFiles().findAll { it.name.endsWith('.zip') }.sum(0L) { it.length() } / 1048576d)} MB")
+            long zipBytes = out.listFiles().findAll { it.name.endsWith('.zip') }.sum(0L) { it.length() }
+            logger.lifecycle("build kits: ${rows.size()} games, raw files ${rawKitBytes} bytes, kit ZIPs ${zipBytes} bytes")
         }
     }
-    if (nxKits == 'remote') {
-        android.sourceSets.main.assets.srcDir(kitsAssets)
-        tasks.named('preBuild') { dependsOn kits }
-    }
+    // Every APK carries the build kits: the game's mod build must work without network access.
+    android.sourceSets.main.assets.srcDir(kitsAssets)
+    tasks.named('preBuild') { dependsOn kits }
     // PEANUTS end
 }
 

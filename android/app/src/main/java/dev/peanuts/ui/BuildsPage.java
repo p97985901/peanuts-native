@@ -728,7 +728,7 @@ public final class BuildsPage {
 
     /**
      * What helps after a build stopped, by why (as the build card's buttons were): Resume after a stop by the player or a build that made no progress; Free up
-     * space and Retry after a full storage; Allow build kit downloads (or Try again) and Use a kit file… for a missing build kit;
+     * space and Retry after a full storage; Retry for a missing built-in kit;
      * Import again with DLC, Add a DLC folder or the game page, and Try anyway, when its shaders need DLC; the game page
      * for a file that is gone, damaged or of an untested version; Retry otherwise. Then Share build log, and outside the game's page its page and Dismiss.
      * inArea: the game's own Build area (no game page button, no Dismiss)

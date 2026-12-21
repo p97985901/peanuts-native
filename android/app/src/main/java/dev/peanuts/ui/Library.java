@@ -3215,29 +3215,8 @@ public final class Library {
      * allowed downloads the yes itself, and Use a kit file…. Both go on with the build (resume). Retry alone stopped again while downloads were off (#1377)
      */
     static View[] kitButtons(Activity a, Runnable resume, String titleId) {
-        View left = dev.peanuts.build.Kits.allowed(a) ? PUi.button(a, "Try again", PUi.Kind.TONAL, v -> resume.run())
-                : PUi.button(a, "Allow build kit downloads", PUi.Kind.TONAL, v -> {   // the player's yes to downloads of build kits (Kits.allowed): then the build goes on
-                    if (dev.peanuts.build.Kits.allow(a, true)) dev.peanuts.build.KitsAhead.schedule(a);
-                    resume.run();
-                });
-        return new View[] {left, PUi.button(a, "Use a kit file…", PUi.Kind.SOFT, Haptics.on(Haptics.Word.CLICK, v -> kitFile(a, titleId, resume)))};
+        return new View[] {PUi.button(a, "Try again", PUi.Kind.TONAL, v -> resume.run())};
     }
-
-    /** Use a kit file…: which file it is and where it comes from, then the file picker (a phone without internet, or a player who does not want downloads) */
-    private static void kitFile(Activity a, String titleId, Runnable taken) {
-        String name = dev.peanuts.build.Kits.fileName(a, titleId);
-        if (name == null) { KitImportUi.pick(a, taken); return; }
-        new Sheet(a).setTitle("使用套件文件")
-                .setMessage("请在其他设备从 GitHub Releases 下载“" + name + "”，复制到本设备后在此选择。来源为 Peanuts Native 的构建套件发布页。签名清单列出的套件会核对 SHA-256；未签名文件不会静默按受信任套件使用，如已启用未签名套件选项，仍须单独确认并通过安全检查。")
-                .setPositiveButton("选择文件", (d, w) -> KitImportUi.pick(a, taken))
-                .setNeutralButton("打开发布页", (d, w) -> {
-                    try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(KITS_PAGE))); }
-                    catch (RuntimeException e) { Toasts.makeText(a, "此设备没有可用的浏览器。", Toast.LENGTH_LONG).show(); }
-                })
-                .setNegativeButton("取消", null).show();
-    }
-
-    private static final String KITS_PAGE = dev.peanuts.build.Kits.PAGE;
 
     /**
      * The cover's question about a newer build kit (Kits.fix): the step it needs (update the shaders, rebuild the code, or both: the build keeps what did not

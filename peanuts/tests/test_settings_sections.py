@@ -32,10 +32,11 @@ def built_rows():
             rows += ROW.findall(between(src, 'static Ui.Setting defaultRow(', '\n    }\n'))
     lib = (UI / 'LibrarySettings.java').read_text(encoding='utf-8')
     rows += ROW.findall(between(lib, 'public static void add(Activity a, LinearLayout content)', 'private static CharSequence companionsValue'))
-    if 'card.addView(KitsUi.row(a))' in lib:   # Build kits: the row is built in its own file (an APK that downloads kits only)
-        kits = (UI / 'KitsUi.java').read_text(encoding='utf-8')
+    kits = (UI / 'KitsUi.java').read_text(encoding='utf-8')
+    if 'card.addView(KitsUi.row(a))' in lib:  # legacy remote build-kit settings are retained only for source compatibility
         rows += ROW.findall(between(kits, 'static View row(Activity a) {', '\n    }\n'))
-        rows += ROW.findall(between(kits, 'static View modRow(Activity a) {', '\n    }\n'))   # in its place in an APK that brings its build kits
+    if 'card.addView(KitsUi.modRow(a))' in lib:
+        rows += ROW.findall(between(kits, 'static View modRow(Activity a) {', '\n    }\n'))
     # the folder rows (LibraryFolders.rows, called from add): Add folder, and one row of each folder titled by its kind (FolderKinds, issue #546)
     folders = (UI / 'LibraryFolders.java').read_text(encoding='utf-8')
     rows += ROW.findall(between(folders, 'static void rows(Activity a, LinearLayout card) {', '\n    }\n'))
@@ -88,7 +89,7 @@ class Mapping(unittest.TestCase):
         source = TABLE.read_text(encoding='utf-8')
         built = built_rows()
         expected = {'library': 16, 'console': 4, 'graphics': 13, 'controls': 4, 'screens': 10,
-                    'users': 4, 'app': 23, 'help': 4, 'developer': 4, 'about': 0}
+                    'users': 4, 'app': 22, 'help': 4, 'developer': 4, 'about': 0}
         seen = {}
         for match in re.finditer(r'new Section\("(\w+)", "([^"]+)",', source):
             end = source.find('new Section(', match.end())

@@ -12,10 +12,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
-import java.net.ConnectException;
-import java.net.SocketTimeoutException;
 import java.net.URL;
-import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -35,45 +32,35 @@ import java.util.zip.ZipInputStream;
 
 import javax.net.ssl.HttpsURLConnection;
 
+
 import dev.nxnative.android.BuildConfig;
 
 /**
- * Build kits (peanuts-docs/development/BUILD-KITS.md). A remote APK (-PnxKits=remote) carries no game's shader tables: each game's build kit, a zip with what a bundled APK
- * carries for it (dm/games/&lt;title ID&gt;/ and its profiles/ files, at the same paths), is downloaded from the app's own releases when the game is built, checked
- * against the manifest's SHA-256 and kept in files/peanuts/kits/&lt;sha256&gt;.zip. The manifest of this app version comes with the APK (assets/kits/manifest.tsv);
- * a newer one from the releases (a fix) replaces it when it is for this app version. In a bundled APK every method here reads the APK's tools.zip, as before.
+ * Build kits are generated for this APK and shipped under assets/kits. Game builds read the version-bound manifest and kit ZIP from those assets, verify the
+ * manifest SHA-256, and materialize only the selected kit in files/peanuts/kits/ before placing its data for the packer. No build-kit network access is used.
  */
 public final class Kits {
     private Kits() {}
 
-    /** Entry prefix inside published build/mod kits (kept as dm/games/ for 0.2.0/0.2.1 kit compatibility). */
-    public static final String KIT_GAMES = "dm/games/";   // kit format
-    /** Folder prefix inside tools.zip and the unpacked tools directory. */
-    public static final String TOOLS_GAMES = "dm/games/";
-
-    /** The kits' release line for fixed asset URLs; release metadata is consulted only to recover from a missing versioned manifest. */
+    /** Mod-kit release endpoint; game build kits themselves are read only from APK assets. */
     static final String BASE = "https://github.com/igawa6/peanuts-native/releases/download/" + tag(BuildConfig.VERSION_NAME) + "/";
-    /** Its page, for a player who brings a kit file from another device */
-    public static final String PAGE = "https://github.com/igawa6/peanuts-native/releases/tag/" + tag(BuildConfig.VERSION_NAME);
-
-    /**
-     * The kits release of an app version's line (kits.py tag says the same): "kits" for 0.1.x, which stays as it is, and "kits-&lt;major&gt;.&lt;minor&gt;" from 0.2.0 on,
-     * so a line's lists change nothing for an earlier line. A version that is not X.Y... (a bring-up build) is 0.1's
-     */
+    static final List<String> HOSTS = Arrays.asList("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com");
+    private static final int CONNECT_MS = 8000, READ_MS = 20000, MANIFEST_MS = 4000;
     static String tag(String version) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d{1,6})\\.(\\d{1,6})(?!\\d)").matcher(version == null ? "" : version);
         if (!m.find()) return "kits";
         int major = Integer.parseInt(m.group(1)), minor = Integer.parseInt(m.group(2));
         return major == 0 && minor <= 1 ? "kits" : "kits-" + major + "." + minor;
     }
-    /** Where a download may come from: github.com redirects release assets to its object storage */
-    static final List<String> HOSTS = Arrays.asList("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com");
+
+    /** Entry prefix inside published build/mod kits (kept as dm/games/ for 0.2.0/0.2.1 kit compatibility). */
+    public static final String KIT_GAMES = "dm/games/";   // kit format
+    /** Folder prefix inside tools.zip and the unpacked tools directory. */
+    public static final String TOOLS_GAMES = "dm/games/";
+
     static final String BAKED = "kits/manifest.tsv", FETCHED = "manifest.tsv";
     // the largest kit is 3 MB and unpacks to 26 MB, its largest play file 0.8 MB (MAX_UNPACKED and MAX_HELD: a kit file no manifest names, uncheckedProblem)
     static final long MAX_KIT = 64L << 20, MAX_UNPACKED = 256L << 20, MAX_HELD = 16L << 20;
-    private static final int CONNECT_MS = 8000, READ_MS = 20000, MANIFEST_MS = 4000;
-    /** The fetch thread's manifest failure, used when no row is available so a source HTTP 404 is not mislabeled as an offline device. */
-    private static final ThreadLocal<String> REFRESH_ERROR = new ThreadLocal<>();
 
     public static boolean remote() { return "remote".equals(BuildConfig.NX_KITS); }
 
@@ -511,87 +498,34 @@ public final class Kits {
      * with {@link BuildListener#NO_KIT} and words for the card.
      */
     public static File fetch(Context c, String titleId, String name, Progress p, Log log) throws IOException {
-        if (!remote()) return null;
+        // Explicit player-approved files remain an override. Signed kits are never fetched over a network.
         if (isUnsigned(c, titleId)) {
-            // checked again before every build: a kit accepted under older rules (an app before its patches.tsv rule) is not used, and nothing is deleted
             try { unsignedInfo(c, unsigned(c, titleId), "", BuildConfig.NX_PROFILES); }
-            catch (IOException | RuntimeException e) {
-                log.line("build kit: the unsigned kit of this game is not used: " + e.getMessage());
-                throw new BuildListener.Failure("The unsigned build kit of " + name + " cannot be used any more: " + e.getMessage() + ". Remove unsigned kits or turn "
-                        + "Allow unsigned build kits off in Settings › App › Build kits, then build it again.", BuildListener.OTHER);
-            }
+            catch (IOException | RuntimeException e) { throw new BuildListener.Failure("游戏“" + name + "”的未签名套件无法使用：" + e.getMessage(), BuildListener.OTHER); }
             log.line(UNSIGNED_LOG + unsignedWhat(c, titleId));
             return unsigned(c, titleId);
         }
-        if (unsigned(c, titleId).isFile()) log.line("build kit: an unsigned kit file of this game is on this phone, but Allow unsigned build kits is off: not used");
-        if (unchecked(c, titleId).isFile()) { log.line("build kit: a kit file that is not checked (no code, the app's own game.tsv), picked on this phone"); return unchecked(c, titleId); }
-        boolean reached = refresh(c, log);
-        String refreshError = REFRESH_ERROR.get();
-        REFRESH_ERROR.remove();
-        Kit k = manifest(c).get(titleId);
-        String newer = needsNewer(c, titleId);
-        if (newer != null) log.line("build kit: the releases' newer kit of this game needs app " + newer + " or newer; this app keeps the one it has" + (k == null ? "" : " (" + k.version + ")"));
-        if (k == null) {
-            String why = refreshError;
-            if (why != null && why.contains("HTTP 404"))
-                throw new BuildListener.Failure("GitHub Releases 返回 HTTP 404，未找到此应用版本的构建套件清单（" + BuildConfig.VERSION_NAME + "）。游戏“" + name + "”尚未开始构建。请稍后重试，或选择“使用套件文件…”导入受信任的套件。", BuildListener.NO_KIT);
-            throw new BuildListener.Failure("此应用版本没有游戏“" + name + "”的构建套件。请更新应用，或选择“使用套件文件…”导入受信任的套件。", BuildListener.NO_KIT);
-        }
-        File f = cached(c, k);
-        if (f.isFile() && matches(f, k.sha256)) { log.line("build kit: " + k.file + " (" + k.version + ") in the cache, checked"); pin(c, k); return f; }
-        if (f.isFile()) { log.line("build kit: " + k.file + " in the cache does not match its SHA-256: downloading it again"); f.delete(); }
-        FELL_BACK.remove(titleId);
-        Kit before = pinned(c, titleId);   // the kit the game's last build took: when a newer one (a fix) cannot be downloaded now, the build takes that one
-        boolean beforeHere = before != null && !before.sha256.equals(k.sha256) && cached(c, before).isFile() && matches(cached(c, before), before.sha256);
-        if (!reached) {   // say so now, not after a download's own timeout
-            if (beforeHere) return olderKit(c, before, log, allowed(c) ? "there is no internet" : "downloads are not allowed");
-            if (!allowed(c))
-                throw new BuildListener.Failure("Building " + name + " needs its build kit (" + BuildLogBundle.size(k.size) + ") from Peanuts Native's releases on GitHub. "
-                        + "Nothing is downloaded until you allow it, so nothing was started. Tap Allow build kit downloads, or use a kit file.", BuildListener.NO_KIT);
-            throw new BuildListener.Failure("Building " + name + " needs its build kit (" + BuildLogBundle.size(k.size) + ") once. There is no internet now, so nothing was started. "
-                    + "Connect and tap Try again, or use a kit file.", BuildListener.NO_KIT);
-        }
-        log.line("build kit: downloading " + k.file + ", " + k.size + " bytes");
-        try {
-            try { download(c, k, p); }
-            catch (Mismatch e) { log.line("build kit: " + e.getMessage() + ", downloading it once more"); download(c, k, p); }
-        } catch (Mismatch e) {
-            log.line("build kit: " + e.getMessage());
-            if (beforeHere) return olderKit(c, before, log, "it did not match its checksum");
-            throw new BuildListener.Failure("游戏“" + name + "”的构建套件校验和不匹配，已拒绝使用，未修改任何文件。请稍后重试，或从 GitHub Releases 导入受信任的套件文件。", BuildListener.NO_KIT);
-        } catch (Busy e) {
-            log.line("build kit: " + e.getMessage());
-            if (beforeHere) return olderKit(c, before, log, "GitHub is busy");
-            throw new BuildListener.Failure("GitHub Releases 暂时繁忙（HTTP " + e.getMessage().replaceAll(".*HTTP ([0-9]{3}).*", "$1") + "），未下载游戏“" + name + "”的构建套件。请稍后重试，或导入受信任的套件文件。", BuildListener.NO_KIT);
+        File unchecked = unchecked(c, titleId);
+        if (unchecked.isFile()) return unchecked;
+        if (unsigned(c, titleId).isFile()) log.line("build kit: an unsigned kit file of this game is on this phone, but Allow unsigned build kits is off: using the APK's signed kit");
+        Kit k = baked(c).get(titleId);
+        if (k == null) throw new BuildListener.Failure("此应用内置的构建套件清单缺少游戏“" + name + "”，请重新安装完整版本。", BuildListener.NO_KIT);
+        File target = cached(c, k);
+        if (target.isFile() && matches(target, k.sha256)) { pin(c, k); return target; }
+        target.getParentFile().mkdirs();
+        File tmp = new File(target.getPath() + ".part");
+        try (InputStream in = c.getAssets().open("kits/files/" + k.file); OutputStream out = new FileOutputStream(tmp)) {
+            byte[] b = new byte[32768]; int n;
+            while ((n = in.read(b)) != -1) out.write(b, 0, n);
         } catch (IOException e) {
-            log.line("build kit: " + e);
-            if (beforeHere) return olderKit(c, before, log, offline(e) ? "there is no internet" : "it could not be downloaded");
-            String detail = e.getMessage() == null ? "" : e.getMessage();
-            if (detail.contains("HTTP 404")) {
-                String missing = k.file;
-                log.line("build kit: GitHub returned HTTP 404 for " + missing + "; refreshing the signed release manifest before failing");
-                try {
-                    refresh(c, log);
-                    Kit refreshed = manifest(c).get(titleId);
-                    if (refreshed != null && (!refreshed.sha256.equals(k.sha256) || !refreshed.file.equals(k.file))) {
-                        File replacement = cached(c, refreshed);
-                        if (!replacement.isFile() || !matches(replacement, refreshed.sha256)) download(c, refreshed, p);
-                        pin(c, refreshed);
-                        log.line("build kit: refreshed " + refreshed.file + " checked (SHA-256 " + refreshed.sha256 + ")");
-                        return replacement;
-                    }
-                } catch (IOException refreshFailure) {
-                    log.line("build kit: signed-manifest refresh after 404 failed: " + refreshFailure.getMessage());
-                }
-                if (beforeHere) return olderKit(c, before, log, "GitHub Releases returned HTTP 404");
-                throw new BuildListener.Failure("GitHub Releases 返回 HTTP 404：未找到构建套件文件“" + missing + "”，并已尝试刷新可信清单。游戏“" + name + "”尚未开始构建。请稍后重试，或通过“使用套件文件…”导入与可信清单匹配的套件；签名与 SHA-256 校验不会跳过。", BuildListener.NO_KIT);
-            }
-            String reason = offline(e) ? "当前设备无法连接网络" : "下载失败";
-            throw new BuildListener.Failure("游戏“" + name + "”需要构建套件（" + BuildLogBundle.size(k.size) + "），但" + reason + "，尚未开始构建。请重试，或通过“使用套件文件…”导入与可信清单匹配的套件。", BuildListener.NO_KIT);
+            tmp.delete();
+            throw new BuildListener.Failure("游戏“" + name + "”的 APK 内置构建套件缺失或无法读取，请重新安装完整版本。", BuildListener.NO_KIT);
         }
-        log.line("build kit: " + k.file + " checked (SHA-256 " + k.sha256 + ")");
+        if (!matches(tmp, k.sha256)) { tmp.delete(); throw new BuildListener.Failure("游戏“" + name + "”的 APK 内置构建套件 SHA-256 校验失败，请重新安装完整版本。", BuildListener.NO_KIT); }
+        if (!tmp.renameTo(target)) { tmp.delete(); throw new IOException("无法保存内置构建套件"); }
         pin(c, k);
-        return f;
+        log.line("build kit: " + k.file + " extracted from APK assets and checked (SHA-256 " + k.sha256 + ")");
+        return target;
     }
 
     /** Games whose last fetch took the previous kit because the newer one could not be downloaded (fellBack: the build card says so) */
@@ -631,23 +565,9 @@ public final class Kits {
         return n;
     }
 
-    /** The game's kit in the cache, downloaded when it is not (no build words: KitsAhead's fixes); false when the manifest has none for it */
-    static boolean ensure(Context c, String titleId, Log log) throws IOException {
-        Kit k = manifest(c).get(titleId);
-        if (k == null) return false;
-        bring(c, titleId, log);
-        pin(c, k);   // a fix of the play files: the pack's play files come from this kit now (keep)
-        return true;
-    }
-
-    /** The manifest's kit of the game into the cache, not pinned (fix reads a newer kit's keys from it); false when it is there already or the manifest has none */
-    static boolean bring(Context c, String titleId, Log log) throws IOException {
-        Kit k = manifest(c).get(titleId);
-        if (k == null || cached(c, k).isFile()) return false;
-        download(c, k, null);
-        log.line("build kits: " + k.file + " downloaded");
-        return true;
-    }
+    /** Build kits are embedded in this APK; background fetching is disabled. */
+    static boolean ensure(Context c, String titleId, Log log) { return false; }
+    static boolean bring(Context c, String titleId, Log log) { return false; }
 
     /**
      * Kits ready ahead (KitsAhead): this version's newest manifest, then each listed game's kit the cache lacks; one that fails waits for the next check. t: where
@@ -656,30 +576,9 @@ public final class Kits {
     static void ahead(Context c, java.util.Collection<String> titleIds, Log log) { ahead(c, titleIds, log, new Tally()); }   // Build all (BuildService), as before
 
     static void ahead(Context c, java.util.Collection<String> titleIds, Log log, Tally t) {
-        if (!allowed(c) || !remote()) { t.end(Tally.End.OFF); return; }
-        if (!refresh(c, log)) { log.line("build kits ahead: no internet: the next check"); t.end(Tally.End.OFFLINE); return; }
-        Map<String, Kit> m = manifest(c);
-        t.plan(status(c, titleIds));
-        int got = 0, failed = 0;
-        Tally.End end = null;
-        for (String id : titleIds) {
-            Kit k = m.get(id);
-            if (k == null || cached(c, k).isFile()) continue;
-            end = t.stop || Thread.currentThread().isInterrupted() ? Tally.End.STOPPED : !allowed(c) ? Tally.End.OFF : !t.network() ? Tally.End.METERED : null;
-            if (end != null) break;
-            t.now = id;
-            t.at(0, k.size);
-            try { download(c, k, t); got++; t.got(k.size); }
-            catch (IOException e) {
-                if (t.stop) { end = Tally.End.STOPPED; break; }   // its part file went with it (download)
-                failed++;
-                t.missed();
-                log.line("build kits ahead: " + k.file + ": " + e.getMessage());
-                if (offline(e)) { end = Tally.End.OFFLINE; break; }   // the network went: the others wait for the next check, not a timeout each
-            }
-        }
-        log.line("build kits ahead: " + got + " downloaded" + (failed > 0 ? ", " + failed + " not now" : "") + (end != null ? ", " + end : ""));
-        t.end(end != null ? end : failed > 0 ? Tally.End.FAILED : Tally.End.ALL);
+        // Kits ship in the APK; prefetch network work is intentionally disabled.
+        t.plan(new long[] {titleIds.size(), titleIds.size(), 0, 0});
+        t.end(Tally.End.ALL);
     }
 
     /** How many of these games' kits are on the phone, of how many the manifest has, and the bytes of each part: {have, of, haveBytes, ofBytes} */
@@ -698,65 +597,6 @@ public final class Kits {
     /** Every game of this version's manifest */
     public static java.util.Set<String> all(Context c) { return manifest(c).keySet(); }
 
-    /**
-     * Fetches this version's manifest from the releases (a fix replaces it there), the history and the index, and keeps each one the releases' key signed
-     * (signed) that is well formed and for this app version; the one in hand otherwise. False when nothing could be reached: downloads are not allowed
-     * (allowed), or there is no internet (no address, no connection, a timeout), so a download would fail too
-     */
-    private static final class ReleaseManifest {
-        final String version;
-        final byte[] bytes;
-        ReleaseManifest(String version, byte[] bytes) { this.version = version; this.bytes = bytes; }
-    }
-
-    /** Fetch an exact signed manifest first; on a 404 (including branded version suffixes), discover the newest same-line published asset. */
-    private static ReleaseManifest fetchCurrentManifest(Log log) throws IOException {
-        String installed = BuildConfig.VERSION_NAME;
-        String exact = versionCore(installed);
-        IOException initial;
-        if (exact != null) {
-            String name = "kits-" + exact + ".tsv";
-            try {
-                byte[] bytes = fetchSigned(name, 1 << 20);
-                if (parse(new String(bytes, StandardCharsets.UTF_8), exact, installed) != null) return new ReleaseManifest(exact, bytes);
-                initial = new IOException(name + " is not a compatible manifest");
-            } catch (IOException e) { initial = e; }
-        } else initial = new IOException("the installed app version has no numeric release version");
-
-        if (offline(initial)) throw initial;
-        String newest;
-        try { newest = newestPublishedVersion(installed); }
-        catch (IOException discovery) { throw new IOException(initial.getMessage() + "; latest same-line manifest lookup failed: " + discovery.getMessage(), discovery); }
-        if (newest == null) throw new IOException(initial.getMessage() + "; no compatible signed manifest is published on this release line");
-        String name = "kits-" + newest + ".tsv";
-        byte[] bytes = fetchSigned(name, 1 << 20);
-        if (parse(new String(bytes, StandardCharsets.UTF_8), newest, installed) == null)
-            throw new IOException(name + " is signed but is not a compatible manifest");
-        log.line("build kits: refreshed from the newest published same-line manifest " + name + " after " + initial.getMessage());
-        return new ReleaseManifest(newest, bytes);
-    }
-
-    /** GitHub's release metadata is only used to discover filenames; every selected manifest/index and kit remains cryptographically verified. */
-    private static String newestPublishedVersion(String installed) throws IOException {
-        String core = versionCore(installed);
-        if (core == null) throw new IOException("no numeric app version");
-        HttpsURLConnection conn = (HttpsURLConnection) new URL("https://api.github.com/repos/igawa6/peanuts-native/releases/tags/" + tag(installed)).openConnection();
-        conn.setRequestProperty("User-Agent", "PeanutsNative-kits");
-        conn.setRequestProperty("Accept", "application/vnd.github+json");
-        conn.setConnectTimeout(MANIFEST_MS);
-        conn.setReadTimeout(MANIFEST_MS);
-        conn.setInstanceFollowRedirects(false);
-        try {
-            int code = conn.getResponseCode();
-            if (!"api.github.com".equalsIgnoreCase(conn.getURL().getHost())) throw new IOException("release metadata host is not trusted");
-            if (code != 200) throw new IOException("GitHub Releases metadata answered HTTP " + code);
-            byte[] bytes;
-            try (InputStream in = conn.getInputStream()) { bytes = readAll(in, 4 << 20); }
-            if (bytes == null) throw new IOException("release metadata is too large");
-            return newestPublishedVersionInMetadata(new String(bytes, StandardCharsets.UTF_8), installed);
-        } finally { conn.disconnect(); }
-    }
-
     static String newestPublishedVersionInMetadata(String json, String installed) {
         String core = versionCore(installed);
         if (core == null || json == null) return null;
@@ -769,80 +609,35 @@ public final class Kits {
         return best;
     }
 
-    /**
-     * Fetches signed kits and index for this release line. A new localized app version can be newer than the latest kits publish; on a 404 it safely adopts the
-     * newest published manifest/index for the same major.minor line rather than retaining a stale cached list.
-     */
-    static boolean refresh(Context c, Log log) {
-        REFRESH_ERROR.remove();
-        if (!remote()) return false;
-        if (!allowed(c)) { log.line("build kits: downloads are not allowed (Settings › App › Build kits): nothing fetched"); return false; }
-        String manifestVersion = versionCore(BuildConfig.VERSION_NAME);
-        try {
-            ReleaseManifest latest = fetchCurrentManifest(log);
-            manifestVersion = latest.version;
-            replace(new File(dir(c), FETCHED), latest.bytes);
-            REFRESH_ERROR.remove();
-        } catch (IOException e) {
-            REFRESH_ERROR.set(e.getMessage());
-            String requested = versionCore(BuildConfig.VERSION_NAME);
-            log.line("build kits: GitHub Releases " + tag(BuildConfig.VERSION_NAME) + "/kits-" + (requested == null ? BuildConfig.VERSION_NAME : requested) + ".tsv not fetched (" + e.getMessage() + "): the one in hand");
-            if (offline(e)) return false;
-        }
-        try {
-            byte[] b = fetchSigned("kits-history.tsv", 4 << 20);
-            if (parseHistory(new String(b, StandardCharsets.UTF_8)) == null) log.line("build kits: the releases' history is not one: kept the one in hand");
-            else replace(new File(dir(c), HISTORY), b);
-        } catch (IOException e) {
-            log.line("build kits: history not fetched (" + e.getMessage() + ")");
-        }
-        String requested = versionCore(BuildConfig.VERSION_NAME);
-        String[] versions = {requested, manifestVersion};
-        boolean gotIndex = false;
-        for (String version : versions) {
-            if (version == null || gotIndex) continue;
-            try {
-                byte[] b = fetchSigned("kits-index-" + version + ".tsv", 4 << 20);
-                String text = new String(b, StandardCharsets.UTF_8);
-                String published = headerVersion(text, "# build kit index");
-                if (!text.startsWith("# build kit index") || !version.equals(published) || !compatibleApp(published, BuildConfig.VERSION_NAME))
-                    throw new IOException("index is not compatible with " + BuildConfig.VERSION_NAME);
-                replace(new File(dir(c), INDEX), b);
-                overlay(BuildConfig.NX_PROFILES, text, BuildConfig.VERSION_NAME, (id, why) -> log.line("build kits: the index does not add " + id + ": " + why));
-                gotIndex = true;
-                if (!version.equals(requested)) log.line("build kits: refreshed index from kits-index-" + version + ".tsv");
-            } catch (IOException e) {
-                log.line("build kits: GitHub Releases " + tag(BuildConfig.VERSION_NAME) + "/kits-index-" + version + ".tsv not fetched (" + e.getMessage() + ")");
-                if (offline(e)) break;
-            }
-        }
-        return true;
-    }
 
-    /** A file of the kits release and its signature beside it (name.sig): its bytes when the releases' key signed them, an IOException otherwise */
+    static boolean refresh(Context c, Log log) { return false; }
+
+    /** The signed mod-kit index and mod-kit payloads still use the separately enabled mod-kit service. */
     static byte[] fetchSigned(String name, int max) throws IOException {
-        byte[] b = get(name, max), sig = get(name + ".sig", 1 << 10);
-        if (!signed(b, sig, BuildConfig.NX_KITS_KEY)) throw new IOException(name + " is not signed with the releases' key");
-        return b;
+        byte[] bytes = fetchUrl(name, max), signature = fetchUrl(name + ".sig", 1 << 10);
+        if (!signed(bytes, signature, BuildConfig.NX_KITS_KEY)) throw new IOException(name + " is not signed with the releases' key");
+        return bytes;
     }
-
-    /** A file of the kits release of this many bytes; its checksum is the caller's to check (ModKits.take) */
-    static byte[] fetch(String name, int size) throws IOException {
-        HttpsURLConnection conn = open(BASE + name, CONNECT_MS, READ_MS, false);
+    static byte[] fetch(String name, int size) throws IOException { return fetchUrl(name, size); }
+    private static byte[] fetchUrl(String name, int max) throws IOException {
+        HttpsURLConnection conn = open(BASE + name, CONNECT_MS, READ_MS);
         try (InputStream in = conn.getInputStream()) {
-            byte[] b = readAll(in, size);
-            if (b == null) throw new IOException(name + " is larger than its list says");
-            return b;
+            byte[] bytes = readAll(in, max);
+            if (bytes == null) throw new IOException(name + " is larger than " + max + " bytes");
+            return bytes;
         } finally { conn.disconnect(); }
     }
-
-    private static byte[] get(String name, int max) throws IOException {
-        HttpsURLConnection conn = open(BASE + name + "?t=" + System.currentTimeMillis(), MANIFEST_MS, MANIFEST_MS, true);   // its own cache key each time: never an old copy from a cache on the way
-        try (InputStream in = conn.getInputStream()) {
-            byte[] b = readAll(in, max);
-            if (b == null) throw new IOException(name + " is larger than " + max + " bytes");
-            return b;
-        } finally { conn.disconnect(); }
+    private static final class Busy extends IOException { Busy(String message) { super(message); } }
+    private static HttpsURLConnection open(String url, int connectMs, int readMs) throws IOException {
+        HttpsURLConnection conn = (HttpsURLConnection) new URL(url).openConnection();
+        conn.setRequestProperty("User-Agent", "PeanutsNative-mod-kits");
+        conn.setConnectTimeout(connectMs); conn.setReadTimeout(readMs); conn.setInstanceFollowRedirects(true);
+        int code = conn.getResponseCode();
+        String host = conn.getURL().getHost().toLowerCase(Locale.ROOT);
+        if (!HOSTS.contains(host)) { conn.disconnect(); throw new IOException("untrusted kit host: " + host); }
+        if (code == 403 || code == 429) { conn.disconnect(); throw new Busy("HTTP " + code); }
+        if (code != 200) { conn.disconnect(); throw new IOException("HTTP " + code); }
+        return conn;
     }
 
     /**
@@ -859,46 +654,7 @@ public final class Kits {
         } catch (GeneralSecurityException | IllegalArgumentException e) { return false; }
     }
 
-    private static final class Mismatch extends IOException { Mismatch(String m) { super(m); } }
-    private static final class Busy extends IOException { Busy(String m) { super(m); } }
-
-    private static void download(Context c, Kit k, Progress p) throws IOException {
-        if (!allowed(c)) throw new IOException("downloads of build kits are not allowed");
-        File part = partOf(dir(c), k.sha256);   // its own: a build and the kits-ahead job may download the same kit at once
-        HttpsURLConnection conn = open(BASE + k.file, CONNECT_MS, READ_MS, false);
-        try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(part)) {
-            String sha = copy(in, out, k.size, p);
-            if (!sha.equals(k.sha256)) throw new Mismatch(k.file + " has SHA-256 " + sha + ", the manifest says " + k.sha256);
-        } catch (IOException e) {
-            part.delete();
-            throw e;
-        } finally {
-            conn.disconnect();
-        }
-        Files.move(part.toPath(), cached(c, k).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-    }
-
-    /** An https GET on the kits' hosts only; 403 and 429 are GitHub's rate limits */
-    private static HttpsURLConnection open(String url, int connectMs, int readMs, boolean fresh) throws IOException {
-        HttpsURLConnection conn = (HttpsURLConnection) new URL(url).openConnection();
-        conn.setRequestProperty("User-Agent", "PeanutsNative-kits");
-        if (fresh) { conn.setRequestProperty("Cache-Control", "no-cache"); conn.setUseCaches(false); }
-        conn.setConnectTimeout(connectMs);
-        conn.setReadTimeout(readMs);
-        conn.setInstanceFollowRedirects(true);   // https to https only
-        int code = conn.getResponseCode();
-        String host = conn.getURL().getHost().toLowerCase(Locale.ROOT);
-        if (!HOSTS.contains(host)) { conn.disconnect(); throw new IOException("a download from " + host + ", not the releases"); }
-        if (code == 403 || code == 429) { conn.disconnect(); throw new Busy("GitHub answered HTTP " + code); }
-        if (code != 200) { conn.disconnect(); throw new IOException("GitHub answered HTTP " + code); }
-        return conn;
-    }
-
-    private static boolean offline(IOException e) {
-        for (Throwable t = e; t != null; t = t.getCause())
-            if (t instanceof UnknownHostException || t instanceof ConnectException || t instanceof SocketTimeoutException) return true;
-        return false;
-    }
+    private static final class Mismatch extends IOException { Mismatch(String message) { super(message); } }
 
     /** Copies at most size bytes (more is an error) and returns their SHA-256 */
     static String copy(InputStream in, OutputStream out, long size, Progress p) throws IOException {

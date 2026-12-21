@@ -19,6 +19,7 @@ STUBS = {
 import java.io.*;
 public class Context {
     public static byte[] baked, bakedHistory, bakedTables;
+    public static java.util.Map<String, byte[]> bakedKits = new java.util.HashMap<>();
     public File files;
     public File getFilesDir() { return files; }
     public Context getAssets() { return this; }
@@ -27,6 +28,7 @@ public class Context {
         if (path.equals("kits/manifest.tsv") && baked != null) return new ByteArrayInputStream(baked);
         if (path.equals("kits/history.tsv") && bakedHistory != null) return new ByteArrayInputStream(bakedHistory);
         if (path.equals("kits/patches-sha256.tsv") && bakedTables != null) return new ByteArrayInputStream(bakedTables);
+        if (path.startsWith("kits/files/") && bakedKits.containsKey(path.substring("kits/files/".length()))) return new ByteArrayInputStream(bakedKits.get(path.substring("kits/files/".length())));
         throw new FileNotFoundException(path);
     }
 }''',
@@ -74,13 +76,14 @@ class Wiring(unittest.TestCase):
         self.assertIn("-PnxKits=remote needs the releases' signing key", g, 'and is not built without it')
         self.assertIn("|| rel.endsWith('.py') }", g, 'no code in a kit')
 
-    def test_nothing_before_the_player_allows_it(self):
-        a = read(BUILD / 'KitsAhead.java')
-        self.assertEqual(a.count('Kits.allowed(c)'), 3, 'the daily check, a check now and the check at the start wait for the yes')
-        self.assertIn('if (!allowed(c))', read(BUILD / 'Kits.java'))
-        lib = read(APP / 'src/main/java/dev/peanuts/ui/Library.java')
-        self.assertIn('"Allow build kit downloads"', lib, 'the build card asks')
-        self.assertIn('Download build kits', read(APP / 'src/main/java/dev/peanuts/ui/KitsUi.java'), 'and Settings has the switch')
+    def test_build_kit_prefetch_is_disabled(self):
+        k = read(BUILD / 'Kits.java')
+        ahead = k[k.index('static void ahead(Context c, java.util.Collection<String> titleIds, Log log, Tally t)'):k.index('/** How many of these games')]
+        self.assertIn('prefetch network work is intentionally disabled', ahead)
+        self.assertNotIn('download(', ahead)
+        ka = read(BUILD / 'KitsAhead.java')
+        self.assertIn('no build-kit download job', ka)
+        self.assertIn('all kits are baked into this APK', ka)
 
     def test_a_pending_fix_waits_for_its_kit(self):
         """The cover and the check at the start ask KitsAhead.judged, which brings the newer kit of a pending fix when a check may download, and asks as before
@@ -105,32 +108,33 @@ class Wiring(unittest.TestCase):
         for f in ('Prepare.java', 'RuntimeShaders.java'):
             self.assertNotIn('getAssets().open("pack/tools.zip")', read(BUILD / f), f + ' reads the tables through Kits.tables')
 
-    def test_card_and_settings(self):
-        lib = read(APP / 'src/main/java/dev/peanuts/ui/Library.java')
-        self.assertIn('case BuildListener.NO_KIT:', lib)
-        self.assertIn('"Use a kit file…"', lib)
-        self.assertIn('if (KitImportUi.result(a, request, result, data)) return true;', read(APP / 'src/main/java/dev/peanuts/ui/LibrarySettings.java'))
-        self.assertIn('r("Build kits", "kit")', read(APP / 'src/main/java/dev/peanuts/ui/SettingsSections.java'))
-        self.assertIn('dev.peanuts.build.KitsAhead', read(APP / 'src/main/AndroidManifest.xml'))
+    def test_assets_kits_are_complete_and_build_offline(self):
+        g = read(APP / 'build.gradle')
+        self.assertIn("android.sourceSets.main.assets.srcDir(kitsAssets)", g)
+        self.assertIn("tasks.named('preBuild') { dependsOn kits }", g)
+        self.assertIn("new File(baked, 'manifest.tsv').text = manifest", g)
+        self.assertIn("new File(filesDir, z.name).bytes = z.bytes", g)
+        self.assertIn("android.androidResources.noCompress.add('zip')", g)
         k = read(BUILD / 'Kits.java')
-        self.assertIn('static final String BASE = "https://github.com/igawa6/peanuts-native/releases/download/" + tag(BuildConfig.VERSION_NAME) + "/";', k, "only the app's own releases, its line's")
-        self.assertNotIn('import android.util', k, 'Kits runs on a plain JVM in this test')
-        self.assertIn('GitHub Releases 返回 HTTP 404', k, 'a missing release asset is not mislabeled as a device network failure')
-        self.assertIn('导入与可信清单匹配的套件', k, 'the recovery path retains trusted-manifest and SHA-256 checks')
-        self.assertIn('REFRESH_ERROR', k, 'a missing manifest reports the source failure when there is no cached row')
-        self.assertIn('"https://api.github.com/repos/igawa6/peanuts-native/releases/tags/" + tag(installed)', k)
-        self.assertIn('newestPublishedVersionInMetadata', k)
-        self.assertIn('versionCore(BuildConfig.VERSION_NAME)', k)
-        self.assertIn('String name = "kits-" + newest + ".tsv";', k)
-        self.assertIn('byte[] bytes = fetchSigned(name, 1 << 20);', k)
-        self.assertIn('fetchSigned("kits-index-" + version + ".tsv", 4 << 20)', k)
-        self.assertIn('after 404', k)
-        self.assertIn('refresh(c, log);', k, 'a deleted asset triggers a signed-manifest refresh before the Chinese 404 recovery path')
-        prompt = lib[lib.index('private static void kitFile('):lib.index('private static final String KITS_PAGE')]
-        self.assertIn('GitHub Releases', prompt)
-        self.assertIn('KitImportUi.pick(a, taken)', prompt)
-        self.assertNotIn('split("/")', prompt, 'keep the game name as-is')
-        self.assertIn('tag(BuildConfig.VERSION_NAME)', k, 'version selects its release line')
+        fetch = k[k.index('public static File fetch('):k.index('/** Games whose last fetch')]
+        self.assertIn('c.getAssets().open("kits/files/" + k.file)', fetch)
+        self.assertIn('matches(tmp, k.sha256)', fetch)
+        self.assertIn('SHA-256 校验失败', fetch)
+        self.assertNotIn('URL', fetch)
+        self.assertNotIn('download(', fetch)
+        self.assertNotIn('refresh(', fetch)
+        self.assertIn('APK 内置构建套件缺失或无法读取', fetch)
+        self.assertIn('Kits.fetch(this, r.titleId', read(BUILD / 'BuildService.java'))
+        self.assertIn('Kits.place(this, PackNative.repo(), j.titleId());', read(APP / 'src/ondevice/java/dev/nxnative/android/PackService.java'))
+        self.assertIn('Embedded build-kit assets and offline build path', read(REPO / '.github/workflows/android-apk.yml'))
+        self.assertIn('test_baked_kits.py', read(REPO / '.github/workflows/android-apk.yml'))
+
+    def test_no_build_kit_download_prompt(self):
+        lib = read(APP / 'src/main/java/dev/peanuts/ui/Library.java')
+        self.assertNotIn('Allow build kit downloads', lib)
+        self.assertNotIn('Allow build kit downloads', lib)
+        settings = read(APP / 'src/main/java/dev/peanuts/ui/LibrarySettings.java')
+        self.assertNotIn('KitsUi.row(a)', settings)
 
     def test_unsigned_kits_wiring(self):
         """D4 (iii): Allow unsigned build kits lives in Settings › App › Build kits with its warning; Use a kit file… asks per kit, naming the file, version,
@@ -161,48 +165,24 @@ class Wiring(unittest.TestCase):
         self.assertIn('dev.peanuts.build.Kits.runNote(this, id, packDir)', read(APP / 'src/main/java/dev/nxnative/android/GameActivity.java'), 'the run log\'s start lines')
         prof = read(APP / 'src/main/java/dev/nxnative/android/Profile.java')
         self.assertIn('getMethod("index", String.class, boolean.class).invoke(null, table, false)', prof, 'a row of an unsigned kit never costs the signed index')
-        self.assertIn('Allow unsigned build kits', read(ui / 'SettingsHelp.java'))
+        self.assertIn('Allow unsigned build kits', k)
 
-    def test_no_dead_end_after_the_notification(self):
-        """The stop's notification opens the Builds page: a missing kit offers the yes there too, not a Retry that stops again (#1377)"""
-        ui = APP / 'src/main/java/dev/peanuts/ui'
-        lib, page = read(ui / 'Library.java'), read(ui / 'BuildsPage.java')
-        self.assertIn('View[] k = kitButtons(a, () -> resumeBuild(t), t.titleId);', lib, 'the build card')
-        case = page[page.index('case BuildListener.NO_KIT:'):]
-        self.assertIn('Library.kitButtons(a, () -> lib.resumeBuild(t), t.titleId)', case[:case.index('break;')], "the Builds page and the game's Build area")
-        helper = lib[lib.index('static View[] kitButtons('):]
-        helper = helper[:helper.index('\n    }\n')]
-        self.assertIn('Kits.allow(a, true)', helper[helper.index('"Allow build kit downloads"'):], 'the button allows downloads')
-        self.assertIn('resume.run();', helper[helper.index('Kits.allow(a, true)'):], 'and then the build goes on')
-        self.assertIn('Tap Allow build kit downloads', read(BUILD / 'Kits.java'), 'the message names the button')
+    def test_offline_missing_asset_has_actionable_chinese_error(self):
+        k = read(BUILD / 'Kits.java')
+        fetch = k[k.index('public static File fetch('):k.index('/** Games whose last fetch')]
+        self.assertIn('APK 内置构建套件缺失或无法读取', fetch)
+        self.assertIn('SHA-256 校验失败', fetch)
+        self.assertNotIn('https://', fetch)
+        self.assertNotIn('download(', fetch)
 
-    def test_download_dialog(self):
-        """Settings › App › Build kits: a choice that downloads shows the real download in a dialog; the job and the player share one run; a build's download is as it was"""
-        a, ui, k = read(BUILD / 'KitsAhead.java'), read(APP / 'src/main/java/dev/peanuts/ui/KitsUi.java'), read(BUILD / 'Kits.java')
-        go = a[a.index('private static synchronized Kits.Tally go('):]
-        self.assertIn('if (worker != null) return run;', go[:go.index('worker = new Thread(')], 'never two runs at once')
-        self.assertIn('go(this, p.getJobId(), false, () -> jobFinished(p, false));', a, 'a job joins the run going on and ends with it')
-        self.assertIn('by == p.getJobId()) run.stop = true;', a, "a job's stop never stops the player's run")
-        self.assertIn('return mobile || mayDownload(app);', a, 'the Wi-Fi rule before each kit, also for the player')
-        self.assertIn('if (!PeanutsPrefs.kitsAhead(a).equals("build")) download(a, after[0]); }', ui, 'Download build kits turned on')
-        self.assertIn('if (v.getTag().equals("build")) KitsAhead.stop(a); else download(a, after[0]);', ui, 'For my games or For all games; Only when I build shows none')
-        self.assertIn('if (on) download(a, after[0]);', ui, 'Use mobile data turned on')
-        self.assertIn('KitsAhead.now(a); download(a, after[0]);', ui, 'Check now')
-        self.assertIn('if (KitsAhead.running()) progress(a, after[0]);', ui, 'Build kits opened again while it runs shows it')
-        self.assertIn('default boolean stopped() { return false; }', k, "a build's download never stops for the dialog's Cancel")
-        self.assertNotIn('Tally', k[k.index('public static File fetch('):k.index('/** Games whose last fetch took')], "fetch (a build's kit) is as it was")
-        self.assertIn('ahead(c, titleIds, log, new Tally()); }', k, 'Build all fetches its queue as before')
-        self.assertIn('Kits.ahead(this, ids, line -> Log.i(TAG, line));', read(BUILD / 'BuildService.java'))
-        self.assertIn('t.stop || Thread.currentThread().isInterrupted()', k, "a build's Cancel still stops its fetch of the queue's kits")
-        dl = k[k.index('private static void download('):k.index('/** An https GET')]
-        self.assertIn('part.delete();', dl[dl.index('catch (IOException e)'):], 'a stopped download leaves no part file, and only a checked one becomes a kit')
-        s = read(APP / 'src/main/java/dev/peanuts/ui/SmallerApp.java')
-        yes = s[s.index('setPositiveButton('):s.index('setNegativeButton(')]
-        self.assertIn('KitsAhead.now(a); KitsUi.download(a, null); }', yes, '"Your games stay as they are" › Download for my games shows the download')
-        for p in (APP / 'src/main/java/dev/peanuts').rglob('*.java'):   # a player's tap that starts kit downloads shows them; the daily check and a library scan (KitsAhead) do not
-            if p.name in ('KitsUi.java', 'KitsAhead.java'): continue
-            for line in read(p).splitlines():
-                if 'KitsAhead.now(' in line: self.assertIn('KitsUi.download(', line, f'{p.name}: {line.strip()}')
+    def test_build_path_has_no_network_or_download(self):
+        k = read(BUILD / 'Kits.java')
+        fetch = k[k.index('public static File fetch('):k.index('/** Games whose last fetch')]
+        for forbidden in ('https://', 'new URL(', 'download(', 'refresh('):
+            self.assertNotIn(forbidden, fetch)
+        self.assertIn('c.getAssets().open("kits/files/" + k.file)', fetch)
+        self.assertIn('matches(tmp, k.sha256)', fetch)
+        self.assertNotIn('KitsUi.row(a)', read(APP / 'src/main/java/dev/peanuts/ui/LibrarySettings.java'))
 
     def test_player_words(self):
         """UI-RULES: no separator glyphs, no dashes, no emoji in what the kits code shows"""

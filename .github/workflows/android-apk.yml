@@ -94,7 +94,8 @@ jobs:
           run_test 'Settings routing and section counts' python peanuts/tests/test_settings_sections.py
           run_test 'F07 UltraCam optimizer' python peanuts/tests/test_totk_optimizer.py
           run_test 'F08 TOTK save editor and backup' python peanuts/tests/test_totk_save_editor.py
-          run_test 'Signed build kit recovery and import' python peanuts/tests/test_kits.py
+          run_test 'Embedded build-kit assets and offline build path' python peanuts/tests/test_kits.py
+          run_test 'Build-kit migration UI removed' python peanuts/tests/test_smaller_app.py
           run_test 'Touch controls' python peanuts/tests/test_touch_controls.py
           run_test 'User save data' python peanuts/tests/test_user_saves.py
           run_test 'Game page and settings routes' python peanuts/tests/test_game_page.py
@@ -242,6 +243,7 @@ jobs:
           normalized="$apk_dir/app-release.apk"
           if [ "$apk" != "$normalized" ]; then cp "$apk" "$normalized"; fi
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
+          python peanuts/tests/test_baked_kits.py "$normalized"
           badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$normalized")"
           printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200303' versionName='0.2.3.3-zh-CN'"
           file "$normalized"

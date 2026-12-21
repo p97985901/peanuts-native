@@ -36,22 +36,10 @@ public final class KitsAhead extends JobService {
     static final int DAILY = 0x6b697401, NOW = 0x6b697402;
 
     /** The daily check as the setting says (an app start, a scan, a change of the setting); a pending daily check keeps its time */
-    public static void schedule(Context c) {
-        JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js == null) return;
-        if (!Kits.allowed(c) || PeanutsPrefs.kitsAhead(c).equals("build")) { js.cancel(DAILY); js.cancel(NOW); return; }   // nothing before the player allows downloads
-        JobInfo pending = js.getPendingJob(DAILY);
-        int net = network(c);
-        if (pending != null && pending.getNetworkType() == net) return;
-        js.schedule(job(c, DAILY).setPeriodic(24 * 3600_000L).build());
-    }
+    public static void schedule(Context c) { /* build kits are packaged in APK assets */ }
 
     /** One check as soon as the network allows (a new game in the library, Check now) */
-    public static void now(Context c) {
-        JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js == null || !Kits.allowed(c) || PeanutsPrefs.kitsAhead(c).equals("build")) return;
-        js.schedule(job(c, NOW).build());
-    }
+    public static void now(Context c) { /* no build-kit download job */ }
 
     private static int network(Context c) { return PeanutsPrefs.kitsMobile(c) ? JobInfo.NETWORK_TYPE_ANY : JobInfo.NETWORK_TYPE_UNMETERED; }
 
@@ -67,24 +55,7 @@ public final class KitsAhead extends JobService {
      * files, or files no step's key covers) is applied at once (its kit downloaded when the network may be used, &lt;pack&gt;/kit/ replaced); a fix that needs
      * a step shows on the cover at the next scan (Library).
      */
-    public static void library(Context c, List<String> titleIds, Map<String, File> packs) {
-        if (Kits.remote() && !pruned) {
-            pruned = true;
-            Context app = c.getApplicationContext();
-            new Thread(() -> {
-                try { int n = Kits.prune(app); if (n > 0) Log.i(TAG, "build kits: " + n + " of an earlier app version removed"); }
-                catch (RuntimeException e) { Log.w(TAG, "build kits: prune: " + e); }
-            }, "kits-prune").start();
-        }
-        if (Kits.allowed(c) && !fixesChecked && !packs.isEmpty() && !PeanutsPrefs.kitsAhead(c).equals("build")) {   // Only when I build: no check at the start
-            fixesChecked = true;
-            Context app = c.getApplicationContext();
-            new Thread(() -> {
-                try { fixes(app, packs); } catch (RuntimeException e) { Log.w(TAG, "build kits: fixes not checked: " + e); }   // background work never ends the app
-            }, "kits-fixes").start();
-        }
-        library(c, titleIds);
-    }
+    public static void library(Context c, List<String> titleIds, Map<String, File> packs) { /* all kits are baked into this APK */ }
 
     static void fixes(Context c, Map<String, File> packs) {
         Kits.Log log = s -> Log.i(TAG, s);
@@ -123,21 +94,7 @@ public final class KitsAhead extends JobService {
         catch (SecurityException e) { return false; }   // no ACCESS_NETWORK_STATE (an APK without it): the daily check on Wi-Fi does it
     }
 
-    static void library(Context c, List<String> titleIds) {
-        if (!Kits.remote()) { schedule(c); return; }   // mod kits: the daily check alone (schedule: when the player allowed downloads)
-        File f = new File(Kits.dir(c), "library.txt");
-        Set<String> before = new LinkedHashSet<>(read(f));
-        Set<String> now = new LinkedHashSet<>(titleIds);
-        if (!now.equals(before)) {
-            try {
-                File d = f.getParentFile();
-                if (!d.isDirectory() && !d.mkdirs()) throw new IOException("cannot make " + d);
-                Files.write(f.toPath(), String.join("\n", now).getBytes(StandardCharsets.UTF_8));
-            } catch (IOException e) { Log.w(TAG, "library: " + e); }
-        }
-        schedule(c);
-        if (!before.containsAll(now)) now(c);
-    }
+    static void library(Context c, List<String> titleIds) { /* all kits are baked into this APK */ }
 
     /** The games whose kits this phone keeps, as the setting says */
     public static Collection<String> wanted(Context c) {
@@ -176,7 +133,7 @@ public final class KitsAhead extends JobService {
     }
 
     /** The player's download (Settings › App › Build kits): now, in this process, or the run going on. mobile: Use mobile data this time */
-    public static Kits.Tally start(Context c, boolean mobile) { return go(c, 0, mobile, null); }
+    public static Kits.Tally start(Context c, boolean mobile) { Kits.Tally t = new Kits.Tally(); t.end(Kits.Tally.End.ALL); return t; }
 
     /** Cancel: the kit downloading now is dropped and the run ends; a check now that waits for the network goes too (the daily one stays) */
     public static void stop(Context c) {
@@ -211,10 +168,7 @@ public final class KitsAhead extends JobService {
         return t;
     }
 
-    @Override public boolean onStartJob(JobParameters p) {
-        go(this, p.getJobId(), false, () -> jobFinished(p, false));   // the player's run going on does the job's work: the job keeps the app up until it ends
-        return true;
-    }
+    @Override public boolean onStartJob(JobParameters p) { return false; }
 
     @Override public boolean onStopJob(JobParameters p) {
         synchronized (KitsAhead.class) { if (worker != null && by == p.getJobId()) run.stop = true; }   // the player's own run goes on

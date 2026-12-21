@@ -58,7 +58,9 @@ public final class KitsJvmTest {
 
     static String row(String id, int minor, byte[] kit) throws IOException {
         String h = sha(kit);
-        return id + "\t1." + minor + ".0\tkit-" + id + "-" + h.substring(0, 12) + ".zip\t" + kit.length + "\t" + h;
+        String file = "kit-" + id + "-" + h.substring(0, 12) + ".zip";
+        Context.bakedKits.put(file, kit);
+        return id + "\t1." + minor + ".0\t" + file + "\t" + kit.length + "\t" + h;
     }
 
     /** A game's NX_PROFILES row of this app's shape (56 columns: build.gradle nxProfiles), its op_mode (column 47) and code (column 48) as given */
@@ -255,11 +257,14 @@ public final class KitsJvmTest {
         long[] s = Kits.status(c, Arrays.asList(ID, OTHER, "0100FFFFFFFFF000"));
         check(s[0] == 1 && s[1] == 2 && s[2] == kit.length && s[3] == kit.length + other.length, "status " + Arrays.toString(s));
 
-        // downloads only after the player allows them: before that nothing is fetched, a kit on the phone still builds, and a missing one asks
-        check(!Kits.allowed(c), "not allowed until the player says so");
-        check(Arrays.equals(Files.readAllBytes(Kits.fetch(c, ID, "Game", null, line -> {}).toPath()), kit), "a kit on the phone builds without asking");
+        // Building reads the APK-baked kit without requiring the download permission or any network.
+        check(!Kits.allowed(c), "download permission is irrelevant to a build");
+        check(Arrays.equals(Files.readAllBytes(Kits.fetch(c, ID, "Game", null, line -> {}).toPath()), kit), "the APK asset builds without asking");
         check(new File(Kits.dir(c), "pin-" + ID + ".tsv").delete(), "the build pinned it (removed again for the cases below)");
-        check(refused(() -> Kits.fetch(c, OTHER, "Another", null, line -> {}), "Nothing is downloaded until you allow it"), "a missing kit asks first");
+        String otherAsset = "kit-" + OTHER + "-" + sha(other).substring(0, 12) + ".zip";
+        byte[] savedOther = Context.bakedKits.remove(otherAsset);
+        check(refused(() -> Kits.fetch(c, OTHER, "Another", null, line -> {}), "内置构建套件缺失或无法读取"), "a missing listed APK asset fails clearly without networking");
+        Context.bakedKits.put(otherAsset, savedOther);
         check(Kits.allow(c, true) && Kits.allowed(c), "allowed");
         check(!Kits.allow(c, false) && !Kits.allowed(c), "stopped again");
 
