@@ -134,8 +134,8 @@ bool ReadProbeInput(const std::filesystem::path& path, PeanutsHelper::CoopProbeI
     Json root = Json::parse(in, nullptr, false);
     return !root.is_discarded() && PeanutsHelper::ParseCoopProbeInput(root, input);
 }
-template <typename T> T ProbeLoad(const T* p) { return __atomic_load_n(p, __ATOMIC_ACQUIRE); }
-template <typename T> void ProbeStore(T* p, T v) { __atomic_store_n(p, v, __ATOMIC_RELEASE); }
+template <typename T> T ProbeLoad(const T* p) { T value{}; __atomic_load(p, &value, __ATOMIC_ACQUIRE); return value; }
+template <typename T> void ProbeStore(T* p, T value) { __atomic_store(p, &value, __ATOMIC_RELEASE); }
 bool WriteProbeOutput(const std::filesystem::path& path, const PeanutsHelper::CoopProbeMailbox& mb) {
     std::ifstream in(path);
     Json root = in ? Json::parse(in, nullptr, false) : Json::object();
