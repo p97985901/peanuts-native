@@ -166,7 +166,7 @@ public final class PlayersTab extends LinearLayout {
         Object at = f != null ? f.getTag() : null;   // the controller's place (a row's or a button's tag), to put it back after the rebuild
         removeAllViews();
         Context c = getContext();
-        TextView coop = text(c, "服务器联机…", 15, Look.TEXT, true);
+        TextView coop = text(c, "服务器联机", 15, Look.TEXT, true);
         coop.setFocusable(true);
         coop.setClickable(true);
         coop.setPadding(Look.dp(c, 12), Look.dp(c, 10), Look.dp(c, 12), Look.dp(c, 10));
