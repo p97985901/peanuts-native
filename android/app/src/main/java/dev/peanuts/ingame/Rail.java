@@ -29,6 +29,7 @@ import java.util.function.IntConsumer;
 public final class Rail {
     private final Context c;
     private final LinearLayout tabs;   // upstream's tab bar, now the rail's items in tab order (SidePanel.tabs: getChildAt(tab) still finds a tab's item)
+    private final ScrollView tabScroll;   // short screens scroll the tabs; overflow starts at the bottom so Players and Controls remain visible
     private final FrameLayout box;     // the rail: the moving block under the items
     private final View block;
     private final TextView title;
@@ -87,7 +88,19 @@ public final class Rail {
         tabs.setOrientation(LinearLayout.VERTICAL);
         tabs.setBackground(null);
         tabs.setPadding(0, 0, 0, 0);
-        column.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        tabs.setClipChildren(false);
+        tabs.setClipToPadding(false);
+        tabScroll = new ScrollView(c);
+        tabScroll.setFillViewport(true);
+        tabScroll.setVerticalScrollBarEnabled(false);
+        tabScroll.setOnScrollChangeListener((View v, int x, int y, int oldX, int oldY) -> {
+            if (!onGame && selected >= 0 && selected < items.size()) moveBlock(items.get(selected), false);
+        });
+        tabScroll.setClipToPadding(false);
+        tabScroll.setClipChildren(false);
+        tabScroll.addView(tabs, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        tabScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitTabsToViewport());
+        column.addView(tabScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         box.addView(column, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         sheet.addView(box, new LinearLayout.LayoutParams(Look.dp(c, game != null ? 56 : 60), ViewGroup.LayoutParams.MATCH_PARENT));
         View edge = new View(c);
@@ -327,15 +340,9 @@ public final class Rail {
                 View item = item(iconOf(names[i]), titleOf(names[i]) + " tab, " + (i + 1) + " of " + names.length);
                 item.setOnClickListener(v -> { if (this.show != null && (k != selected || onGame)) pick(k); });
                 items.add(item);
-                if (i == names.length - 1) {   // the menu's own settings, at the bottom of the rail
-                    FrameLayout rest = new FrameLayout(c);
-                    rest.addView(item, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h, Gravity.BOTTOM));
-                    tabs.addView(rest, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-                } else {
-                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h);
-                    lp.bottomMargin = Look.dp(c, 2);
-                    tabs.addView(item, lp);
-                }
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h);
+                lp.bottomMargin = Look.dp(c, 2);
+                tabs.addView(item, lp);
             }
             // Up and down stay on the rail (the next item by id): the nearest focusable below the last tab would be a row of the content, since the
             // settings sit at the rail's bottom
@@ -346,8 +353,31 @@ public final class Rail {
                 all.get(i).setNextFocusUpId(all.get(Math.max(0, i - 1)).getId());
                 all.get(i).setNextFocusDownId(all.get(Math.min(all.size() - 1, i + 1)).getId());
             }
+            tabScroll.post(this::fitTabsToViewport);
         }
         select(tab);
+    }
+
+    /** Fill the rail with a bottom-anchored Controls item when everything fits; otherwise scroll to the bottom two tabs. */
+    private void fitTabsToViewport() {
+        if (items.isEmpty() || tabScroll.getHeight() <= 0) return;
+        int natural = 0;
+        for (int i = 0; i < tabs.getChildCount(); i++) {
+            View child = tabs.getChildAt(i);
+            ViewGroup.LayoutParams raw = child.getLayoutParams();
+            if (raw instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) raw;
+                natural += p.height + p.topMargin + p.bottomMargin;
+            }
+        }
+        View last = items.get(items.size() - 1);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) last.getLayoutParams();
+        int top = Math.max(0, tabScroll.getHeight() - (natural - lp.topMargin));
+        if (lp.topMargin != top) { lp.topMargin = top; last.setLayoutParams(lp); }
+        tabScroll.post(() -> {
+            int max = Math.max(0, tabs.getHeight() - tabScroll.getHeight());
+            tabScroll.scrollTo(0, max);   // when short, both Players and bottom Controls stay fully visible on first open
+        });
     }
 
     private void select(int tab) {
@@ -387,6 +417,7 @@ public final class Rail {
             if (to == null || to.getHeight() == 0) return;
             int y = 0;
             for (View v = to; v != null && v != box; v = v.getParent() instanceof View ? (View) v.getParent() : null) y += v.getTop();
+            if (items.contains(to)) y -= tabScroll.getScrollY();
             block.setVisibility(View.VISIBLE);
             block.animate().cancel();
             if (block.getLayoutParams().height != to.getHeight()) { block.getLayoutParams().height = to.getHeight(); block.requestLayout(); }
