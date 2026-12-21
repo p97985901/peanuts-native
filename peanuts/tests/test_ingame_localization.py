@@ -74,6 +74,23 @@ class InGameLocalization(unittest.TestCase):
         ):
             self.assertIn(f'add("{description}"', words, description)
 
+    def test_developer_and_companion_copy_is_localized(self):
+        words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
+        required = (
+            "Shows the rows made for testing in a game's settings: advanced resolution, Upscaler and Dynamic resolution.",
+            "Shows the messages only testers need, such as an unknown switch or an ignored adb command, and the in-game menu's tool words. Off, those messages go to the log only and the in-game menu says it in plain words. On for an app installed before this version, off for a new one.",
+            "Dual-screen companions are pages made for one game that show while you play, like its map, items or stats: on a second screen, beside the game or from the in-game menu. Install, update or remove them here, also from a .dsmod.zip file without the internet.",
+            "On a device with one screen, while a controller is connected, the game and its companion share the screen: the game at the left or on top, the companion beside it. Arrange screens in the in-game menu moves and resizes them. Without a controller the touch controls need the whole screen, so the game keeps it.",
+            "While you play on this device, a TV or monitor connected by cable or wireless shows the game's companion. With Play on the TV the game goes to the TV, and its companion stays on this device.",
+        )
+        for source in required:
+            self.assertIn(f'add("{source}"', words, source[:48])
+        comp = (JAVA / 'dev/peanuts/settings/CompanionSection.java').read_text(encoding='utf-8')
+        for source in ('Installed: version ', 'Available: version ', 'Catalog not loaded. Check the connection.',
+                       'Installed version ', 'Not installed: ', 'Removing the companion…'):
+            self.assertIn(source, comp)
+            self.assertIn(f'add("{source}"', words)
+
     def test_player_copy_has_translations_and_dynamic_entry_points(self):
         words = (JAVA / 'dev/peanuts/ui/UiZh.java').read_text(encoding='utf-8')
         for source, translated in (
