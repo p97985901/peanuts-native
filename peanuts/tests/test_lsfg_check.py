@@ -19,7 +19,7 @@ class Jvm(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='lsfgcheck_') as t:
             subprocess.run(
                 ['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', t,
-                 str(PEANUTS / 'LsfgCheck.java'), str(APP / 'jvmtest/java/dev/peanuts/LsfgCheckJvmTest.java')],
+                 str(PEANUTS / 'LsfgCheck.java'), str(PEANUTS / 'LsfgImport.java'), str(APP / 'jvmtest/java/dev/peanuts/LsfgCheckJvmTest.java')],
                 check=True,
             )
             r = subprocess.run(['java', '-Dstdout.encoding=UTF-8', '-cp', t, 'dev.peanuts.LsfgCheckJvmTest'], capture_output=True, text=True, encoding='utf-8')
