@@ -163,7 +163,7 @@ void ProbeBridgeLoop(PnRt& rt, std::stop_token stop) {
             if (requested && !rt.probe_installation.installed && !gate_rejected) {
                 PnRtConfig enabled_config = rt.probe_config; enabled_config.coop_probe_enabled = 1; std::string error;
                 if (PeanutsHelper::InstallTotkProbe(enabled_config, rt.probe_installation, error)) {
-                    rt.probe_mailbox = static_cast<PeanutsHelper::CoopProbeMailbox*>(rt.memory.pointer_at(rt.memory.user, rt.probe_installation.mailbox, sizeof(PeanutsHelper::CoopProbeMailbox)));
+                    rt.probe_mailbox = reinterpret_cast<PeanutsHelper::CoopProbeMailbox*>(rt.memory.pointer_at(rt.memory.user, rt.probe_installation.mailbox, sizeof(PeanutsHelper::CoopProbeMailbox)));
                     LOG_INFO(Core, "[coop-probe] installed stub={:#x} mailbox={:#x}", rt.probe_installation.block, rt.probe_installation.mailbox);
                 } else {
                     const bool gate = error.find("gate") != std::string::npos;
@@ -381,7 +381,7 @@ PnRt* pn_rt_create(const PnRtConfig* config) {
     if (config->coop_probe_enabled) {
         std::string probe_error;
         if (PeanutsHelper::InstallTotkProbe(*config, rt->probe_installation, probe_error)) {
-            rt->probe_mailbox = static_cast<PeanutsHelper::CoopProbeMailbox*>(rt->memory.pointer_at(rt->memory.user, rt->probe_installation.mailbox, sizeof(PeanutsHelper::CoopProbeMailbox)));
+            rt->probe_mailbox = reinterpret_cast<PeanutsHelper::CoopProbeMailbox*>(rt->memory.pointer_at(rt->memory.user, rt->probe_installation.mailbox, sizeof(PeanutsHelper::CoopProbeMailbox)));
             LOG_INFO(Core, "[coop-probe] installed stub={:#x} mailbox={:#x}", rt->probe_installation.block, rt->probe_installation.mailbox);
         } else {
             const bool gate = !PeanutsHelper::CoopProbeGateMatches(config->title_id, config->build_id_hex);

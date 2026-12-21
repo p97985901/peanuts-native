@@ -654,7 +654,7 @@ bool InstallTotkProbe(const PnRtConfig& c, TotkProbeInstallation& installation, 
     constexpr double RadiansPerDegree = 3.14159265358979323846 / 180.0;
     for (u32 index = 0; index < CoopProbeYawLutEntries; ++index) {
         const double radians = index * CoopProbeYawLutStepDegrees * RadiansPerDegree;
-        yaw[degree] = {static_cast<float>(std::sin(radians)), static_cast<float>(std::cos(radians))};
+        yaw[index] = {static_cast<float>(std::sin(radians)), static_cast<float>(std::cos(radians))};
     }
     __builtin___clear_cache(reinterpret_cast<char*>(code), reinterpret_cast<char*>(code + linked.size() * sizeof(u32)));
     if (mprotect(code, 0x1000, PROT_READ | PROT_EXEC) != 0) {
