@@ -25,6 +25,7 @@ class CoopProbeObservability(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/android-apk.yml").read_text()
         self.assertIn("0.2.3.6-zh-CN", workflow)
         self.assertIn("versionCode='200306'", workflow)
+        self.assertIn("${{ inputs.nxVersion || '0.2.3.6-zh-CN' }}-signed-APK", workflow)
         regression = (ROOT / "peanuts/tests/test_feature_f11_f12.py").read_text()
         self.assertIn("0.2.3.6", regression)
 

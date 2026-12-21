@@ -266,7 +266,7 @@ jobs:
       - name: Upload signed APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-F11-F12-zh-CN-signed-APK
+          name: Xingzhan-Peanuts-F01-F02-F04-F05-F06-F07-F08-F11-F12-${{ inputs.nxVersion || '0.2.3.6-zh-CN' }}-signed-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
