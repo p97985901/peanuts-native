@@ -41,6 +41,8 @@ class AdaptivePerformance(unittest.TestCase):
         self.assertIn('marker, 2', lsfg)
         self.assertIn('Native.frameGenSet(', activity)
         self.assertIn('getCurrentThermalStatus()', activity)
+        self.assertIn('status >= android.os.PowerManager.THERMAL_STATUS_MODERATE ? 2', activity)
+        self.assertIn('boolean yellow = band == 1, red = band == 2;', activity)
         self.assertIn('migrateTotk(c)', lsfg)
         self.assertIn('totk_perf_migration', lsfg)
         self.assertIn('TotkPerfMigration.shouldMigrate(sp.getInt(marker, 0))', lsfg)
