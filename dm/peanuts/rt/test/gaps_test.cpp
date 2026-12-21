@@ -373,6 +373,10 @@ void TestTotkChainPatch() {
     std::string error;
     Check(!PeanutsHelper::InstallTotkProbe(cfg, probe, error) && !probe.installed,
           "probe is disabled by default and does not patch the frame-step site");
+    cfg.coop_probe_enabled = 1;
+    Check(!PeanutsHelper::InstallTotkProbe(cfg, probe, error) && !probe.installed && error.find("allocator") != std::string::npos,
+          "enabled probe reaches install entry and exposes its missing-allocator reason");
+    cfg.coop_probe_enabled = 0;
     std::memcpy(reinterpret_cast<void*>(site), &original, sizeof(original));
     const auto saved_gate = cfg.build_id_hex;
     cfg.build_id_hex = "00000000000000000000000000000000";

@@ -19,6 +19,7 @@
 #include "../host/hle.h"   // dm_fps_elapsed_step
 #include "../host/plat/plat.h"
 #include <inttypes.h>
+#include <ctype.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdio.h>
@@ -787,13 +788,13 @@ static int rt_probe_enabled_from_mailbox(const char *data_dir) {
     size_t n = fread(buf, 1, sizeof buf - 1, f); fclose(f); buf[n] = 0;
     char *p = strstr(buf, "\"probe_enabled\"");
     if (!p || !(p = strchr(p, ':'))) return 0;
-    do { ++p; } while (*p == ' ' || *p == '\\t' || *p == '\\r' || *p == '\\n');
+    do { ++p; } while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n');
     return !strncmp(p, "true", 4);
 }
 
 static void rt_start(void) {
     module_t *m = module_named("main");
-    if (!m) { atomic_store(&g_rt_state, 2); return; }   // no "main" module loaded yet when g_nmod turned positive: rt_tick never retries (g_rt_tried), so the state must resolve here too
+    if (!m) { __android_log_print(ANDROID_LOG_WARN, "peanuts", "[coop-probe] install_failed code=MAIN_MODULE_MISSING reason=main is not loaded"); atomic_store(&g_rt_state, 2); return; }   // no "main" module loaded yet when g_nmod turned positive: rt_tick never retries (g_rt_tried), so the state must resolve here too
     char dir[768]; uint64_t title = 0;
     // Companions off for this launch (PN_COMPANION=off from the launcher: Eden Duo's dual screen mode "Off"): no package is looked for, so neither a page nor a load
     // plan's patches reach the game; the state reads "no companion", and the launcher leaves the second display alone
@@ -801,11 +802,13 @@ static void rt_start(void) {
       if (e && !strcmp(e, "off")) {
           pn_rt_set_companions_disabled(1);
           __android_log_print(ANDROID_LOG_INFO, "peanuts", "companions are off for this launch (PN_COMPANION=off)");
+          __android_log_print(ANDROID_LOG_WARN, "peanuts", "[coop-probe] install_failed code=COMPANION_DISABLED reason=PN_COMPANION=off");
           atomic_store(&g_rt_state, 2);
           return;
       } }
     if (!rt_find_package(dir, sizeof dir, &title)) {
         __android_log_print(ANDROID_LOG_INFO, "peanuts", "no companion package beside %s", dm_module_dir());
+        __android_log_print(ANDROID_LOG_WARN, "peanuts", "[coop-probe] install_failed code=PACKAGE_NOT_FOUND reason=no companion package was discovered");
         atomic_store(&g_rt_state, 2);
         return;
     }
@@ -834,10 +837,6 @@ static void rt_start(void) {
     // module may list whole ids and refuse a prefix. Taken only when it begins with the host's
     const char *full = getenv("PN_BUILD_ID");
     c.build_id_hex = full && strlen(full) >= strlen(m->build_id) && !strncasecmp(full, m->build_id, strlen(m->build_id)) ? full : m->build_id;
-    if (c.coop_probe_enabled && (c.title_id != 0x0100F2C0115B6000ull || strncasecmp(c.build_id_hex, "277178b7dba1b6d4949a84778d4abc58", 32))) {
-        __android_log_print(ANDROID_LOG_WARN, "peanuts", "[coop-probe] gate rejected title=%016" PRIx64 " build=%s", c.title_id, c.build_id_hex);
-        c.coop_probe_enabled = 0;
-    }
     c.main_base = (uint64_t)(uintptr_t)m->base;
     rt_orig_load(c.main_base);
     c.main_size = m->size;
@@ -857,6 +856,11 @@ static void rt_start(void) {
     mkdir(data_dir, 0700);
     c.data_dir = data_dir;
     c.coop_probe_enabled = rt_probe_enabled_from_mailbox(data_dir);  // absent/malformed mailbox defaults off
+    __android_log_print(ANDROID_LOG_INFO, "peanuts", "[coop-probe] config enabled=%d state=%s", c.coop_probe_enabled, data_dir);
+    if (c.coop_probe_enabled && (c.title_id != 0x0100F2C0115B6000ull || strncasecmp(c.build_id_hex, "277178b7dba1b6d4949a84778d4abc58", 32))) {
+        __android_log_print(ANDROID_LOG_WARN, "peanuts", "[coop-probe] install_failed code=TITLE_BUILD_GATE title=%016" PRIx64 " build=%s", c.title_id, c.build_id_hex);
+        c.coop_probe_enabled = 0;
+    }
     // The save folder of the user the game starts with (upstream's users, Settings › Users: the first user's is DM_SAVE, another's DM_SAVE_user_<uid>,
     // hle_account.c). A game that lets the player pick another user later, in its own selector, still shows the companion the starting user's save
     c.save_dir = getenv("DM_SAVE");

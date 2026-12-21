@@ -8,7 +8,7 @@ on:
       nxVersion:
         description: Release version name
         required: true
-        default: 0.2.3.5-zh-CN
+        default: 0.2.3.6-zh-CN
 
 permissions:
   contents: read
@@ -230,7 +230,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=${{ inputs.nxVersion || '0.2.3.5-zh-CN' }} \
+            -PnxVersion=${{ inputs.nxVersion || '0.2.3.6-zh-CN' }} \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -257,8 +257,8 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
           python peanuts/tests/test_baked_kits.py "$normalized"
           badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$normalized")"
-          expected_version='${{ inputs.nxVersion || '0.2.3.5-zh-CN' }}'
-          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200305' versionName='$expected_version'"
+          expected_version='${{ inputs.nxVersion || '0.2.3.6-zh-CN' }}'
+          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200306' versionName='$expected_version'"
           file "$normalized"
           sha256sum "$normalized"
           du -h "$normalized"
