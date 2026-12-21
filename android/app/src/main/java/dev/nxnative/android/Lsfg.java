@@ -121,7 +121,8 @@ final class Lsfg {
         } else Native.note("[migration v2] " + target + ": <unset/default 60> -> <unset/default 60>");
         String window = Prefs.gameKey("window", id);
         String beforeWindow = sp.getString(window, "<unset>"), afterWindow = "1280x720";
-        if (!afterWindow.equals(beforeWindow)) { e.putString(window, afterWindow); Native.note("[migration v2] " + window + ": " + beforeWindow + " -> " + afterWindow); }
+        if (!afterWindow.equals(beforeWindow)) e.putString(window, afterWindow);
+        Native.note("[migration v2] " + window + ": " + beforeWindow + " -> " + afterWindow);
         String stretch = Prefs.gameKey("stretch", id);
         boolean beforeStretch = sp.getBoolean(stretch, false);
         if (beforeStretch) e.putBoolean(stretch, false);
