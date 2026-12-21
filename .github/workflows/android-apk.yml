@@ -76,7 +76,7 @@ jobs:
             return "$result"
           }
           run_test 'TOTK probe branch, mailbox and stub standalone checks' bash -c 'g++ -std=c++20 -Idm/peanuts/third_party -Idm/peanuts/rt dm/peanuts/rt/test/chain_patch_standalone.cpp -o "$RUNNER_TEMP/chain_patch_standalone" && "$RUNNER_TEMP/chain_patch_standalone"'
-          run_test 'Players page dual-entry checks' python -m pytest peanuts/tests/test_players_dual_entry.py -q
+          run_test 'Players, rail controls and co-op probe observability checks' python -m pytest peanuts/tests/test_players_dual_entry.py peanuts/tests/test_coop_probe_observability.py -q
           run_test 'Peanuts runtime chain-patch integration tests' bash -c 'cmake -S dm/peanuts/rt -B "$RUNNER_TEMP/peanuts-rt-gaps" -DPEANUTS_RT_TEST=ON -DCMAKE_BUILD_TYPE=Debug && cmake --build "$RUNNER_TEMP/peanuts-rt-gaps" --target gaps_test -j2 && "$RUNNER_TEMP/peanuts-rt-gaps/gaps_test" "$RUNNER_TEMP/peanuts-rt-gaps/gaps_test.scratch"'
           run_test 'Server relay unit and WebSocket smoke tests' python -m unittest discover -s server -p 'test_*.py'
           run_test 'Java co-op client, mailbox and menu contract' python -m unittest peanuts.tests.test_coop_client

@@ -25,8 +25,7 @@ import dev.peanuts.mods.ModsTab;
  *     App › Mods tab nor the game's Show in the game hides it) and the tab to open on (the last one shown, by name, kept across runs);</li>   <!-- PEANUTS: #827 -->
  * <li>build: {@link #build} builds the Mods tab when it is the one shown, and keeps which tab shows;</li>
  * <li>the Peanuts tab (InGamePeanuts, dev.peanuts.ingame.PeanutsTab) first on the rail, Performance and Display after it;</li>
- * <li>Peanuts Local: the Players tab (dev.peanuts.ingame.PlayersTab) while the run has a co-op node, or its game is one Nextendo knows (its Online card), after
- *     Mods and before Controls;</li>
+ * <li>Peanuts Local: the Players tab (dev.peanuts.ingame.PlayersTab), after Mods; its own icon remains separate from Controls;</li>
  * <li>General: its cheat switches only when there is no Mods tab ({@link #shows});</li>
  * <li>padKey: Y and X on the Mods tab ({@link #padKey});</li>
  * <li>tabBar: with five tabs each as wide as its label, and the tab text fit after the bar's layout ({@link #afterLayout}).</li>
@@ -50,14 +49,14 @@ final class ModsPanel {
         if (shows) names.add(CHEATS);
         if (mods) names.add(MODS);
         if (dev.peanuts.amiibo.AmiiboTab.wanted(a, titleId)) names.add(dev.peanuts.amiibo.AmiiboTab.NAME);   // PEANUTS: the amiibo tab for a game that uses amiibo (#582)
-        names.add(PLAYERS);   // Peanuts server co-op: available in the Players tab for every running game, independent of Nextendo or legacy LAN state
-        names.add("控制");
+        names.add(PLAYERS);   // Peanuts server co-op: its own rail icon and page, independent of the controller settings
         names.add("通用");
+        names.add("控制");   // Keep the original controller icon/page anchored at the rail's bottom.
         SidePanel.TAB_NAMES = names.toArray(new String[0]);
         SidePanel.TAB_PERF = names.indexOf("性能");
         SidePanel.TAB_DISPLAY = names.indexOf("显示");
         SidePanel.TAB_CONTROLS = names.indexOf("控制");
-        SidePanel.TAB_GENERAL = SidePanel.TAB_NAMES.length - 1;
+        SidePanel.TAB_GENERAL = names.indexOf("通用");
         String want = dev.peanuts.amiibo.AmiiboTab.openOn(opened ? was : ModsTab.lastTab(a));   // PEANUTS: amiibo
         if ("Performance".equals(want)) want = "性能";
         else if ("Display".equals(want)) want = "显示";
