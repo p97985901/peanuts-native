@@ -65,6 +65,8 @@ jobs:
           lines = Path(path).read_text(errors='replace').splitlines()
           key = ('Traceback', 'FAIL:', 'ERROR:', 'AssertionError', 'FAILED', 'Ran ')
           important = [line[:240] for line in lines if any(mark in line for mark in key)]
+          if not important:
+              important = [line[:240] for line in lines[-30:]]
           message = f'{label}: ' + ' | '.join(important[-18:])
           message = message[-3500:]
           message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
