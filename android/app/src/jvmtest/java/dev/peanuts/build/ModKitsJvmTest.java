@@ -94,7 +94,7 @@ public final class ModKitsJvmTest {
         String digest = "abcdef012345" + "0".repeat(52);
         check(ModKits.assetName(ID, PORT, digest).equals("modkit-" + ID + "-" + PORT + "-abcdef012345.zip"), "manifest filename becomes identical request filename");
         check(ModKits.assetName(ID, "CTGP DX", digest) == null && ModKits.assetName(ID, "ctgp_dx", digest) == null
-                && ModKits.assetName(ID.toLowerCase(), PORT, digest) == null, "noncanonical manifest names rejected rather than normalized to another URL");
+                && ModKits.assetName("ABCDEF0123456789".toLowerCase(), PORT, digest) == null, "noncanonical manifest names rejected rather than normalized to another URL");
         // a list is well formed or not used at all
         byte[] z = kit("1.1.0", 1, RECIPE);
         String good = ModKits.HEAD + "\n" + row("1.1.0", 1, z) + "note\t" + ID + "\t" + PORT + "\t1.1.0\tnew\tBetter.\n";
