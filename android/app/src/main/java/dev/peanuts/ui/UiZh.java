@@ -634,7 +634,13 @@ public final class UiZh {
         add("Keeps the game's busiest threads off the small cores. Faster, and a little warmer.", "避免游戏中最繁忙的线程运行在小核上。速度更快，但设备会略微升温。");
         add("Instanced draws", "实例化绘制"); add("Classic render passes", "经典渲染通道");
         add("RAM saver", "内存节省"); add("Use fast cores", "使用快速核心");
-        add("Mesh prepass", "网格预处理通道"); add("Memory pressure guard", "内存压力保护");
+        add("Mesh prepass", "网格预处理通道"); add("Mesh prepass workaround", "网格预处理通道兼容方案"); add("Memory pressure guard", "内存压力保护");
+        add("the picture shows spikes or flicker on models (it is a workaround for Qualcomm's driver)", "画面中的模型出现尖刺或闪烁（这是针对 Qualcomm 驱动的兼容方案）");
+        add("textures reload and stutter although the phone has free memory (Off gives the older behaviour)", "手机仍有可用内存，但纹理反复加载并造成卡顿（关闭后恢复旧行为）");
+        add("On with Qualcomm's driver when its mesh shaders are on, else off", "使用 Qualcomm 驱动且启用网格着色器时开启，否则关闭");
+        add("On: the texture cache shrinks when Android stalls on memory", "开启：Android 出现内存压力时缩减纹理缓存");
+        add("Per segment", "按片段计时"); add("Per submission", "按提交批次计时"); add("Game default", "游戏默认");
+        add("Per segment: the game's timestamps see the real GPU time, so its dynamic resolution can adapt. Per submission: one time for the whole submission (the older behaviour). A DM_NVN_GPU_TS line in env.txt wins.", "按片段计时：游戏时间戳反映真实 GPU 耗时，动态分辨率可据此调整。按提交批次计时：整个提交批次共用一个耗时（旧行为）。env.txt 中的 DM_NVN_GPU_TS 设置优先。");
         add("Shows the rows made for testing in a game's settings: advanced resolution, Upscaler and Dynamic resolution.", "在游戏设置中显示供测试使用的选项：高级分辨率、超分辨率和动态分辨率。");
         add("Shows the messages only testers need, such as an unknown switch or an ignored adb command, and the in-game menu's tool words. Off, those messages go to the log only and the in-game menu says it in plain words. On for an app installed before this version, off for a new one.", "显示仅供测试人员查看的信息，例如无法识别的开关、被忽略的 adb 命令，以及游戏内菜单中的技术术语。关闭后，这些信息只写入日志，游戏内菜单会改用易懂的说法。更新前已安装的应用默认开启；新安装的应用默认关闭。");
         add("A .dsmod.zip on this device. No internet needed.", "从此设备上的 .dsmod.zip 安装，无需联网。");
