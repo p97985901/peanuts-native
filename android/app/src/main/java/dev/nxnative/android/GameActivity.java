@@ -66,7 +66,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private Overlay stats;
     private final dev.peanuts.display.RunningDisplayMode runningDisplayMode = new dev.peanuts.display.RunningDisplayMode();
     private final LsfgPolicy.State lsfgPolicy = new LsfgPolicy.State();
-    private int lastAdaptiveMult = -1, lastThermalBand = -1;   // PEANUTS: running-cap platform mitigation
+    private int lastAdaptiveMult = -1, lastAdaptiveRequested = -1, lastThermalBand = -1;   // PEANUTS: running-cap platform mitigation
     private Overlay.Block tagBlock, fpsBlock;   // the build tag and the items as pixels for the host's present (fpsTick)
     private String fpsShown;   // the text the top-right view has (Overlay.key): set again only when it changes
     private static Boolean overlayEnv;   // DM_OVERLAY in env.txt: overrides the setting for this run (static: a screen created again keeps it)
@@ -546,6 +546,13 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         int highCount = sampled ? Math.round(perf[0]) : 0;
         float p50 = sampled ? perf[1] : -1, p90 = sampled ? perf[2] : -1, max = sampled ? perf[3] : -1;
         int requested = Lsfg.multiplier(this);
+        if (requested != lastAdaptiveRequested) {
+            lsfgPolicy.multiplier = requested;
+            lsfgPolicy.coolSince = -1;
+            lastAdaptiveRequested = requested;
+            lastAdaptiveMult = -1;
+        }
+        if (highCount == 0) return;   // No representative high-draw evidence: never replace the user's selected multiplier with a menu-derived decision.
         int adapted = LsfgPolicy.sample(lsfgPolicy, highCount, p50, p90, max, android.os.SystemClock.elapsedRealtime(), yellow, red, requested);
         if (adapted != lastAdaptiveMult) {
             Native.frameGenSet(Lsfg.on(this, id) && adapted >= 2, Math.max(2, adapted), Lsfg.target(this), Lsfg.flow(this));

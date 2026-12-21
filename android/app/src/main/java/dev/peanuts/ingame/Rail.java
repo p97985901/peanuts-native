@@ -434,19 +434,7 @@ public final class Rail {
     }
 
     /** The solid icon of a tab, by upstream's name (dev.nxnative.android.ModsPanel's names) */
-    public static String iconOf(String tab) {
-        switch (tab) {
-            case "Peanuts": return "peanut";
-            case "Performance": return "bolt";
-            case "Display": return "display";
-            case "Cheats": return "cheats";
-            case "Mods": return "mods";
-            case "Controls": return "controller";
-            case "amiibo": return "amiibo";
-            case "Players": return "players";
-            default: return "settings";
-        }
-    }
+    public static String iconOf(String tab) { return RailIcons.iconOf(tab); }
 
     /** A tab's title in the header ("General", the menu's own settings, reads Menu settings) */
     public static String titleOf(String tab) { return "General".equals(tab) ? "Menu settings" : tab; }

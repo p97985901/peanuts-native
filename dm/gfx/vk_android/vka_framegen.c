@@ -173,7 +173,11 @@ static int rebuild_now(VkExtent2D e, int flow) {
     F.chain = lsfg_chain_new(&F.mods, e, flow ? flow / 100.0f : 1.0f, imgs, F.out_view);
     if (!F.chain) { teardown(); return 0; }
     F.ext = e; F.flow = flow;
-    VLOG("frame generation: chain for %ux%u made in %.1f ms", e.width, e.height, (now_ns() - t0) / 1e6);
+    const char *path = getenv("DM_LSFG_DLL");
+    const char *base = path ? strrchr(path, '/') : NULL; base = base ? base + 1 : (path ? path : "Lossless.dll");
+    char version[96] = "unknown"; vka_env_str("DM_LSFG_DLL_VERSION", version, sizeof version);
+    VLOG("frame generation chain: ready; DLL=%s; version/fingerprint=%s; multiplier=%d; target=%d fps; %ux%u made in %.1f ms",
+         base, version, atomic_load(&g_mult), atomic_load(&g_target), e.width, e.height, (now_ns() - t0) / 1e6);
     return 1;
 }
 

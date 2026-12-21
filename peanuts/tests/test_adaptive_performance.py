@@ -13,7 +13,8 @@ class AdaptivePerformance(unittest.TestCase):
     def test_f09_dll_resource_validator(self):
         if not shutil.which('javac') or not shutil.which('java'):
             self.skipTest('no JDK')
-        source = ROOT / 'feature-packsheng/source/android/app/src/jvmtest/java/dev/peanuts/LsfgCheckJvmTest.java'
+        source = ROOT / 'android/app/src/jvmtest/java/dev/peanuts/LsfgCheckJvmTest.java'
+        importer = APP / 'java/dev/peanuts/LsfgImport.java'
         checker = APP / 'java/dev/peanuts/LsfgCheck.java'
         header = (ROOT / 'dm/gfx/vk_android/lsfg/lsfg.h').read_text()
         code = checker.read_text()
@@ -23,7 +24,7 @@ class AdaptivePerformance(unittest.TestCase):
             if value: self.assertIn(name + ' = ' + value, code)
             else: self.assertIn(name, code)
         with tempfile.TemporaryDirectory() as tmp:
-            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', tmp, str(checker), str(source)], check=True)
+            subprocess.run(['javac', '-encoding', 'UTF-8', '-Xlint:all', '-Werror', '-d', tmp, str(checker), str(importer), str(source)], check=True)
             subprocess.run(['java', '-cp', tmp, 'dev.peanuts.LsfgCheckJvmTest'], check=True, timeout=30)
 
     def test_policy_and_migration_wiring(self):
@@ -45,6 +46,18 @@ class AdaptivePerformance(unittest.TestCase):
         self.assertIn('TotkPerfMigration.shouldMigrate(sp.getInt(marker, 0))', lsfg)
         self.assertIn('static boolean shouldMigrate(int version) { return version < 2; }', (APP / 'java/dev/nxnative/android/TotkPerfMigration.java').read_text())
         self.assertIn('"0100F2C0115B6000"', lsfg)
+        self.assertIn('dev.peanuts.LsfgImport.install(in, privateCopy(c))', lsfg)
+        main = (APP / 'java/dev/nxnative/android/MainActivity.java').read_text()
+        self.assertIn('setType("*/*")', main)
+        self.assertIn('startActivityForResult(i, PICK_DLL)', main)
+        self.assertIn('Lossless.dll not installed:', main)
+        self.assertIn('putBoolean("lsfg_manual", true)', lsfg)
+        self.assertIn('if (highCount == 0) return;', activity)
+        self.assertIn('[LSFG] switch ', lsfg)
+        self.assertIn('DM_LSFG_DLL_VERSION=', lsfg)
+        native_fg = (ROOT / 'dm/gfx/vk_android/vka_framegen.c').read_text()
+        self.assertIn('frame generation chain: ready;', native_fg)
+        self.assertIn('version/fingerprint=%s', native_fg)
         self.assertIn('fps_target\t60', (ROOT / 'dm/games/0100F2C0115B6000/game.tsv').read_text())
         self.assertIn('fps_limit_max\t60', (ROOT / 'dm/games/0100F2C0115B6000/game.tsv').read_text())
         if not shutil.which('javac') or not shutil.which('java'):

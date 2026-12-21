@@ -27,11 +27,12 @@ def read(p):
 class Wiring(unittest.TestCase):
     def test_first_on_the_rail(self):
         mp = read(LAUNCHER / 'ModsPanel.java')
-        self.assertIn('asList(InGamePeanuts.TAB, "Performance", "Display")', mp)
-        self.assertIn('SidePanel.TAB_PERF = names.indexOf("Performance");', mp, "Performance's live lines follow its tab")
-        self.assertIn('SidePanel.TAB_DISPLAY = names.indexOf("Display");', mp)
+        self.assertIn('asList(InGamePeanuts.TAB, "性能", "显示")', mp)
+        self.assertIn('SidePanel.TAB_PERF = names.indexOf("性能");', mp, "Performance's live lines follow its localized tab")
+        self.assertIn('SidePanel.TAB_DISPLAY = names.indexOf("显示");', mp)
         self.assertIn('return InGamePeanuts.build(a, box, name);', mp)
-        self.assertIn('case "Peanuts": return "peanut";', read(INGAME / 'Rail.java'))
+        self.assertIn('return RailIcons.iconOf(tab);', read(INGAME / 'Rail.java'))
+        self.assertIn('case "Peanuts": return "peanut";', read(INGAME / 'RailIcons.java'))
         self.assertTrue((APP / 'peanuts/res/drawable/pis_peanut.xml').is_file())
 
     def test_game_side(self):

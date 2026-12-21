@@ -94,8 +94,16 @@ class Menus(unittest.TestCase):
         self.assertIn('asList(InGamePeanuts.TAB, "性能", "显示")', mp, 'Peanuts first, then the localized Performance and Display tabs')
         self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"控制"', '"通用"'], 'then Cheats, Mods, Players, Controls, the settings at the bottom')
         rail = (INGAME / 'Rail.java').read_text(encoding='utf-8')
-        for tab, ic in (('Peanuts', 'peanut'), ('Performance', 'bolt'), ('Display', 'display'), ('Cheats', 'cheats'), ('Mods', 'mods'), ('Players', 'players'), ('Controls', 'controller')):
-            self.assertIn(f'case "{tab}": return "{ic}";', rail, f'{tab} has the solid {ic}')
+        icons = (INGAME / 'RailIcons.java').read_text(encoding='utf-8')
+        self.assertIn('return RailIcons.iconOf(tab);', rail)
+        expected = {'Peanuts': 'peanut', '性能': 'bolt', '显示': 'display', '金手指': 'cheats', 'amiibo': 'amiibo'}
+        self.assertEqual(len(set(expected.values())), 5, 'the five amiibo-game rail entries must not share a slider/fallback icon')
+        for tab, ic in expected.items():
+            self.assertIn(f'case "{tab}": return "{ic}";', icons, f'{tab} maps to {ic}')
+            self.assertTrue((RES / 'drawable' / f'pis_{ic}.xml').is_file(), f'{tab} resource id pis_{ic} exists')
+        for tab, ic in (('Performance', 'bolt'), ('Display', 'display'), ('Cheats', 'cheats'), ('Mods', 'mods'), ('Players', 'players'), ('Controls', 'controller')):
+            self.assertIn(f'case "{tab}"', icons, f'{tab} English alias remains supported')
+        self.assertIn('case "General": case "通用": return "settings";', icons)
         self.assertIn('"General".equals(tab) ? "Menu settings"', rail, "General is the menu's own settings")
 
     def test_the_game_menu(self):

@@ -17,6 +17,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.List;
 
 /**
@@ -33,11 +35,27 @@ final class Lsfg {
 
     static File privateCopy(Context c) { return new File(c.getFilesDir(), "lsfg/Lossless.dll"); }
 
+    static String dllFingerprint(File f) {
+        if (f == null || !f.isFile()) return "unavailable";
+        try (InputStream in = new FileInputStream(f)) {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] b = new byte[1 << 16]; int n;
+            while ((n = in.read(b)) > 0) md.update(b, 0, n);
+            StringBuilder s = new StringBuilder();
+            for (byte x : md.digest()) { s.append(String.format(java.util.Locale.ROOT, "%02x", x & 0xff)); if (s.length() >= 16) break; }
+            return "sha256:" + s;
+        } catch (IOException | NoSuchAlgorithmException e) { return "unavailable"; }
+    }
+
     private static SharedPreferences prefs(Context c) { return Prefs.of(c); }
     static boolean on(Context c) { return prefs(c).getBoolean("lsfg", false); }
     /** On or off for one game: its own (the game's page, the in-game panel), else Settings'. Only on / off is per game; the other three are for every game */
     static boolean on(Context c, String titleId) { return titleId == null ? on(c) : prefs(c).getBoolean(Prefs.gameKey("lsfg", titleId), on(c)); }
-    static void on(Context c, String titleId, boolean v) { prefs(c).edit().putBoolean(titleId == null ? "lsfg" : Prefs.gameKey("lsfg", titleId), v).commit(); }
+    static void on(Context c, String titleId, boolean v) {
+        boolean before = on(c, titleId);
+        prefs(c).edit().putBoolean(titleId == null ? "lsfg" : Prefs.gameKey("lsfg", titleId), v).commit();
+        Native.note("[LSFG] switch " + (titleId == null ? "global" : titleId) + ": " + before + " -> " + v);
+    }
     static int multiplier(Context c) { return prefs(c).getInt("lsfg_mult", 2); }
     static int target(Context c) { return prefs(c).getInt("lsfg_target", 60); }
     /** Motion estimation resolution, % of the picture: 50 by default (at 1280x720 on an Adreno 740, 3x at the game's own 33 fps where 100 % was not worth one
@@ -48,9 +66,10 @@ final class Lsfg {
     static String note = "";
 
     private static boolean looksLikeDll(File f) {
-        if (!f.isFile() || f.length() < 100_000) return false;
-        try (InputStream in = new FileInputStream(f)) { return in.read() == 'M' && in.read() == 'Z'; } catch (IOException | SecurityException e) { return false; }
+        return f.isFile() && f.length() >= 1024 && dev.peanuts.LsfgCheck.validate(f) == null;
     }
+
+    static boolean isManualCopy(Context c) { return prefs(c).getBoolean("lsfg_manual", false) && looksLikeDll(privateCopy(c)); }
 
     private static void copy(InputStream in, File to) throws IOException {
         File dir = to.getParentFile();
@@ -66,12 +85,18 @@ final class Lsfg {
     /** The DLL to use: the first known place that has one (copied into private files when the copy differs from it), else an earlier copy. Null = none. */
     static File find(Context c) {
         File copy = privateCopy(c);
+        if (prefs(c).getBoolean("lsfg_manual", false)) {
+            if (looksLikeDll(copy)) { note = "Using manually imported Lossless.dll"; return copy; }
+            note = "The manually imported Lossless.dll failed validation; import it again.";
+        }
         File ext = c.getExternalFilesDir(null);
         String[] where = ext != null ? new String[KNOWN.length + 1] : KNOWN;
         if (ext != null) { System.arraycopy(KNOWN, 0, where, 0, KNOWN.length); where[KNOWN.length] = new File(ext, "Lossless.dll").getPath(); }
         for (String p : where) {
             File f = new File(p);
-            if (!looksLikeDll(f)) continue;
+            if (!f.isFile()) continue;
+            String invalid = dev.peanuts.LsfgCheck.validate(f);
+            if (invalid != null) { note = "Lossless.dll at " + p + " rejected: " + invalid; continue; }
             try {
                 if (!copy.isFile() || copy.length() != f.length() || copy.lastModified() != f.lastModified()) {
                     try (InputStream in = new FileInputStream(f)) { copy(in, copy); }
@@ -90,14 +115,17 @@ final class Lsfg {
 
     /** The manual pick (the fallback when it is in none of the known places): copied into private files. Null = done, else the error. */
     static String install(Context c, Uri uri) {
+        String error;
         try (InputStream in = c.getContentResolver().openInputStream(uri)) {
-            if (in == null) return "cannot open " + uri;
-            copy(in, privateCopy(c));
-        } catch (IOException | SecurityException e) { return e.getMessage(); }
-        String validation = dev.peanuts.LsfgCheck.validate(privateCopy(c));
-        if (validation != null) { privateCopy(c).delete(); Native.note("[LSFG] import rejected: " + validation); return validation; }
-        Native.note("[LSFG] import validated: PE DLL contains all required performance-mode SPIR-V shaders");
-        note = "Lossless.dll: picked by hand";
+            error = dev.peanuts.LsfgImport.install(in, privateCopy(c));
+        } catch (IOException | SecurityException e) { error = "Unable to open the selected file: " + e.getMessage(); }
+        if (error != null) {
+            Native.note("[LSFG] import rejected: " + error);
+            return error;
+        }
+        prefs(c).edit().putBoolean("lsfg_manual", true).commit();
+        Native.note("[LSFG] import validated and installed: " + privateCopy(c).getName() + " (25 performance SPIR-V resources; " + dllFingerprint(privateCopy(c)) + ")");
+        note = "Lossless.dll: manually imported and validated";
         return null;
     }
 
@@ -143,7 +171,10 @@ final class Lsfg {
     static void env(Context c, String titleId, List<String> env) {
         migrateTotk(c);
         File dll = find(c);
-        if (dll != null) env.add("DM_LSFG_DLL=" + dll.getPath());
+        if (dll != null) {
+            env.add("DM_LSFG_DLL=" + dll.getPath());
+            env.add("DM_LSFG_DLL_VERSION=sha256-" + dllFingerprint(dll).replace("sha256:", ""));
+        }
         env.add("DM_LSFG=" + (on(c, titleId) ? 1 : 0));
         env.add("DM_LSFG_MULT=" + multiplier(c));
         env.add("DM_LSFG_TARGET=" + target(c));
@@ -205,6 +236,8 @@ final class Lsfg {
 
     static void push(Context c, String titleId) {
         boolean enabled = on(c, titleId);
+        File dll = find(c);
+        Native.note("[LSFG] apply " + (titleId == null ? "global" : titleId) + ": enabled=" + enabled + "; multiplier=" + multiplier(c) + "; target=" + target(c) + " fps; DLL=" + (dll == null ? "missing" : dll.getName() + " " + dllFingerprint(dll)));
         dev.peanuts.display.RunningDisplayMode.beforeFrameGeneration(c, enabled);   // PEANUTS: release the window request before enabling FG
         Native.frameGenSet(enabled, multiplier(c), target(c), flow(c));
     }
