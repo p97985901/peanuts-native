@@ -92,7 +92,7 @@ class Menus(unittest.TestCase):
         mp = (LAUNCHER / 'ModsPanel.java').read_text(encoding='utf-8')
         order = re.findall(r'names\.add\((\w+|"\w+")\)', mp)
         self.assertIn('asList(InGamePeanuts.TAB, "性能", "显示")', mp, 'Peanuts first, then the localized Performance and Display tabs')
-        self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"控制"', '"通用"'], 'then Cheats, Mods, Players, Controls, the settings at the bottom')
+        self.assertEqual(order, ['CHEATS', 'MODS', 'PLAYERS', '"通用"', '"控制"'], 'then Cheats, Mods, Players, menu settings, and the controller pinned at the bottom')
         rail = (INGAME / 'Rail.java').read_text(encoding='utf-8')
         icons = (INGAME / 'RailIcons.java').read_text(encoding='utf-8')
         self.assertIn('return RailIcons.iconOf(tab);', rail)

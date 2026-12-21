@@ -58,7 +58,7 @@ class Wiring(unittest.TestCase):
 
     def test_players_tab_from_the_start(self):
         mp = src(APP / 'main/java/dev/nxnative/android/ModsPanel.java')
-        self.assertIn('if (dev.peanuts.local.LocalStart.on() || dev.peanuts.Bridge.localRoomSafe().present || dev.peanuts.play.PlayMode.online().offered()) names.add(PLAYERS);', mp)   # and for online play's card
+        self.assertIn('names.add(PLAYERS);', mp)   # independent server/online rail entry
         self.assertIn('PlayersTab.fill(a, box, v -> style(a, v), device -> InGamePanel.keys(a, device), ', mp, "the code dialog takes each controller's own keys")
         tab = src(TAB)
         nearby = body(tab, '    private void nearby(Context c, RoomState r, boolean wifi) {')
