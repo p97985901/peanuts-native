@@ -113,7 +113,6 @@ void vka_perf_thread(int nice) {
 // replay"): DM_VK_ADPF_SPAN=100 is that A/B arm, the default stays until a phone run shows it helps
 int64_t vka_cap_period_clamp(int64_t ns);   // PEANUTS: the active frame cap's period as the shortest (vka_dev.c, the GPU floor's rule too)
 static int span_pct(void) { int vka_floor_adpf(void); int p = VKA_ENV("DM_VK_ADPF_SPAN", -1); if (p < 0) p = vka_floor_adpf() ? 100 : 0; return p <= 0 ? 0 : p > 100 ? 100 : p; }
-static int64_t span_target(double period_s, int pct) { (void)period_s; int64_t vka_floor_period_ns(void); return vka_floor_period_ns() * pct / 100; }
 uint64_t vka_floor_span_of(uint64_t f); uint64_t vka_frame_start_ns(uint64_t f); uint64_t now_ns(void);
 static void pace_tick(double period_s);
 void vka_perf_frame(double period_s) {
@@ -129,39 +128,20 @@ void vka_perf_frame(double period_s) {
     }
     if (!avail()) return;
     vka_perf_thread(0);
+    // Use thread CPU time, not the wall-clock gap between presents: the latter includes FIFO/vsync waits and
+    // falsely tells ADPF that the frame's work consumed its entire target period.
     static __thread int64_t last; struct timespec ts; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
-    int64_t c = (int64_t)ts.tv_sec * 1000000000ll + ts.tv_nsec, work = last ? c - last : 0; last = c;
-    static __thread int64_t wlast; clock_gettime(CLOCK_MONOTONIC, &ts); int64_t w = (int64_t)ts.tv_sec * 1000000000ll + ts.tv_nsec, w0 = wlast; wlast = w;
-    int64_t gpu = 0;   // the newest frame whose GPU time is in (it comes in a few frames late)
-    int64_t s_start = 0, s_total = 0;   // DM_VK_ADPF_SPAN: that frame's start (CLOCK_MONOTONIC) and its span
-    int with_gpu = H.report2 && H.wd_create && H.wd_gpu && VKA_ENV("DM_VK_ADPF_GPU", 1), pct = with_gpu ? span_pct() : 0;   // (the span goes in the reports with GPU time only)
-    if (with_gpu) {
-        static __thread uint64_t reported; uint64_t f = vka_frame();
-        for (uint64_t k = 2; k < 14 && k < f; k++) {
-            uint64_t g = f - k; double gm = mtl_gpu_ms(g); if (!(gm > 0)) continue;
-            if (!pct) { gpu = (int64_t)(gm * 1e6); break; }
-            if (g <= reported) break;   // reported already: nothing newer is in
-            uint64_t sp = vka_floor_span_of(g), st = vka_frame_start_ns(g), now = now_ns();
-            if (!sp || !st || st > now || now - st > 2000000000ull) continue;
-            gpu = (int64_t)(gm * 1e6); s_total = (int64_t)sp; s_start = w - (int64_t)(now - st); reported = g;
-            break;
-        }
-    }
-    int64_t tgt = pct ? span_target(period_s, pct) : vka_cap_period_clamp(period_s > 0.004 && period_s < 0.2 ? (int64_t)(period_s * 1e9) : 16666667);   // PEANUTS: the frame cap's period for the GPU floor and ADPF (0.1.8)
+    int64_t c = (int64_t)ts.tv_sec * 1000000000ll + ts.tv_nsec, work = vka_adpf_cpu_work(last, c); last = c;
+    int64_t tgt = vka_cap_period_clamp(period_s > 0.004 && period_s < 0.2 ? (int64_t)(period_s * 1e9) : 16666667);
     pthread_mutex_lock(&g_mu);
     session_update();
-    if (g_s && tgt != g_target) { g_target = tgt; H.target(g_s, tgt); VLOG("ADPF target %.2f ms", tgt / 1e6); }
-    if (g_s && pct) {
-        if (gpu > 0 && s_total > 0 && s_start > 0) {
-            static void *wd; if (!wd) wd = H.wd_create();
-            if (wd) { H.wd_start(wd, s_start); H.wd_total(wd, s_total); H.wd_cpu(wd, work > 0 ? work : 0); H.wd_gpu(wd, gpu);
-                      int r = H.report2(g_s, wd); static int nl; if (r && nl++ < 3) VRED("ADPF report of the frame's span: %d", r); else if (!r && !nl++) VLOG("ADPF: frames report their span (%.2f ms, GPU %.2f ms) against %.2f ms (DM_VK_ADPF_SPAN=%d)", s_total / 1e6, gpu / 1e6, tgt / 1e6, pct); }
-        }
-    } else if (g_s && gpu > 0 && w0 && w > w0) {
-        static void *wd; if (!wd) wd = H.wd_create();
-        if (wd) { H.wd_start(wd, w0); H.wd_total(wd, w - w0); H.wd_cpu(wd, work > 0 ? work : 0); H.wd_gpu(wd, gpu);
-                  int r = H.report2(g_s, wd); static int nl; if (r && nl++ < 3) VRED("ADPF report with GPU time: %d", r); else if (!r && !nl++) VLOG("ADPF: frames report their GPU time (%.2f ms)", gpu / 1e6); }
-    } else if (g_s && work > 0) H.report(g_s, work);
+    if (g_s && vka_adpf_target_changed(g_target, tgt)) { g_target = tgt; H.target(g_s, tgt); VLOG("ADPF target %.2f ms", tgt / 1e6); }
+    // reportActualWorkDuration takes CPU work duration only; never send a present-to-present wall span (or a stale GPU sample).
+    if (g_s && work > 0) {
+        int r = H.report(g_s, work); static int nl;
+        if (r && nl++ < 3) VRED("ADPF CPU-work report: %d", r);
+        else if (!r && !nl++) VLOG("ADPF: report CPU work %.2f ms against %.2f ms target (present cadence)", work / 1e6, tgt / 1e6);
+    }
     pthread_mutex_unlock(&g_mu);
 }
 // ---------- The pace line (vka_pace.h) ----------
@@ -173,6 +153,7 @@ void vka_perf_frame(double period_s) {
 // status (AThermal_getCurrentThermalStatus: 0 none, 1 light, 2 moderate, 3 severe, 4 critical) and the CPU and GPU clocks (cpufreq policies, KGSL: now / cap). The window's rate and the
 // panel's refresh show whether the panel runs below the game's rate (vka_present.c frame_rate, DM_VK_FRAME_RATE_HOLD)
 #include "vka_pace.h"
+#include "vka_adpf.h"
 void vka_worker_waits(uint64_t *room_ns, uint64_t *sub_ns); uint64_t vka_worker_sub_cpu(void); void mtl_stats(uint64_t *passes, uint64_t *draws);
 const char *vka_floor_state(int *pct, int *res); void vka_present_rates(int *fps, double *hz);
 static void *th_mgr; static int (*th_st)(void *); static float (*th_hr)(void *, int);   // PEANUTS: the thermal manager, looked up once (th_status)
@@ -297,7 +278,7 @@ void dm_perf_time_constraint(uint64_t period_ns, uint64_t comp_ns) {
     if (!avail()) return;
     pthread_mutex_lock(&g_mu);
     int64_t c_ns = vka_cap_period_clamp((int64_t)period_ns);   // PEANUTS: the frame cap's period for the GPU floor and ADPF (0.1.8)
-    if (!(H.report2 && span_pct()) && period_ns >= 4000000 && period_ns <= 200000000 && c_ns != g_target) { g_target = c_ns; if (g_s) H.target(g_s, g_target); }   // (with DM_VK_ADPF_SPAN vka_perf_frame sets it)
+    if (period_ns >= 4000000 && period_ns <= 200000000 && vka_adpf_target_changed(g_target, c_ns)) { g_target = c_ns; if (g_s) H.target(g_s, g_target); }   // target follows the same clamped game-present cadence; update only on change
     pthread_mutex_unlock(&g_mu);
 }
 // ---------- The [longframe] line's attribution on the Vulkan replay (hle_nvn.c lf_attr's hooks) ----------

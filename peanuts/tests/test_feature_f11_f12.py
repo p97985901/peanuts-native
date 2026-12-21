@@ -8,8 +8,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class FeatureF11F12(unittest.TestCase):
     def test_build_resource_and_version_entrypoints(self):
         self.assertTrue((ROOT / "android/app/proguard-rules.pro").is_file())
-        self.assertEqual((ROOT / "peanuts/VERSION").read_text().strip(), "0.2.3.2")
-        self.assertIn("0.2.3.2-zh-CN", (ROOT / ".github/workflows/android-apk.yml").read_text())
+        self.assertEqual((ROOT / "peanuts/VERSION").read_text().strip(), "0.2.3.3")
+        self.assertIn("0.2.3.3-zh-CN", (ROOT / ".github/workflows/android-apk.yml").read_text())
         self.assertIn("F01-F12", (ROOT / ".github/workflows/android-apk.yml").read_text())
 
     def test_diagnostics_and_policy_regression_are_in_ci(self):

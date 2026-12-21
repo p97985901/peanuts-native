@@ -30,7 +30,7 @@ int main(void) {
     CHECK(vka_tc_sampled_content(1, OK_T, OK_P, 0, 0, 3, 1, 1) == 0, "a depth / stencil format took its storage");
     CHECK(vka_tc_sampled_content(1, OK_T, NVN_MEMORY_POOL_FLAGS_CPU_NO_ACCESS, 0, 0, 1, 1, 1) == 0, "a CPU_NO_ACCESS pool's texture took its storage");
     CHECK(vka_tc_sampled_content(1, OK_T, NVN_MEMORY_POOL_FLAGS_VIRTUAL, 0, 0, 1, 1, 1) == 0, "a virtual pool's texture took its storage through this rule (it has its own)");
-    CHECK(vka_tc_sampled_content(1, NVN_TEXTURE_FLAGS_IMAGE, OK_P, 0, 0, 1, 1, 1) == 0, "an IMAGE texture took its storage");
+    CHECK(vka_tc_sampled_content(1, NVN_TEXTURE_FLAGS_IMAGE, OK_P, 0, 0, 1, 1, 1) == 1, "CPU-writable IMAGE mask uploads from storage at first sample");
     CHECK(vka_tc_sampled_content(1, NVN_TEXTURE_FLAGS_LINEAR, OK_P, 0, 0, 1, 1, 1) == 0, "a LINEAR texture took its storage through this rule (its rows are tracked already)");
     CHECK(vka_tc_sampled_content(1, NVN_TEXTURE_FLAGS_LINEAR_RENDER_TARGET, OK_P, 0, 0, 1, 1, 1) == 0, "a LINEAR_RENDER_TARGET texture took its storage");
     CHECK(vka_tc_sampled_content(1, NVN_TEXTURE_FLAGS_SPARSE, OK_P, 0, 0, 1, 1, 1) == 0, "a SPARSE texture took its storage through this rule (it has its own)");

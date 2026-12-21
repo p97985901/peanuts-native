@@ -27,10 +27,12 @@ static inline int vka_tf_key(int mode, int profile_key) { return profile_key && 
 static inline int vka_tf_follow(int mode, int profile_key) { return mode > 0 && !vka_tf_key(mode, profile_key); }
 
 // The shape tex_dirty_upload tracks from its first use (vka_tex.c storage_mode dirty_first): a first use that reads the storage (a sample or a copy source), a pool the CPU
-// writes (not CPU_NO_ACCESS, not virtual), no packaged layout, and not IMAGE, COMPRESSIBLE or SPARSE (shader-written, compressed by the GPU, or streamed: their own rules)
+// writes (not CPU_NO_ACCESS, not virtual), no packaged layout, and not COMPRESSIBLE or SPARSE (GPU-compressed or streamed: their own rules). IMAGE is not an exclusion:
+// some IMAGE-flagged textures, including CPU-generated noise masks, are sampled before any shader writes them. The first-use GPU-overlap guard and gpu_owned checks keep later
+// GPU content authoritative.
 static inline int vka_tf_first_shape(unsigned texflags, unsigned poolflags, int has_pool, int has_layout, int sampled, int copy_src) {
     if (!(sampled || copy_src) || !has_pool || has_layout) return 0;
-    if (texflags & (NVN_TEXTURE_FLAGS_IMAGE | NVN_TEXTURE_FLAGS_COMPRESSIBLE | NVN_TEXTURE_FLAGS_SPARSE)) return 0;
+    if (texflags & (NVN_TEXTURE_FLAGS_COMPRESSIBLE | NVN_TEXTURE_FLAGS_SPARSE)) return 0;
     return !(poolflags & (NVN_MEMORY_POOL_FLAGS_CPU_NO_ACCESS | NVN_MEMORY_POOL_FLAGS_VIRTUAL));
 }
 

@@ -8,6 +8,7 @@
 #if defined(__ANDROID__)
 #include "vka.h"
 #include "vka_draw_range.h"   // PEANUTS: bounded draw ranges
+#include "vka_drawcache.h"    // PEANUTS: reusable recording-thread scratch for expanded indices
 #include "vka_ub_defer.h"     // PEANUTS: coalesced inline uniform buffer updates
 static void fbl_pass_begin(void);   // PEANUTS: feedback loops (below, beside DY)
 #include "vka_skipwarn.h"
@@ -2682,10 +2683,14 @@ static void vin_bind_kept(const vka_dstate *d) {
 
 // The guest indices of an indexed draw as 32-bit values (the CPU's view): for primitives Vulkan has no topology for and 8-bit indices on a device without them
 static uint32_t *read_indices(uint64_t addr, int itype, uint32_t count) {
-    size_t isz = itype == 0 ? 1 : itype == 1 ? 2 : 4; uint8_t *raw = malloc(isz * count + 4); uint32_t *o = malloc(4 * (size_t)count + 4);
-    if (!raw || !o || !cpu_read(addr, raw, isz * count)) { free(raw); free(o); return NULL; }
-    for (uint32_t i = 0; i < count; i++) o[i] = isz == 1 ? raw[i] : isz == 2 ? ((uint16_t *)raw)[i] : ((uint32_t *)raw)[i];
-    free(raw); return o;
+    // These expanded-index paths run during command recording. Two mallocs and frees per draw caused allocator/page-fault churn
+    // for 8-bit-index and quad/loop workloads. The recording thread owns and reuses one pair of grow-only scratch buffers.
+    static _Thread_local uint8_t *raw; static _Thread_local uint32_t *out; static _Thread_local size_t cap;
+    size_t isz = itype == 0 ? 1 : itype == 1 ? 2 : 4;
+    if (!vka_drawcache_reserve(&raw, &out, &cap, count)) return NULL;
+    if (!cpu_read(addr, raw, isz * count)) return NULL;
+    for (uint32_t i = 0; i < count; i++) out[i] = isz == 1 ? raw[i] : isz == 2 ? ((uint16_t *)raw)[i] : ((uint32_t *)raw)[i];
+    return out;
 }
 
 // The dynamic state the command buffer holds: each draw sets only what changed (the draw path set some 25 states a draw). Valid from the first draw of a submission until
@@ -3786,13 +3791,12 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
         if (!nout) { if (expand == 1 && count < 4) return; SKIP("expanded draw of %u elements exceeds the Vulkan index count", count); }
         if (di && !(src = read_indices(di->ibuf, di->itype, count))) SKIP("indices at %#llx are not readable: the draw is skipped", (unsigned long long)di->ibuf);
         vka_span s;   // PEANUTS: bounded draw ranges
-        if (!vka_scratch(4 * (VkDeviceSize)nout, 4, &s)) { free(src); return; }
+        if (!vka_scratch(4 * (VkDeviceSize)nout, 4, &s)) return;
         uint32_t *o = (uint32_t *)s.ptr, base = dw ? (uint32_t)dw->first : 0;
         #define IX(i) (src ? src[i] : base + (i))
         if (expand == 1) for (uint32_t q = 0; q < count / 4; q++) { static const uint8_t t[6] = {0, 1, 2, 0, 2, 3}; for (int j = 0; j < 6; j++) o[6 * q + j] = IX(4 * q + t[j]); }
         else { for (uint32_t i = 0; i < count; i++) o[i] = IX(i); o[count] = IX(0); }
         #undef IX
-        free(src);
         ib_bind(s.buf, s.off, 4 * (VkDeviceSize)nout, VK_INDEX_TYPE_UINT32);   // PEANUTS: bounded draw ranges
         vk.vkCmdDrawIndexed(g_cb, nout, inst, 0, di ? di->base_vertex : 0, binst);
     } else if (dw) {
@@ -3809,9 +3813,9 @@ static void draw_body(vka_dstate *d, const p_set_rt *rt, int has_rt, const p_sci
         if (it == VK_INDEX_TYPE_UINT8 && !V.idx8) {   // 8-bit indices on a device without them: widened on the CPU
             if (ind) SKIPD(VKS_FEATURE, "an indirect draw of 8-bit indices on a device without them: skipped");
             uint32_t *src = read_indices(di->ibuf, 0, (uint32_t)di->count); vka_span s;
-            if (!src || !vka_scratch(2 * (VkDeviceSize)di->count + 4, 4, &s)) { free(src); SKIP("8-bit indices at %#llx not readable: skipped", (unsigned long long)di->ibuf); }
+            if (!src || !vka_scratch(2 * (VkDeviceSize)di->count + 4, 4, &s)) SKIP("8-bit indices at %#llx not readable: skipped", (unsigned long long)di->ibuf);
             for (int i = 0; i < di->count; i++) ((uint16_t *)s.ptr)[i] = (uint16_t)src[i];
-            free(src); ib = s.buf; io = s.off; it = VK_INDEX_TYPE_UINT16; ibytes = 2 * (VkDeviceSize)di->count;   // PEANUTS: bounded draw ranges
+            ib = s.buf; io = s.off; it = VK_INDEX_TYPE_UINT16; ibytes = 2 * (VkDeviceSize)di->count;   // PEANUTS: bounded draw ranges
             if (restart) VRED_ONCE("primitive restart with widened 8-bit indices");
         } else if (ijoin) {   // the run's next object: its offset in the table, one more instance; nothing recorded unless something was since the run's last draw
             if (vka_enc_total() == RUN.mark) { RUN.table[RUN.n++] = (uint32_t)(i_d / 16); RUN.args[1] = RUN.n; g_inst_joined++; g_draws++; inst_fast_arm(d, rt, has_rt, sc, has_sc, di, 0); PT(8); return; }

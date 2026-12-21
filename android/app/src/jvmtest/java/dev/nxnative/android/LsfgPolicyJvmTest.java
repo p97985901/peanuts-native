@@ -22,6 +22,14 @@ public final class LsfgPolicyJvmTest {
         eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, false, true, 4), "red caps at 2x but never disables a user-enabled chain");
         eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 65, 90, 120, 0, false, true, 4), "red plus a slow GPU still cannot reduce the adaptive multiplier below 2x");
         eq(2, LsfgPolicy.sample(new LsfgPolicy.State(), 10, 10, 15, 28, 0, false, true, 2), "red preserves the user's 2x selection");
+        LsfgPolicy.State thermal = new LsfgPolicy.State();
+        eq(2, LsfgPolicy.stableThermalBand(thermal, 2, 0), "moderate/severe thermal escalation is immediate");
+        eq(2, LsfgPolicy.stableThermalBand(thermal, 1, 1_000), "one cooler sample cannot release thermal cap");
+        eq(2, LsfgPolicy.stableThermalBand(thermal, 2, 2_000), "a returning hot sample cancels recovery dwell");
+        eq(2, LsfgPolicy.stableThermalBand(thermal, 1, 3_000), "cooling dwell restarts after hotter reading");
+        eq(1, LsfgPolicy.stableThermalBand(thermal, 1, 8_000), "sustained lower band releases after five seconds");
+        eq(1, LsfgPolicy.stableThermalBand(thermal, -1, 20_000), "unavailable thermal status is not treated as cooling");
+        eq(2, LsfgPolicy.stableThermalBand(thermal, 2, 8_001), "a severe status 2/3 class escalates immediately again");
         LsfgPolicy.State held = new LsfgPolicy.State(); held.multiplier = 2;
         eq(2, LsfgPolicy.sample(held, 0, -1, -1, -1, 2_000, false, true, 4), "initial thermal evaluation stays 2x without a representative sample");
         System.out.println("ok");

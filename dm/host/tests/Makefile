@@ -153,6 +153,10 @@ run: $(B)/t_language $(B)/t_motion $(B)/t_heap_size $(B)/t_touch $(B)/t_gesture 
 	$(B)/t_android_place
 	$(B)/t_android_ovl
 	$(B)/t_android_pace
+	$(B)/t_android_adpf
+	$(B)/t_android_drawcache
+	$(B)/t_android_present_period
+	$(B)/t_hle_trace
 	$(B)/t_android_skipwarn
 	$(B)/t_android_gmem
 	$(B)/t_android_fpenv
@@ -859,6 +863,18 @@ $(B)/t_android_gmem: t_android_gmem.c $(VKA)/vka_gmem.h ../../gfx/nvn/dmsh_abi.h
 # The pace line's parts (vka_pace.h)
 $(B)/t_android_pace: t_android_pace.c $(VKA)/vka_pace.h | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -I.. -o $@ t_android_pace.c -lm
+run: $(B)/t_android_adpf
+$(B)/t_android_adpf: t_android_adpf.c $(VKA)/vka_adpf.h | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -I.. -o $@ t_android_adpf.c
+run: $(B)/t_android_drawcache
+$(B)/t_android_drawcache: t_android_drawcache.c $(VKA)/vka_drawcache.h | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -I.. -o $@ t_android_drawcache.c
+run: $(B)/t_android_present_period
+$(B)/t_android_present_period: t_android_present_period.c $(VKA)/vka_present_period.h | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -I.. -o $@ t_android_present_period.c
+run: $(B)/t_hle_trace
+$(B)/t_hle_trace: t_hle_trace.c ../hle_trace.h | $(B)
+	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -I.. -o $@ t_hle_trace.c
 # The skipped-work warning's window logic (vka_skipwarn.h)
 $(B)/t_android_skipwarn: t_android_skipwarn.c $(VKA)/vka_skipwarn.h | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -I.. -o $@ t_android_skipwarn.c

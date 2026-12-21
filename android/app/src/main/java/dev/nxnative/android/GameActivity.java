@@ -526,7 +526,9 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         String id = titleId();
         android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
         int status = pm == null ? -1 : pm.getCurrentThermalStatus();
-        int band = status >= android.os.PowerManager.THERMAL_STATUS_MODERATE ? 2 : status >= android.os.PowerManager.THERMAL_STATUS_LIGHT ? 1 : 0;
+        int rawBand = status < 0 ? -1 : status >= android.os.PowerManager.THERMAL_STATUS_MODERATE ? 2 : status >= android.os.PowerManager.THERMAL_STATUS_LIGHT ? 1 : 0;
+        int band = LsfgPolicy.stableThermalBand(lsfgPolicy, rawBand, android.os.SystemClock.elapsedRealtime());
+        // Never delay a hotter reading: the controller sees severe thermal status immediately. Only recovery is held for five seconds.
         boolean yellow = band == 1, red = band == 2;
         if (band != lastThermalBand) {
             Native.note("[adaptive] thermal=" + new String[]{"green", "yellow", "red"}[band] + " (Android status " + status + ")");

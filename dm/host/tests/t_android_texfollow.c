@@ -50,7 +50,15 @@ int main(void) {
     CHECK(!vka_tf_first_shape(0, CP, 1, 0, 0, 0), "a first use as a render target / copy destination");
     CHECK(!vka_tf_first_shape(0, CP, 0, 0, 1, 0), "no pool");
     CHECK(!vka_tf_first_shape(0, CP, 1, 1, 1, 0), "a packaged layout");
-    CHECK(!vka_tf_first_shape(NVN_TEXTURE_FLAGS_IMAGE, CP, 1, 0, 1, 0), "IMAGE");
+    CHECK(vka_tf_first_shape(NVN_TEXTURE_FLAGS_IMAGE, CP, 1, 0, 1, 0), "CPU-writable IMAGE-flagged noise mask sampled before any GPU write is tracked on first use");
+    // The same dirty-upload state machine used by storage_mode / vka_tex_prepare: upload at first sample, allow a later CPU rewrite,
+    // then stop following after a GPU write newer than that upload so stale pool bytes cannot roll back shader output.
+    uint64_t image_gpu_epoch = 0, image_upload_epoch = 0;
+    CHECK(vka_tf_reupload_ok(image_gpu_epoch, image_upload_epoch), "IMAGE mask initial upload is allowed before GPU ownership");
+    image_upload_epoch = ++image_gpu_epoch;  // the first upload observes all prior CPU pixels
+    CHECK(vka_tf_reupload_ok(image_gpu_epoch, image_upload_epoch), "IMAGE mask CPU rewrite after initial upload re-uploads when no GPU write intervened");
+    uint64_t image_gpu_write = ++image_gpu_epoch;  // shader image store / render writes newer content
+    CHECK(!vka_tf_reupload_ok(image_gpu_write, image_upload_epoch), "IMAGE mask does not roll back a newer GPU write with stale CPU storage");
     CHECK(!vka_tf_first_shape(NVN_TEXTURE_FLAGS_COMPRESSIBLE, CP, 1, 0, 1, 0), "COMPRESSIBLE texture");
     CHECK(!vka_tf_first_shape(NVN_TEXTURE_FLAGS_SPARSE, CP, 1, 0, 1, 0), "SPARSE");
     CHECK(!vka_tf_first_shape(0, NVN_MEMORY_POOL_FLAGS_CPU_NO_ACCESS, 1, 0, 1, 0), "CPU_NO_ACCESS pool");

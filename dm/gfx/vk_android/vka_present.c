@@ -20,6 +20,7 @@
 #include "game_profile.h"
 #endif
 #include "vka_present_fit.h"
+#include "vka_present_period.h"
 #include "vka_acqwait.h"
 #include "vka_ovl.h"
 #include "vka_panel.h"   // PEANUTS: the panel's measured refresh grid (DM_VK_PACE_PANEL, DM_VK_PRESENT_GRID)
@@ -1114,19 +1115,18 @@ static int present_one(const pq_item *it) {
         // PEANUTS: choose the deadline after GPU/gate/queue waits and submission. A time chosen before them could already be past at QueuePresent,
         // while grid_late still reported an on-time frame. This samples readiness without adding a wait or changing the queue's submission order.
         uint64_t want = 0, period = (uint64_t)((it->hold > 0 ? it->hold : it->period) * 1e9);
-        // With frame generation every image gets a time too, at least one refresh after the one before: a game frame and its generated frames are handed over back to back,
-        // and with their hold under 1.5 refreshes (4x at 25 fps: 10 ms) they went out untimed, two landed in one refresh and the compositor dropped one (on the Portal
-        // about 48 of 105 a second, mostly generated frames, so the screen showed little more than the game's own rate)
-        if (g_fg_on && g_refresh_ns && period < g_refresh_ns) period = g_refresh_ns;
+        // Anchor cadence to the explicit game FPS cap and measured panel refresh, not a noisy per-frame FPS estimate.
+        // The cap is a floor on frame duration in both generated and native presentation paths; generated frames cannot be denser than panel refresh.
+        int nxhost_fps_limit_get(void) __attribute__((weak));
+        int stable_cap = &nxhost_fps_limit_get ? nxhost_fps_limit_get() : 0;
+        period = vka_present_period_ns(period, g_refresh_ns, stable_cap, g_fg_on);
         // PEANUTS: DM_VK_PRESENT_GRID (live, default 1): without frame generation every game frame whose period is a whole number of the panel's measured refreshes gets
         // a desired present time on the measured grid, one hold after the last (vka_panel.h vkgrid_next). The period is never shorter than the host's frame limit allows,
         // as in vka_fg_frame: a game on the host's 120 Hz tick held to 60 fps declares 8.3 ms, went out untimed and landed 1 and 3 refreshes apart. The lines below
         // remain for frame generation, for periods that are no whole number of refreshes, and until the grid is measured
         uint64_t grid = 0;
         if (!g_fg_on && it->ticket && g_panel.period && VKA_ENV("DM_VK_PRESENT_GRID", 1)) {
-            int nxhost_fps_limit_get(void) __attribute__((weak));
-            int lim = &nxhost_fps_limit_get ? nxhost_fps_limit_get() : 0, late = 0; uint64_t per = period;
-            if (lim > 0 && per < 1000000000ull / (uint64_t)lim) per = 1000000000ull / (uint64_t)lim;
+            int late = 0; uint64_t per = period;
             // PEANUTS(upstream-candidate): honor the compositor queue deadline, not merely a future desired-present timestamp.
             uint64_t lead = VKA_ENV("DM_VK_PRESENT_DEADLINE", 1) ? atomic_load_explicit(&g_presentation_deadline, memory_order_relaxed) : 0;
             grid = vkgrid_next_deadline(&g_grid, g_panel.last, g_panel.period, per, now_ns(), lead, &late);

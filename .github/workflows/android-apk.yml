@@ -103,6 +103,17 @@ jobs:
           run_test 'Users page' python peanuts/tests/test_users_page.py
           run_test 'Native Android input build' make -C dm/host/tests build/t_android_input
           run_test 'Native Android input test' dm/host/tests/build/t_android_input
+          run_test 'Texture first upload, IMAGE follow and ownership regressions' make -C dm/host/tests CLANG=gcc build/t_android_texcontent build/t_android_texfollow
+          run_test 'Texture first upload and GPU ownership tests' dm/host/tests/build/t_android_texcontent
+          run_test 'Texture follow epoch tests' dm/host/tests/build/t_android_texfollow
+          run_test 'ADPF CPU-work accounting tests' make -C dm/host/tests CLANG=gcc build/t_android_adpf
+          run_test 'ADPF CPU-work and target stability' dm/host/tests/build/t_android_adpf
+          run_test 'Present cadence floor tests' make -C dm/host/tests CLANG=gcc build/t_android_present_period
+          run_test 'Present cadence floor' dm/host/tests/build/t_android_present_period
+          run_test 'Crash HLE/SVC ring buffer tests' make -C dm/host/tests CLANG=gcc build/t_hle_trace
+          run_test 'Crash HLE/SVC ring buffer' dm/host/tests/build/t_hle_trace
+          run_test 'Recording scratch cache test' make -C dm/host/tests CLANG=gcc build/t_android_drawcache
+          run_test 'Recording scratch reuse' dm/host/tests/build/t_android_drawcache
 
       - name: Load signing configuration securely
         shell: bash
@@ -206,7 +217,7 @@ jobs:
           ./gradlew --stacktrace \
             -PnxApp=peanuts \
             -PnxGenericHost=true \
-            -PnxVersion=0.2.3.2-zh-CN \
+            -PnxVersion=0.2.3.3-zh-CN \
             -PnxPackStage="$RUNNER_TEMP/peanuts-pack-stage/stage" \
             -PnxKits=remote \
             -PnxModKits=false \
@@ -231,6 +242,8 @@ jobs:
           normalized="$apk_dir/app-release.apk"
           if [ "$apk" != "$normalized" ]; then cp "$apk" "$normalized"; fi
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$normalized"
+          badging="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$normalized")"
+          printf '%s\n' "$badging" | grep -F "package: name='dev.nxnative.android.peanuts' versionCode='200303' versionName='0.2.3.3-zh-CN'"
           file "$normalized"
           sha256sum "$normalized"
           du -h "$normalized"

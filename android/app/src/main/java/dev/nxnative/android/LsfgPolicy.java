@@ -3,7 +3,23 @@ package dev.nxnative.android;
 /** Pure LSFG policy over native's two-second window of GPU samples from >=1000-draw frames. */
 final class LsfgPolicy {
     private LsfgPolicy() {}
-    static final class State { int multiplier = 2; long coolSince = -1; }
+    static final class State { int multiplier = 2; long coolSince = -1; int thermalBand = -1, thermalCandidate = -1; long thermalCandidateSince = -1; }
+
+    // Escalate immediately for safety; only relax a thermal cap after five seconds of continuously lower readings.
+    // Android thermal status can wobble at a boundary and the native cap/LSFG policy must not flap with it.
+    static int stableThermalBand(State s, int raw, long now) {
+        if (raw < 0) return s.thermalBand < 0 ? 0 : s.thermalBand; // unavailable is not evidence of cooling
+        raw = Math.min(2, raw);
+        if (s.thermalBand < 0 || raw > s.thermalBand) {
+            s.thermalBand = raw; s.thermalCandidate = -1; s.thermalCandidateSince = -1; return raw;
+        }
+        if (raw >= s.thermalBand) { s.thermalCandidate = -1; s.thermalCandidateSince = -1; return s.thermalBand; }
+        if (s.thermalCandidate != raw) { s.thermalCandidate = raw; s.thermalCandidateSince = now; return s.thermalBand; }
+        if (now >= s.thermalCandidateSince && now - s.thermalCandidateSince >= 5_000) {
+            s.thermalBand = raw; s.thermalCandidate = -1; s.thermalCandidateSince = -1;
+        }
+        return s.thermalBand;
+    }
 
     static int sample(State s, int highCount, float p50, float p90, float max, long now, boolean yellow, boolean red, int requested) {
         // Adaptive scheduling is never allowed to turn off a user-enabled LSFG chain or request 1x.

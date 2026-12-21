@@ -1,6 +1,7 @@
 // Crash state: prints the faulting address, pc, lr (converted to module-relative offsets) and the registers; dispatches page fault hooks.
 // Only signal handling itself lives here: diagnostic features (probes / UI messages / sampling) are in diag.c, and this file does not depend on them (the graphics unit tests link only this file).
 #include "dm.h"
+#include "hle_trace.h"
 #include <signal.h>
 #include <dlfcn.h>
 #include <unistd.h>
@@ -20,6 +21,21 @@ static unsigned g_watch_dump_s;   // DM_STALL_DUMP=<s>: dump the threads (no exi
 static void (*g_dump_hook)(void);
 static int (*g_thread_line)(char *b, size_t n);   // PEANUTS: the crash thread line (hle_thread.c svc_thread_crashed, set by main.c as the thread dump is)
 static void (*g_wait_dump)(void);
+// Lock-free, bounded recent HLE/SVC history. The crash handler may interrupt a thread holding any host lock.
+static dm_hle_trace g_hle_trace;
+void dm_hle_trace_note(const char *service, const char *function, const char *detail) { dm_hle_trace_add(&g_hle_trace, service, function, detail); }
+void dm_hle_trace_svc(int num, uint64_t pc) {
+    char fn[32], detail[48]; module_t *m = module_of((void *)(uintptr_t)pc);
+    snprintf(fn, sizeof fn, "svc 0x%x", num);
+    if (m) snprintf(detail, sizeof detail, "%s+0x%llx", m->name, (unsigned long long)(pc - (uintptr_t)m->base));
+    else snprintf(detail, sizeof detail, "pc=%#llx", (unsigned long long)pc);
+    dm_hle_trace_note("SVC", fn, detail);
+}
+static void crash_hle_trace_dump(void) {
+    uint64_t end = atomic_load_explicit(&g_hle_trace.next, memory_order_relaxed), start = end > DM_HLE_TRACE_N ? end - DM_HLE_TRACE_N + 1 : 1;
+    for (uint64_t seq = start; seq <= end; seq++) { char s[DM_HLE_TRACE_SERVICE], f[DM_HLE_TRACE_FUNCTION], d[DM_HLE_TRACE_DETAIL];
+        if (dm_hle_trace_read(&g_hle_trace, seq, s, sizeof s, f, sizeof f, d, sizeof d)) fprintf(stderr, "[dm] HLE recent #%llu: service=%s function=%s detail=%s title=%s main-build=%s\n", (unsigned long long)seq, s, f, d, DM_GAME_ID, dm_main_build()); }
+}
 
 static uint64_t watch_now_ns(void) {
     struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -261,6 +277,7 @@ static void on_crash(int sig, siginfo_t *si, void *uc_) {
     // offsets belong to. One line, read by the log digest (dm/tools/log_digest.py, LogDigest) for the error's technical line
     {   char tb[200]; const char *mb = dm_main_build();
         fprintf(stderr, "[dm] crash thread: %s; main build %s\n", g_thread_line && g_thread_line(tb, sizeof tb) ? tb : "not a guest thread", *mb ? mb : "-"); }
+    crash_hle_trace_dump();
     // What the registers point at: the first six words of each readable target (read with vm_read_overwrite, which fails instead of faulting); a word inside a module prints as a module offset, so an object's vtable names its class
     for (int i = 0; i < 29; i++) {
         uint64_t a = PLAT_UC_X(uc, i), w[6];
