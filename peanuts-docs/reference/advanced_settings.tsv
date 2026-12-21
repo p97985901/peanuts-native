@@ -111,7 +111,7 @@ DM_GAMES_DIR	developer	Diagnostics			text			both
 DM_GAMES_FIRST	developer	Game			text			both						
 DM_GAME_ARGS_ADD	developer	Game			text			both						
 DM_GAME_ENV	developer	Game			text			both						
-DM_GAME_ROMFS	developer	Packing			text			both
+DM_GAME_ROMFS	developer	Packing			text			both						Packing-tool path input [PEANUTS]
 DM_GLSLC_CAPTURE	developer	Diagnostics			text			both						
 DM_GL_CAPTURE	developer	Diagnostics			text			both						
 DM_GRAPHICS_SCALE	developer	Game			text			both						
@@ -399,7 +399,7 @@ DM_VK_FSR3_OUT	developer	Graphics			text			both
 DM_VK_FSR3_SHARP	developer	Graphics			text			both						
 DM_VK_FSR3_WAVE	developer	Diagnostics			text		1 (quad shuffles) with Turnip, 0 with other drivers	both						
 DM_VK_FSR_SHARP	developer	Graphics			text			both						
-DM_VK_GAR_MEMO	developer	Memory			text			both
+DM_VK_GAR_MEMO	developer	Memory			text			both						GPU address memo [PEANUTS]
 DM_VK_GATE_EVENT	developer	Graphics			text			both						
 DM_VK_GIVEBACK_ASYNC	developer	Graphics			text			both						
 DM_VK_GMEM_BYPASS	developer	Graphics			text		On	both						
@@ -575,7 +575,7 @@ DM_VK_SHLIB_CHECK	developer	Diagnostics			text			both
 DM_VK_SHLIB_MODS	internal	Diagnostics			text			both						set by the launcher
 DM_VK_SHPOOL_LOG	developer	Diagnostics			text			both						
 DM_VK_SHUFFLE_LDS	developer	Graphics			text		1 (shuffles through workgroup memory) with Turnip, 0 with other drivers	both						
-DM_VK_SKIN_OPT	developer	Performance			text		1 by default	both					SPIR-V skinning rewrite [PEANUTS]
+DM_VK_SKIN_OPT	developer	Performance			text		1 by default	both						SPIR-V skinning rewrite [PEANUTS]
 DM_VK_SKIP_FS	developer	Graphics			text			both						
 DM_VK_SKIP_NDVE	developer	Diagnostics			text			both						
 DM_VK_SKIP_WARN	developer	Diagnostics			number	0..100 %|0,5,10,25		both						
@@ -619,7 +619,7 @@ DM_VK_TL_POLL	developer	Diagnostics			text			both
 DM_VK_TS_LOG	developer	Diagnostics			text			both						
 DM_VK_TU_FLUSHALL	developer	Graphics			text			both						
 DM_VK_TU_UBWC_HINT	developer	Graphics			text			both						
-DM_VK_UBM_HASH	developer	Graphics			text			both
+DM_VK_UBM_HASH	developer	Graphics			text			both						Uniform buffer memo [PEANUTS]
 DM_VK_UBWC	developer	Graphics			text			both						
 DM_VK_UBWC_RAWVIEW	developer	Graphics			text			both						
 DM_VK_UB_DEFER	developer	Graphics			text			both						
