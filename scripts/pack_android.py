@@ -42,6 +42,8 @@ sys.path.insert(0, str(REPO / 'dm/gfx/tools'))
 import dmsh_chain
 
 REWRITER = ('patch_nso.py', 'nso.py', 'nso_code.py', 'nso_asm.py', 'nso_match.py', 'sdk_patches.py', 'ue_cvar.py', 'ue_malloc.py', 'fps_target.py', 'ue_region.py', 'loader_census.py')
+# Mod patcher inputs whose changes invalidate a modded pack's native rewrite.
+MOD_TOOLS_EXTRA = ('ips.py', 'patch_ips.py', 'xmod.py')
 FORMAT = 1   # pack.tsv format; the launcher refuses another. Never raised: a new fact is a new optional row, which every reader skips when it does not know it (contract_rows)
 
 
@@ -236,6 +238,18 @@ def build_rows(b):
 
 
 def part(h, name, b): h.update(name.encode() + b'\0' + b)
+
+
+def mod_tools_key(g):
+    """Fingerprint mod patch/rewrite tools and profile-specific rewrite inputs."""
+    h = hashlib.sha256()
+    for name in REWRITER + MOD_TOOLS_EXTRA:
+        part(h, name, (REPO / 'dm/tools' / name).read_bytes())
+    part(h, 'scripts/pack_android.py', Path(__file__).read_bytes())
+    patches = g.dir / 'patches.py'
+    if patches.is_file(): part(h, 'patches.py', patches.read_bytes())
+    part(h, ROWS, build_rows((g.dir / 'game.tsv').read_bytes()))
+    return h.hexdigest()[:16]
 
 
 def rewrite_key(src, g):
@@ -1621,7 +1635,7 @@ def main():
                 # program n > 0: which program it is, the application (its save and add-ons), and each program index's RomFS (DM_ROMFS_PROGRAM_<i>: 0 is the game's, "conorig")
                 *([('program', str(a.program)), ('application', f'{app0:016X}'), ('romfs_program', f'0\t{rel(conorig)}'), ('romfs_program', f'{a.program}\t{rel(romfs)}')] if a.program else []),
                 *([('program', str(nup_program)), ('application', f'{app0:016X}'), ('romfs_program', f'{nup_program}\t{rel(romfs)}')] if nup_program else []),   # PEANUTS: a .nup of program N: its save and add-ons are the application's
-                *([('shaders', shaders.relative_to(out).as_posix())] if shaders else []), *[('scene_res', f'{n}\t{p}') for n, p in scenes], *[('variant', f'{v}\t{p}') for v, p in ready], *([('ui_shape', ui)] if ui else []), ('packer', commit()), *([('made_by', a.made_by)] if a.made_by else []), *contract_rows(out, mods, shaders)]   # PEANUTS: variant rows
+                *([('shaders', shaders.relative_to(out).as_posix())] if shaders else []), *[('scene_res', f'{n}\t{p}') for n, p in scenes], *[('variant', f'{v}\t{p}') for v, p in ready], *([('ui_shape', ui)] if ui else []), ('packer', commit()), *([('mod_tools', mod_tools_key(g))] if a.modules or mod_exefs or mod_patches_by_name or a.mod_nro else []), *([('made_by', a.made_by)] if a.made_by else []), *contract_rows(out, mods, shaders)]   # PEANUTS: variant rows
         stage('listing the build\'s files')
         tmp = out / 'pack.tsv.partial'
         write_lf(tmp, ''.join(f'{k}\t{v}\n' for k, v in rows)); os.replace(tmp, out / 'pack.tsv')

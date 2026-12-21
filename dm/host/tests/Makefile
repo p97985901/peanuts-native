@@ -1129,3 +1129,12 @@ peanuts-host: pause-native-wait
 $(B)/t_pause_native_wait: t_pause_native_wait.c ../hle_thread.c ../hle_oe.c ../hle.h ../dm.h $(GAME_H) | $(B)
 	$(CLANG) -O1 -g -Wall -Werror -Wno-format -Wno-unused-function -Wno-unused-variable $(PN_ASIF) -DDM_TEST_THREAD_ENTER -I.. $(GINC) -o $@ t_pause_native_wait.c -lpthread -lm
 # PEANUTS end
+
+# RESTBL parser/merge and resource-size growth used by mod overlays (F10).
+.PHONY: peanuts-restbl
+peanuts-restbl: $(B)/t_restbl
+	$(B)/t_restbl
+peanuts-host: peanuts-restbl
+run: peanuts-restbl
+$(B)/t_restbl: t_restbl.c ../../peanuts/peanuts_restbl.c ../../peanuts/peanuts_restbl.h ../../third_party/zstd/zstddeclib.c | $(B)
+	$(CLANG) -std=gnu11 -O1 -g -Wall -Wextra -Werror -DDM_NUP_ZSTD=1 -I../../peanuts -fsanitize=address,undefined -o $@ t_restbl.c ../../peanuts/peanuts_restbl.c ../../third_party/zstd/zstddeclib.c

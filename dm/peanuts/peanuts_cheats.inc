@@ -41,6 +41,7 @@ static pn_rec *g_pn_rec; static int g_pn_nrec, g_pn_caprec;   // sorted by addr
 static int g_pn_owns[CHEAT_MAX];      // per cheat: records it owns bytes of (its code is in main, or queued)
 static uint8_t g_pn_ever[CHEAT_MAX];  // per cheat: it wrote code since the file was loaded
 static uint8_t g_pn_wait[CHEAT_MAX];  // per cheat: a word of it waits for a later stop (1: the threads did not stop, 2: a thread stood inside)
+static uint8_t g_pn_qdrop[CHEAT_MAX]; // PEANUTS: per cheat: one or more words dropped on PN_QMAX in this pass
 typedef struct { uint64_t addr; uint32_t word; uint8_t skip; } pn_q;
 static pn_q g_pn_q[PN_QMAX]; static int g_pn_nq;
 static int g_pn_said_inside;   // the "a game thread stands inside" line was given for the current streak of such passes (one line per streak, not one per frame)
@@ -73,9 +74,12 @@ static pn_rec *pn_rec_get(uint64_t a, int add) {
 }
 
 // Word a of record r becomes word in this pass's queue (an entry it has is replaced)
-static void pn_queue(pn_rec *r, uint32_t word) {
+static void pn_queue(pn_rec *r, int ci, uint32_t word) {
     if (r->qi >= 0) { g_pn_q[r->qi].word = word; return; }
-    if (g_pn_nq >= PN_QMAX) return;   // the rest waits: the next pass compares and queues it again (a restore stays pending)
+    if (g_pn_nq >= PN_QMAX) {
+        if (ci >= 0 && ci < CHEAT_MAX) { g_pn_qdrop[ci] = 1; g_pn_wait[ci] = 1; }
+        return;
+    }
     g_pn_q[g_pn_nq] = (pn_q){r->addr, word, 0};
     r->qi = g_pn_nq++;
 }
@@ -83,7 +87,7 @@ static void pn_queue(pn_rec *r, uint32_t word) {
 // Forget every word and the stop's state (t_cheats.c, between its cases: a file loaded by load_all alone, not by a reload, would meet records of the last file's cheats)
 static void pn_forget(void) {
     g_pn_nrec = 0; g_pn_nq = 0; g_pn_backoff = g_pn_backoff_len = g_pn_said_stop = g_pn_said_inside = 0;
-    memset(g_pn_owns, 0, sizeof g_pn_owns); memset(g_pn_ever, 0, sizeof g_pn_ever); memset(g_pn_wait, 0, sizeof g_pn_wait);
+    memset(g_pn_owns, 0, sizeof g_pn_owns); memset(g_pn_ever, 0, sizeof g_pn_ever); memset(g_pn_wait, 0, sizeof g_pn_wait); memset(g_pn_qdrop, 0, sizeof g_pn_qdrop);
 }
 
 // Does cheat c run in a pass now (pass_runs: on, or a master outside safe mode; not broken, dead or a label)?
@@ -122,7 +126,7 @@ static void pn_code_write(cheat_t *c, uint64_t addr, uint64_t len, uint64_t val)
         if (!r->own[ci]) g_pn_owns[ci]++;
         r->own[ci] |= m; r->uni |= m; r->pend &= (uint8_t)~m; g_pn_ever[ci] = 1;
         uint32_t cur = r->qi >= 0 ? g_pn_q[r->qi].word : pn_mem32(w), want = (cur & ~bm) | nb;
-        if (want != cur) pn_queue(r, want);
+        if (want != cur) pn_queue(r, ci, want);
     }
 }
 
@@ -146,6 +150,7 @@ static void pn_queue_clear(void) {
 static void pn_pass_begin(void) {
     pn_load_after();
     pn_queue_clear();
+    memset(g_pn_qdrop, 0, sizeof g_pn_qdrop);
     for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++)
         if (g_pn_owns[i] && !pn_runs(&g_cheat[i])) pn_release(i, !(g_cheat[i].once && !g_cheat[i].on && !g_cheat[i].dead));
     for (int k = 0; k < g_pn_nrec; k++) {   // the bytes to put back, before this pass's cheats write theirs over them
@@ -153,7 +158,7 @@ static void pn_pass_begin(void) {
         r->pend &= (uint8_t)~r->uni;
         if (!r->pend) continue;
         uint32_t cur = pn_mem32(r->addr), b = pn_bits(r->pend), want = (cur & ~b) | (r->orig & b);
-        if (want == cur) r->pend = 0; else pn_queue(r, want);
+        if (want == cur) r->pend = 0; else pn_queue(r, -1, want);
     }
 }
 
@@ -165,21 +170,176 @@ static void pn_wait_mark(uint64_t a, uint8_t why) {
     if (r) for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) if (r->own[i]) g_pn_wait[i] = why;
 }
 
-static void pn_pass_end_queued(void);
-static void pn_pass_end(void) {
-    // A word whose last queued value is what main holds needs no write (one cheat put back what another of the same pass writes again: "Restore Code" left on
-    // beside the cheat it restores): without this filter such a pair would cost a stop every pass
+// PEANUTS: decode AArch64 PC-relative direct branch targets (B/BL, B.cond, CBZ/CBNZ, TBZ/TBNZ) and check whether target holds 0x00000000
+static int pn_branch_target(uint32_t insn, uint64_t addr, uint64_t *target_out) {
+    if ((insn & 0x7C000000u) == 0x14000000u) {
+        int64_t imm = ((int64_t)(int32_t)(insn << 6)) >> 6;
+        *target_out = addr + (uint64_t)(imm << 2);
+        return 1;
+    }
+    if ((insn & 0xFF000010u) == 0x54000000u || (insn & 0x7E000000u) == 0x34000000u) {
+        int64_t imm = ((int64_t)(int32_t)(((insn >> 5) & 0x7FFFFu) << 13)) >> 13;
+        *target_out = addr + (uint64_t)(imm << 2);
+        return 1;
+    }
+    if ((insn & 0x7E000000u) == 0x36000000u) {
+        int64_t imm = ((int64_t)(int32_t)(((insn >> 5) & 0x3FFFu) << 18)) >> 18;
+        *target_out = addr + (uint64_t)(imm << 2);
+        return 1;
+    }
+    return 0;
+}
+
+static uint32_t pn_eff_word(uint64_t addr) {
+    pn_rec *tr = pn_rec_get(addr, 0);
+    return (tr && tr->qi >= 0) ? g_pn_q[tr->qi].word : pn_mem32(addr);
+}
+
+static void pn_compact_q(const uint8_t *drop_q) {
     int n = 0;
     for (int k = 0; k < g_pn_nq; k++) {
         pn_rec *r = pn_rec_get(g_pn_q[k].addr, 0);
-        if (!r) continue;
-        if (g_pn_q[k].word == pn_mem32(g_pn_q[k].addr)) { r->qi = -1; r->pend = 0; continue; }   // (pending bytes no cheat writes now hold the original then)
-        g_pn_q[n] = g_pn_q[k]; r->qi = n++;
+        if (!r || (drop_q && drop_q[k])) { if (r) r->qi = -1; continue; }
+        if (!r->uni) {
+            if (r->pend) {
+                uint32_t cur = pn_mem32(r->addr), b = pn_bits(r->pend), want = (cur & ~b) | (r->orig & b);
+                if (want == cur) { r->pend = 0; r->qi = -1; continue; }
+                g_pn_q[k].word = want;
+            } else {
+                r->qi = -1;
+                continue;
+            }
+        }
+        if (g_pn_q[k].word == pn_mem32(g_pn_q[k].addr)) { r->qi = -1; r->pend = 0; continue; }
+        g_pn_q[n] = g_pn_q[k];
+        r->qi = n++;
     }
     g_pn_nq = n;
+}
+
+static void pn_pass_end_queued(void);
+static void pn_pass_end(void) {
+    // Roll back anything queued mid-pass by a cheat that was killed before pass end
+    for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++)
+        if (g_pn_owns[i] && g_cheat[i].dead) pn_release(i, 1);
+    // A word whose last queued value is what main holds needs no write (one cheat put back what another of the same pass writes again: "Restore Code" left on
+    // beside the cheat it restores): without this filter such a pair would cost a stop every pass
+    pn_compact_q(NULL);
+    if (!g_pn_nq) { pn_queue_clear(); return; }
+
+    // Enforce PN_QMAX atomicity per cheat: if other non-dropped cheats exist, hold back dropped cheats' entries for the next pass so earlier cheats commit cleanly;
+    // if a single cheat alone overflowed PN_QMAX, keep its non-branch words so code caves populate first before branches into them go in.
+    int any_drop = 0;
+    for (int i = 0; i < g_ncheat && i < CHEAT_MAX && !any_drop; i++) if (g_pn_qdrop[i]) any_drop = 1;
+    if (any_drop) {
+        int clean_owners = 0;
+        static uint8_t seen_clean[CHEAT_MAX];
+        memset(seen_clean, 0, sizeof seen_clean);
+        for (int k = 0; k < g_pn_nq; k++) {
+            pn_rec *r = pn_rec_get(g_pn_q[k].addr, 0);
+            if (!r) continue;
+            for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++)
+                if (r->own[i] && !g_pn_qdrop[i] && !seen_clean[i]) { seen_clean[i] = 1; clean_owners++; }
+        }
+        static uint8_t drop_q[PN_QMAX];
+        memset(drop_q, 0, sizeof drop_q);
+        uint64_t text_lo = (g_main_mod && g_main_mod->base) ? (uint64_t)(uintptr_t)g_main_mod->base : 0;
+        uint64_t text_hi = text_lo ? text_lo + main_rx_end() : 0;
+        for (int k = 0; k < g_pn_nq; k++) {
+            pn_rec *r = pn_rec_get(g_pn_q[k].addr, 0);
+            if (!r || !r->uni || r->pend) continue;
+            int has_drop = 0, has_clean = 0;
+            for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) {
+                if (!r->own[i]) continue;
+                if (g_pn_qdrop[i]) has_drop = 1;
+                else has_clean = 1;
+            }
+            if (!has_drop || has_clean) continue;
+            if (clean_owners > 0) { drop_q[k] = 1; continue; }
+            uint64_t tgt = 0;
+            if (text_hi && g_pn_q[k].addr >= text_lo && g_pn_q[k].addr < text_hi
+                && pn_branch_target(g_pn_q[k].word, g_pn_q[k].addr, &tgt)
+                && tgt >= text_lo && tgt < text_hi && !(tgt & 3) && pn_eff_word(tgt) == 0)
+                drop_q[k] = 1;
+        }
+        pn_compact_q(drop_q);
+    }
+
+    // Reject branches into unpopulated code caves (0x00000000 in main's text) or non-executable data before any threads are stopped or pages are modified
+    if (g_pn_nq && g_main_mod && g_main_mod->base) {
+        uint64_t text_lo = (uint64_t)(uintptr_t)g_main_mod->base;
+        uint64_t text_hi = text_lo + main_rx_end();
+        uint64_t img_hi = text_lo + g_main_mod->key_page_off;
+        uint64_t exec_hi = text_lo + ((g_main_mod->ro_off && g_main_mod->ro_off <= main_rx_end()) ? g_main_mod->ro_off : main_rx_end());
+        for (int round = 0; round < CHEAT_MAX && g_pn_nq; round++) {
+            int killed = 0;
+            static uint8_t drop_q[PN_QMAX];
+            memset(drop_q, 0, sizeof drop_q);
+            for (int k = 0; k < g_pn_nq; k++) {
+                uint64_t addr = g_pn_q[k].addr, tgt = 0;
+                if (addr < text_lo || addr >= text_hi) continue;
+                if (!pn_branch_target(g_pn_q[k].word, addr, &tgt)) continue;
+                int non_exec = tgt >= exec_hi && tgt < img_hi;
+                int empty = !non_exec && tgt >= text_lo && tgt < text_hi && !(tgt & 3) && pn_eff_word(tgt) == 0;
+                if (!non_exec && !empty) continue;
+                pn_rec *r = pn_rec_get(addr, 0);
+                if (!r) continue;
+                for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) {
+                    if (!r->own[i] || !pn_runs(&g_cheat[i])) continue;
+                    if (g_pn_qdrop[i]) { g_pn_wait[i] = 1; drop_q[k] = 1; continue; }
+                    cheat_kill(&g_cheat[i], non_exec ? "branch at main+0x%llX points outside executable text to main+0x%llX"
+                                                     : "branch at main+0x%llX points to empty word 0x00000000 at main+0x%llX",
+                               (unsigned long long)(addr - text_lo), (unsigned long long)(tgt - text_lo));
+                    pn_release(i, 1);
+                    killed = 1;
+                }
+            }
+            if (!killed) {
+                int any_dq = 0;
+                for (int k = 0; k < g_pn_nq && !any_dq; k++) any_dq = drop_q[k];
+                if (any_dq) pn_compact_q(drop_q);
+                break;
+            }
+            pn_compact_q(drop_q);
+        }
+    }
+
     if (g_pn_nq) pn_pass_end_queued();
     pn_queue_clear();
 }
+
+static void pn_propagate_skip(int nw, int min_skip) {
+    static uint8_t cheat_skip[CHEAT_MAX];
+    memset(cheat_skip, 0, sizeof cheat_skip);
+    int unskipped_cheats = 0;
+    for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) if (pn_runs(&g_cheat[i])) unskipped_cheats++;
+    for (int k = 0; k < g_pn_nq; k++) {
+        if (g_pn_q[k].skip < min_skip) continue;
+        pn_rec *rr = pn_rec_get(g_pn_q[k].addr, 0);
+        if (!rr) continue;
+        for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++)
+            if (rr->own[i] && g_pn_q[k].skip > cheat_skip[i]) cheat_skip[i] = g_pn_q[k].skip;
+    }
+    if (min_skip == 1) {
+        int skipped_cheats = 0;
+        for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) if (cheat_skip[i] == 1) skipped_cheats++;
+        if (skipped_cheats >= unskipped_cheats) memset(cheat_skip, 0, sizeof cheat_skip);
+    }
+    for (int k = 0; k < nw; k++) {
+        if (g_pn_q[k].skip) continue;
+        pn_rec *rr = pn_rec_get(g_pn_q[k].addr, 0);
+        if (!rr || rr->pend) continue;
+        uint8_t maxs = 0; int any_owner = 0, all_skip = 1;
+        for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) {
+            if (!rr->own[i]) continue;
+            any_owner = 1;
+            if (cheat_skip[i] > maxs) maxs = cheat_skip[i];
+            if (!cheat_skip[i]) all_skip = 0;
+        }
+        if (any_owner && maxs >= min_skip && all_skip) g_pn_q[k].skip = maxs;
+    }
+}
+
 static void pn_pass_end_queued(void) {
     if (g_pn_backoff > 0) { g_pn_backoff--; for (int k = 0; k < g_pn_nq; k++) pn_wait_mark(g_pn_q[k].addr, 1); return; }
     qsort(g_pn_q, (size_t)g_pn_nq, sizeof *g_pn_q, pn_q_cmp);
@@ -201,6 +361,7 @@ static void pn_pass_end_queued(void) {
         pg_at[npg] = pg; pg_prot[npg] = reg_prot; npg++;
     }
     for (int k = nw; k < g_pn_nq; k++) g_pn_q[k].skip = 1;
+    if (nw < g_pn_nq) pn_propagate_skip(nw, 1);
     uint64_t t0 = now_ns();
     int r = dm_guest_stop_all(PN_STOP_NS);
     if (r) {
@@ -219,6 +380,7 @@ static void pn_pass_end_queued(void) {
         if (e - k > 1 && dm_guest_stopped_in(g_pn_q[k].addr, g_pn_q[e - 1].addr + 4) > 0) { for (int j = k; j < e; j++) g_pn_q[j].skip = 2; inside++; }
         k = e;
     }
+    if (inside) pn_propagate_skip(nw, 2);
     for (int p = 0; p < npg; p++) {
         if (pg_prot[p] < 0) { bad_errno = bad_errno ? bad_errno : EFAULT; continue; }
         int want = 0;
@@ -231,12 +393,16 @@ static void pn_pass_end_queued(void) {
             bad_errno = errno ? errno : EACCES; pg_prot[p] = -3;
         }
     }
-    int written = 0;
     for (int k = 0; k < nw; k++) {
         if (g_pn_q[k].skip) continue;
         uint64_t pg = g_pn_q[k].addr & ~(ps - 1); int ok = 0;
         for (int p = 0; p < npg; p++) if (pg_at[p] == pg) { ok = pg_prot[p] >= 0; break; }
-        if (!ok) { g_pn_q[k].skip = 3; continue; }
+        if (!ok) g_pn_q[k].skip = 3;
+    }
+    if (bad_errno) pn_propagate_skip(nw, 3);
+    int written = 0;
+    for (int k = 0; k < nw; k++) {
+        if (g_pn_q[k].skip) continue;
         __atomic_store_n((uint32_t *)(uintptr_t)g_pn_q[k].addr, g_pn_q[k].word, __ATOMIC_RELEASE);
         written++;
     }
@@ -261,7 +427,8 @@ static void pn_pass_end_queued(void) {
             for (int i = 0; i < g_ncheat && i < CHEAT_MAX; i++) {
                 if (!rr->own[i]) continue;
                 g_pn_wait[i] = 0; owned = 1;
-                if (named[i]++) continue;
+                if (named[i]) continue;
+                named[i] = 1;
                 if (nwho++ < 3) wl += (size_t)snprintf(who + wl, wl < sizeof who ? sizeof who - wl : 0, "%s\"%s\"", nwho > 1 ? ", " : "", g_cheat[i].name);
                 if (wl >= sizeof who) wl = sizeof who - 1;
             }
@@ -309,7 +476,7 @@ static void pn_load_after(void) {
         for (int j = 0; j < g_ncheat && j < CHEAT_MAX && g_pn_map[i] < 0; j++) { char k[CHEAT_NAME_MAX + 16]; cheat_key(&g_cheat[j], k, sizeof k); if (!strcmp(k, g_pn_key0[i])) g_pn_map[i] = j; }
     }
     static uint8_t own[CHEAT_MAX];
-    memset(g_pn_owns, 0, sizeof g_pn_owns); memset(g_pn_ever, 0, sizeof g_pn_ever); memset(g_pn_wait, 0, sizeof g_pn_wait);
+    memset(g_pn_owns, 0, sizeof g_pn_owns); memset(g_pn_ever, 0, sizeof g_pn_ever); memset(g_pn_wait, 0, sizeof g_pn_wait); memset(g_pn_qdrop, 0, sizeof g_pn_qdrop);
     for (int i = 0; i < g_pn_n0; i++) if (g_pn_map[i] >= 0) g_pn_ever[g_pn_map[i]] |= g_pn_ever0[i];
     for (int k = 0; k < g_pn_nrec; k++) {
         pn_rec *r = &g_pn_rec[k];

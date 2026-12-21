@@ -14,6 +14,9 @@
 #include <stdio.h>
 #include <stdatomic.h>
 #include "romfs_image.h"
+#ifdef DM_NUP_ZSTD
+#include "../peanuts/peanuts_restbl.h"
+#endif
 #include "nup_image.h"
 #include "../peanuts/peanuts_nsp.h"   // PEANUTS: DM_ROMFS=nsp:<dump>[|<dump>]: the RomFS read straight from the player's dumps (an image whose file entries have IMG_ENT_NSP)
 #include "save_sync.h"
@@ -347,6 +350,9 @@ static int img_path(const char *p, int *mi, int64_t *k) { return img_path_ex(p, 
 static int img_path_ref(const char *p, int *mi, int64_t *k, int *si, uint16_t *gen) { return img_path_ex(p, mi, k, 1, si, gen); }
 // PEANUTS end
 // soft: game files that cannot be opened answer "target not found" with a [RED] line instead of stopping the host (add-on content: the game runs without that DLC)
+#ifdef DM_NUP_ZSTD
+static void rom_prepare_restbl(mount_t *m);
+#endif
 // PEANUTS: the RomFS overlay is attached inside the RomFS mount
 // rom: the game's own RomFS (nn::fs::MountRom, under whatever name the game gives it: "rom", Trinity's "data", ...): the mods' folders (DM_ROMFS_OVERLAY) attach to it
 // PEANUTS: rom 2 is the SD card (h_fs_MountSdCard): the mods' SD card folders (DM_SDCARD_OVERLAY) attach to it the same way
@@ -462,6 +468,9 @@ static Result mount_rom_ex(const char *name, const char *dir, int ro, int txn, i
         }
         // PEANUTS end
     }
+#ifdef DM_NUP_ZSTD
+    if (ro && !txn && (rom == 1 || (!rom && !strcmp(name, "rom"))) && g_mnt[s].overlay[0]) rom_prepare_restbl(&g_mnt[s]);
+#endif
     int reused = s < g_nmnt; if (!reused) g_nmnt++;
     char shown[sizeof g_mnt[0].dir]; strlcpy(shown, txn ? g_mnt[s].dir : dir, sizeof shown); int ov = g_mnt[s].overlay[0] != 0;   // read under the lock: an Unmount and a later mount may take the entry again
     pthread_mutex_unlock(&g_lock);
@@ -1537,6 +1546,201 @@ HLE_FORCE("_ZN2nn2fs9CloseFileENS0_10FileHandleE", "fsp-srv → close(2)", void,
     g_fmode[(int)h & 0xffff] = 0; atomic_store(&g_ftxn[(int)h & 0xffff], 0);
     close((int)h); }
 HLE_FORCE("_ZN2nn2fs15GetFileOpenModeENS0_10FileHandleE", "fsp-srv; the open mode is recorded by the host", int, h_fs_GetFileOpenMode, uint64_t h) { h = FH_IN(h); return IMG_H(h) ? MODE_READ : g_fmode[(int)h & 0xffff]; }
+
+#ifdef DM_NUP_ZSTD
+// PEANUTS begin: RESTBL merge + size-growth across overlay folders (prepends <DM_TEMP>_restbl to m->overlay when changes apply)
+static int restbl_read_img_ent(romfs_img *img, const img_ent *e, uint8_t *dst, size_t sz) {
+    if (!img || !e || !dst) return 0;
+    if (e->flags & IMG_ENT_ZSTD) {
+        char why[200] = "";
+        const uint8_t *zb = nup_z_get(img, e->a, why, sizeof why);
+        if (!zb) return 0;
+        memcpy(dst, zb, sz);
+        nup_z_put(img, e->a);
+        return 1;
+    }
+    if (e->flags & IMG_ENT_NSP) {
+        size_t off = 0;
+        while (off < sz) {
+            size_t chunk = sz - off > 65536u ? 65536u : sz - off;
+            if (!pn_nsp_read(img, e, (uint64_t)off, dst + off, chunk)) return 0;
+            off += chunk;
+        }
+        return 1;
+    }
+    return romfs_image_read(img->fd, dst, sz, (off_t)e->a);
+}
+static int restbl_base_img(void *ctx, const char *rel, uint64_t *total_out, uint8_t head_out[18], size_t *head_len_out) {
+    romfs_img *img = (romfs_img *)ctx;
+    if (!img || !rel) return 0;
+    int64_t k = img_find(img, rel);
+    if (k < 0 || !img->e[k].type) return 0;
+    const img_ent *e = &img->e[k];
+    *total_out = e->b;
+    size_t hl = e->b < 18 ? (size_t)e->b : 18;
+    *head_len_out = 0;
+    if (hl == 0) return 1;
+    if (e->flags & IMG_ENT_ZSTD) {
+        char why[200] = "";
+        const uint8_t *zb = nup_z_get(img, e->a, why, sizeof why);
+        if (!zb) return 0;
+        memcpy(head_out, zb, hl);
+        nup_z_put(img, e->a);
+        *head_len_out = hl;
+        return 1;
+    }
+    if (e->flags & IMG_ENT_NSP) {
+        if (!pn_nsp_read(img, e, 0, head_out, hl)) return 0;
+        *head_len_out = hl;
+        return 1;
+    }
+    if (!romfs_image_read(img->fd, head_out, hl, (off_t)e->a)) return 0;
+    *head_len_out = hl;
+    return 1;
+}
+static int restbl_base_dir(void *ctx, const char *rel, uint64_t *total_out, uint8_t head_out[18], size_t *head_len_out) {
+    const char *dir = (const char *)ctx;
+    char p[1024];
+    if (!dir || !rel || !root_path(dir, rel, p, sizeof p)) return 0;
+    struct stat st;
+    if (stat(p, &st) != 0 || !S_ISREG(st.st_mode)) return 0;
+    *total_out = (uint64_t)st.st_size;
+    *head_len_out = 0;
+    if (st.st_size <= 0) return 1;
+    int fd = open(p, O_RDONLY);
+    if (fd < 0) return 0;
+    ssize_t n = read(fd, head_out, 18);
+    close(fd);
+    if (n < 0) return 0;
+    *head_len_out = (size_t)n;
+    return 1;
+}
+static uint8_t *restbl_base_read_img(void *ctx, const char *rel, size_t *len_out, size_t cap) {
+    romfs_img *img = (romfs_img *)ctx;
+    if (!img || !rel || !len_out) return NULL;
+    int64_t k = img_find(img, rel);
+    if (k < 0 || !img->e[k].type || img->e[k].b > cap) return NULL;
+    size_t sz = (size_t)img->e[k].b;
+    uint8_t *buf = malloc(sz ? sz : 1);
+    if (!buf) return NULL;
+    if (sz && !restbl_read_img_ent(img, &img->e[k], buf, sz)) {
+        free(buf);
+        return NULL;
+    }
+    *len_out = sz;
+    return buf;
+}
+static uint8_t *restbl_base_read_dir(void *ctx, const char *rel, size_t *len_out, size_t cap) {
+    const char *dir = (const char *)ctx;
+    char p[1024];
+    if (!dir || !rel || !len_out || !root_path(dir, rel, p, sizeof p)) return NULL;
+    struct stat st;
+    if (stat(p, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < 0 || (uint64_t)st.st_size > cap) return NULL;
+    size_t sz = (size_t)st.st_size;
+    uint8_t *buf = malloc(sz ? sz : 1);
+    if (!buf) return NULL;
+    int fd = open(p, O_RDONLY);
+    if (fd < 0) { free(buf); return NULL; }
+    int ok = !sz || romfs_image_read(fd, buf, sz, 0);
+    close(fd);
+    if (!ok) { free(buf); return NULL; }
+    *len_out = sz;
+    return buf;
+}
+static void rom_prepare_restbl(mount_t *m) {
+    if (!m || !m->overlay[0]) return;
+    LOG("fs restbl: begin mount=%s source=%s overlay=%s", m->name, m->img ? "image" : "directory", m->overlay);
+    char base_name[256] = "";
+    uint8_t *base_buf = NULL;
+    size_t base_len = 0;
+    if (m->img) {
+        int64_t sr = img_find(m->img, "System/Resource");
+        if (sr < 0 || m->img->e[sr].type != ENT_DIR) { LOG("[RED] fs restbl: image has no System/Resource directory (entry=%lld)", (long long)sr); return; }
+        uint64_t a = m->img->e[sr].a, b = a + m->img->e[sr].b;
+        for (uint64_t i = a; i < b && i < m->img->n; i++) {
+            const img_ent *e = &m->img->e[i];
+            if (!e->type || e->nlen == 0 || e->nlen >= sizeof base_name) continue;
+            memcpy(base_name, m->img->names + e->name, e->nlen);
+            base_name[e->nlen] = 0;
+            if (!restbl_is_table_name(base_name)) { base_name[0] = 0; continue; }
+            if (e->b == 0 || e->b > 64u * 1024u * 1024u) { LOG("[RED] fs restbl: image table %s invalid size=%llu", base_name, (unsigned long long)e->b); base_name[0] = 0; break; }
+            base_buf = malloc((size_t)e->b);
+            if (!base_buf || !restbl_read_img_ent(m->img, e, base_buf, (size_t)e->b)) {
+                LOG("[RED] fs restbl: image read failed file=System/Resource/%s size=%llu allocated=%d", base_name, (unsigned long long)e->b, base_buf != NULL);
+                free(base_buf);
+                return;
+            }
+            base_len = (size_t)e->b;
+            break;
+        }
+    } else {
+        char sdir[1024];
+        if (!root_path(m->dir, "System/Resource", sdir, sizeof sdir)) return;
+        DIR *d = opendir(sdir);
+        if (!d) { LOG("[RED] fs restbl: cannot open base directory %s errno=%d", sdir, errno); return; }
+        struct dirent *de;
+        while ((de = readdir(d))) {
+            if (!restbl_is_table_name(de->d_name) || strlen(de->d_name) >= sizeof base_name) continue;
+            char fp[1024];
+            if (snprintf(fp, sizeof fp, "%s/%s", sdir, de->d_name) >= (int)sizeof fp) continue;
+            struct stat st;
+            if (stat(fp, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size > 64u * 1024u * 1024u) continue;
+            int fd = open(fp, O_RDONLY);
+            if (fd < 0) continue;
+            size_t sz = (size_t)st.st_size;
+            base_buf = malloc(sz);
+            if (base_buf && romfs_image_read(fd, base_buf, sz, 0)) {
+                snprintf(base_name, sizeof base_name, "%s", de->d_name);
+                base_len = sz;
+                close(fd);
+                break;
+            }
+            free(base_buf);
+            base_buf = NULL;
+            close(fd);
+        }
+        closedir(d);
+    }
+    if (!base_name[0] || !base_buf) { LOG("[RED] fs restbl: no readable base table in System/Resource (mount=%s)", m->name); free(base_buf); return; }
+
+    char ov_copy[sizeof m->overlay];
+    strlcpy(ov_copy, m->overlay, sizeof ov_copy);
+    const char *roots[64];
+    int nroots = 0;
+    char *save = NULL;
+    for (char *tok = strtok_r(ov_copy, ":", &save); tok && nroots < 64; tok = strtok_r(NULL, ":", &save)) {
+        if (*tok) roots[nroots++] = tok;
+    }
+    if (nroots == 0) { free(base_buf); return; }
+
+    char tb[1024], out_dir[1152];
+    if (snprintf(out_dir, sizeof out_dir, "%s_restbl", envdir("DM_TEMP", "run/platform/temp", tb, sizeof tb)) >= (int)sizeof out_dir) {
+        free(base_buf);
+        return;
+    }
+    RestblBase base_cb = {
+        m->img ? restbl_base_img : restbl_base_dir,
+        m->img ? (void *)m->img : (void *)m->dir,
+        m->img ? restbl_base_read_img : restbl_base_read_dir,
+    };
+    int merged = 0, raised = 0, estimated = 0;
+    int rc = restbl_prepare(out_dir, base_name, base_buf, base_len, &base_cb, roots, nroots, &merged, &raised, &estimated);
+    free(base_buf);
+    if (rc == 1) {
+        if (strlen(out_dir) + 1 + strlen(m->overlay) + 1 <= sizeof m->overlay) {
+            char next[sizeof m->overlay];
+            snprintf(next, sizeof next, "%s:%s", out_dir, m->overlay);
+            strlcpy(m->overlay, next, sizeof m->overlay);
+            LOG("fs restbl: %s prepared across %d overlay(s) (merged=%d, raised=%d, estimated=%d)", base_name, nroots, merged, raised, estimated);
+        } else {
+            LOG("[RED] fs restbl: overlay list too long to prepend %s", out_dir);
+        }
+    } else if (rc < 0) {
+        LOG("[RED] fs restbl: prepare failed base=%s size=%zu output=%s roots=%d rc=%d", base_name, base_len, out_dir, nroots, rc);
+    }
+}
+// PEANUTS end
+#endif
 
 // ---------- Xbox button labels (DM_XBOX_LABELS=1; off by default) ----------
 // The button prompts are drawn with Nintendo's NinDev-HardKey font: U+E0E0..E0E3 are A, B, X, Y. With an Xbox-style pad the labels on the buttons are the other way
